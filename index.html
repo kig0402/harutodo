@@ -131,6 +131,7 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .subtask-editor-row.done .subtask-edit-inp{text-decoration:line-through;color:var(--muted)}
 .subtask-mini-text{flex:1;min-width:0;cursor:text}
 .subtask-mini-inp{flex:1;min-width:0;border:1px solid #8bb8fc;outline:0;background:#fff;border-radius:6px;padding:3px 7px;font-size:14.5px;color:var(--ink)}
+.proj-meta-tag{display:inline-block;background:#eef4ff;color:#1b68e4;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:650}
 .task-drag-ghost{position:fixed;pointer-events:none;z-index:10000;background:#ffffff;border:2px solid var(--green);box-shadow:0 14px 32px rgba(0,0,0,.22);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) rotate(2.5deg) scale(1.05)}
 .ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600}
 .cell.drag-over{background:var(--soft)!important;outline:2px dashed var(--green)!important;outline-offset:-2px;border-radius:6px;transform:scale(1.06);transition:transform .12s ease,background-color .12s ease;z-index:25}
@@ -1287,7 +1288,9 @@ function row(t,opts={}){
   const availLists=googleTaskLists.length?googleTaskLists:[{id:'__default__',title:'기본 목록',isDefault:true}];
   const taskList=availLists.find(l=>l.id===t.googleListId||(!t.googleListId&&l.isDefault))||availLists[0];
   const listMetaHtml=(taskList&&taskList.title)?'<span class="list-meta-tag">'+esc(taskList.title)+'</span>':'';
-  return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+actionsHtml+'</div><article class="task '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+starHtml+flagHtml+esc(t.title)+'</button>'+notePrev+attsHtml+'<div class="meta">'+(t.isNote?'<span class="tag" style="background:#fef3c7;color:#a16207">노트</span>':'')+(rep?'<span class="tag">'+rep+'</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+tagsHtml+listMetaHtml+'</div></div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></article></div>';
+  const linkedProj=(Array.isArray(projects)&&projects.length)?projects.find(p=>Array.isArray(p.nodes)&&p.nodes.some(n=>n.type==='task'&&n.taskId===t.id)):null;
+  const projMetaHtml=linkedProj?'<span class="proj-meta-tag">프로젝트</span>':'';
+  return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+actionsHtml+'</div><article class="task '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+starHtml+flagHtml+esc(t.title)+'</button>'+notePrev+attsHtml+'<div class="meta">'+(t.isNote?'<span class="tag" style="background:#fef3c7;color:#a16207">노트</span>':'')+(rep?'<span class="tag">'+rep+'</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+tagsHtml+listMetaHtml+projMetaHtml+'</div></div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></article></div>';
 }
 function empty(msg){return '<div class="empty">'+msg+'</div>'}
 function section(title,arr){return '<div class="bar">'+title+'<small>'+arr.length+'개</small></div><div class="list">'+(arr.length?arr.map(row).join(''):empty('표시할 할 일이 없어요.'))+'</div>'}
@@ -1590,7 +1593,7 @@ function renderOutlinerProjectView(proj){
   const canRedo=(outlineRedoMap.get(proj.id)||[]).length>0;
   return '<section class="view lists-view '+(view==='lists'?'active':'')+'" data-outliner-project="'+esc(proj.id)+'">'
     +'<div class="outline-top-bar"><button type="button" class="list-back-btn" style="margin-bottom:0" data-project-back>← 목록으로</button><div class="outline-top-actions"><button type="button" class="toggle-done-btn" data-project-rename="'+esc(proj.id)+'">이름 변경</button><button type="button" class="toggle-done-btn" style="color:#e5484d" data-project-delete="'+esc(proj.id)+'">삭제</button></div></div>'
-    +'<div class="heading" style="margin-bottom:10px;align-items:center"><div><p class="eyebrow">아웃라이너 프로젝트</p><h1 style="font-size:26px">📁 '+esc(proj.title)+'</h1><p class="sub">항목 '+nodes.length+'개 · 길게 누르거나 ⋮⋮ 를 끌어 다른 가지로 이동</p></div><div class="outline-undo-btns"><button type="button" class="outline-undo-btn" data-ol-undo'+(canUndo?'':' disabled')+' aria-label="되돌리기" title="되돌리기">↶</button><button type="button" class="outline-undo-btn" data-ol-redo'+(canRedo?'':' disabled')+' aria-label="다시 실행" title="다시 실행">↷</button></div></div>'
+    +'<div class="heading" style="margin-bottom:10px;display:block"><p class="eyebrow">아웃라이너 프로젝트</p><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%"><h1 style="font-size:26px;min-width:0">📁 '+esc(proj.title)+'</h1><div class="outline-undo-btns"><button type="button" class="outline-undo-btn" data-ol-undo'+(canUndo?'':' disabled')+' aria-label="되돌리기" title="되돌리기">↶</button><button type="button" class="outline-undo-btn" data-ol-redo'+(canRedo?'':' disabled')+' aria-label="다시 실행" title="다시 실행">↷</button></div></div><p class="sub">항목 '+nodes.length+'개 · 길게 누르거나 ⋮⋮ 를 끌어 다른 가지로 이동</p></div>'
     +'<div class="outline-tree">'+rowsHtml.join('')+'</div>'
     +'<div style="margin-top:6px"><button type="button" class="toggle-done-btn" data-ol-append>+ 항목 추가</button></div>'
     +'</section>';
@@ -3401,7 +3404,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v116')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v117')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
