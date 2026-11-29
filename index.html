@@ -101,7 +101,7 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .outline-guide-col::before{content:'';position:absolute;left:9px;top:-4px;bottom:-4px;width:1px;background:#e4e8ef}
 .outline-chev{width:28px;height:32px;border:0;background:transparent;color:#8a9099;font-size:14px;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;cursor:pointer;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .outline-chev:hover{background:#eef1f6;color:var(--ink)}
-.outline-chev.empty{width:20px;cursor:default;pointer-events:none}
+.outline-chev.empty{cursor:default;pointer-events:none}
 .outline-bullet{width:18px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .outline-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
 .outline-node-inp{flex:1;min-width:220px;field-sizing:content;border:0;outline:0;background:transparent;font-size:15px;line-height:1.45;color:var(--ink);padding:3px 2px}
@@ -1584,7 +1584,7 @@ function renderOutlinerProjectView(proj){
       const flagHtml=(t&&t.priority)?'<span class="title-flag">'+flagSvg(t.priority,13)+'</span>':'';
       const dateBadge=(t&&t.date)?'<span class="outline-task-meta">'+esc(t.date.slice(5).replace('-','/'))+(t.time?' '+esc(t.time):'')+'</span>':'';
       const infoBtn=t?'<button type="button" class="outline-task-info-btn" data-ol-open-task="'+esc(t.id)+'" title="할 일 상세보기" aria-label="할 일 상세보기">ⓘ</button>':'';
-      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<button type="button" class="check" style="width:18px;height:18px;font-size:11px;border-radius:5px;margin-right:2px" data-ol-toggle-task="'+esc(n.taskId)+'" data-ol-node-id="'+esc(n.id)+'" aria-label="할 일 완료">'+(isDone?'✓':'')+'</button><div class="outline-task-row-main" data-ol-select-task="'+esc(n.id)+'" data-ol-task-id="'+esc(n.taskId)+'">'+starHtml+flagHtml+'<span class="outline-task-title'+(isDone?' done':'')+'">'+esc(titleTxt)+'</span>'+dateBadge+'</div>'+infoBtn+'<span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
+      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<button type="button" class="check" style="width:18px;height:18px;font-size:11px;border-radius:5px" data-ol-toggle-task="'+esc(n.taskId)+'" data-ol-node-id="'+esc(n.id)+'" aria-label="할 일 완료">'+(isDone?'✓':'')+'</button><div class="outline-task-row-main" data-ol-select-task="'+esc(n.id)+'" data-ol-task-id="'+esc(n.taskId)+'">'+starHtml+flagHtml+'<span class="outline-task-title'+(isDone?' done':'')+'">'+esc(titleTxt)+'</span>'+dateBadge+'</div>'+infoBtn+'<span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
     }else{
       const dotCol=bulletColors[n.depth%bulletColors.length];
       rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<span class="outline-bullet" data-ol-focus-node="'+esc(n.id)+'"><span class="outline-dot" style="background:'+dotCol+'"></span></span><input type="text" class="outline-node-inp" data-outline-inp="'+esc(n.id)+'" value="'+esc(n.text)+'" placeholder="내용 입력…" autocomplete="off" autocorrect="off" spellcheck="false"><span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
@@ -3405,7 +3405,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v118')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v119')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
