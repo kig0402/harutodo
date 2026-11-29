@@ -93,8 +93,8 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .proj-card-right{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:#4a6fa5;flex:none}
 .outline-top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .outline-top-actions{display:flex;align-items:center;gap:6px}
-.outline-tree{display:grid;gap:2px;margin-top:8px;padding-bottom:96px}
-.outline-row{display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 8px 4px 4px;border-radius:9px;position:relative;transition:background .12s}
+.outline-tree{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-bottom:96px;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.outline-row{display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 8px 4px 4px;border-radius:9px;position:relative;transition:background .12s;min-width:100%;width:max-content;box-sizing:border-box}
 .outline-row.active{background:#f2f6ff}
 .outline-guides{display:inline-flex;align-items:stretch;align-self:stretch;flex:none}
 .outline-guide-col{width:20px;position:relative;flex:none}
@@ -104,10 +104,10 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .outline-chev.empty{cursor:default;pointer-events:none}
 .outline-bullet{width:18px;height:24px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .outline-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
-.outline-node-inp{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px;line-height:1.45;color:var(--ink);padding:3px 2px}
+.outline-node-inp{flex:1;min-width:220px;field-sizing:content;border:0;outline:0;background:transparent;font-size:15px;line-height:1.45;color:var(--ink);padding:3px 2px}
 .outline-node-inp::placeholder{color:#b8bec8}
-.outline-task-row-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0}
-.outline-task-title{font-size:14.5px;font-weight:550;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.outline-task-row-main{flex:1;min-width:max-content;display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0}
+.outline-task-title{font-size:14.5px;font-weight:550;color:var(--ink);white-space:nowrap}
 .outline-task-title.done{text-decoration:line-through;color:#9aa1ab}
 .outline-task-meta{font-size:11px;color:#8a9099;background:#f3f5f8;border-radius:5px;padding:1px 6px;flex:none}
 .outliner-kb-bar{position:fixed;left:0;right:0;bottom:64px;z-index:95;background:#f8f9fb;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:4px;box-shadow:0 -4px 14px rgba(15,23,42,.08)}
@@ -3401,7 +3401,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v115')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v116')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
