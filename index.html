@@ -132,6 +132,37 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .subtask-mini-text{flex:1;min-width:0;cursor:text}
 .subtask-mini-inp{flex:1;min-width:0;border:1px solid #8bb8fc;outline:0;background:#fff;border-radius:6px;padding:3px 7px;font-size:14.5px;color:var(--ink)}
 .proj-meta-tag{display:inline-block;background:#eef4ff;color:#1b68e4;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:650}
+html.dark{color-scheme:dark;--bg:#0f141c;--paper:#1c2330;--ink:#eef2f7;--muted:#93a0b4;--line:#2a3444;--soft:rgba(45,127,249,.2)}
+html.dark,html.dark body,html.dark #app,html.dark .layout,html.dark .main{background:#0f141c;background-color:#0f141c;color:var(--ink)}
+html.dark .side,html.dark .forecast-strip,html.dark .kb-quick-bar,html.dark .outliner-kb-bar,html.dark .rep-group,html.dark .info-tag-picker-wrap{background:#161c26;background-color:#161c26;border-color:var(--line)}
+html.dark .task,html.dark .composer,html.dark .modal,html.dark .day-popover,html.dark .calendar,html.dark .list-folder-card,html.dark .kb-picker-sheet,html.dark .settings-item,html.dark .note,html.dark .empty,html.dark .week,html.dark .task-info-desc,html.dark .cal-events-today-block,html.dark .cal-event-card,html.dark .next-event-card,html.dark .group-quick-add,html.dark .day-popover-add{background:#1c2330;border-color:var(--line);color:var(--ink)}
+html.dark .task.completed,html.dark .check,html.dark .toggle-done-btn,html.dark .cancel,html.dark .settings-item-btn,html.dark .font-scale-btn,html.dark .kb-opt-btn,html.dark .kb-date-preset,html.dark .kb-reset-btn,html.dark .list-back-btn,html.dark .outline-undo-btn,html.dark .rep-day-btn,html.dark .rep-wd-btn,html.dark .kb-priority-opt,html.dark .tag-pick-btn,html.dark .task-info-chip,html.dark .list-move-btn,html.dark .outline-collapsed-pill,html.dark .list-folder-ico,html.dark .top button,html.dark .round,html.dark .cal-controls button,html.dark .settings-gear-btn,html.dark .kb-picker-icon-btn,html.dark .kb-minical-nav button,html.dark .day-popover-close{background:#232c3b!important;border-color:#2e3a4d!important;color:var(--ink)!important}
+html.dark .check.checked,html.dark .completed .check,html.dark .rep-wd-btn.active,html.dark .font-scale-btn.active{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+html.dark .modal input,html.dark .modal textarea,html.dark .modal select,html.dark .kb-date-extra-row input,html.dark .kb-date-extra-row select,html.dark .rep-monthday-sel{background:#141a24!important;border-color:#2e3a4d!important;color:var(--ink)!important}
+html.dark .composer input,html.dark .outline-node-inp,html.dark .group-quick-add input,html.dark .day-popover-add input,html.dark .subtask-edit-inp{background:transparent!important;color:var(--ink)!important}
+html.dark .composer input::placeholder,html.dark .outline-node-inp::placeholder{color:#5e6b80}
+html.dark .bottom{background:rgba(15,20,28,.94)!important;border-top-color:var(--line)!important}
+html.dark .nav button{color:#9aa6ba}
+html.dark .nav button:hover,html.dark .bottom button.active,html.dark .nav button.active{background:rgba(45,127,249,.18)!important;color:#7cb3ff!important}
+html.dark .proj-card{background:#192233;border-color:#283b5c}
+html.dark .proj-card:hover{background:#1e293d}
+html.dark .proj-card-ico{background:#22324f;color:#7cb3ff}
+html.dark .proj-card-right{color:#7cb3ff}
+html.dark .outline-row.active{background:#1d293d}
+html.dark .outline-guide-col::before{background:#2b3648}
+html.dark .outline-chev:hover{background:#232c3b}
+html.dark .forecast-cell+.forecast-cell{border-left-color:var(--line)}
+html.dark .forecast-cell.active,html.dark .cell.selected,html.dark .kb-opt-btn.active,html.dark .outliner-kb-btn.task-btn,html.dark .proj-meta-tag,html.dark .tag,html.dark .kb-priority-opt.active,html.dark .rep-day-btn.active,html.dark .toggle-done-btn.active{background:rgba(45,127,249,.2)!important;color:#7cb3ff!important;border-color:#3b82f6!important}
+html.dark .list-meta-tag{background:rgba(16,185,129,.18);color:#4ade80}
+html.dark .cell{border-top-color:#222b3a}
+html.dark .cell.other .day{color:#4b5563}
+html.dark .cal-item{background:rgba(45,127,249,.2);color:#7cb3ff}
+html.dark .cal-item.late{background:rgba(229,72,77,.2);color:#f87171}
+html.dark .kb-date-extra{background:#161c26;border-color:var(--line)}
+html.dark .subtask-editor-row{background:#232c3b;border-color:#2e3a4d}
+html.dark .subtask-mini-inp{background:#141a24;color:var(--ink);border-color:#3b82f6}
+html.dark .outline-task-meta{background:#232c3b;color:#9aa6ba}
+html.dark .task-drag-ghost{background:#1c2330;color:var(--ink)}
 .task-drag-ghost{position:fixed;pointer-events:none;z-index:10000;background:#ffffff;border:2px solid var(--green);box-shadow:0 14px 32px rgba(0,0,0,.22);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) rotate(2.5deg) scale(1.05)}
 .ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600}
 .cell.drag-over{background:var(--soft)!important;outline:2px dashed var(--green)!important;outline-offset:-2px;border-radius:6px;transform:scale(1.06);transition:transform .12s ease,background-color .12s ease;z-index:25}
@@ -336,6 +367,16 @@ function applyFontScale(s){
   });
 }
 applyFontScale(fontScale);
+const THEME_KEY='haru-theme-v1';
+let appTheme=localStorage.getItem(THEME_KEY)==='dark'?'dark':'light';
+function applyTheme(mode){
+  appTheme=mode==='dark'?'dark':'light';
+  try{localStorage.setItem(THEME_KEY,appTheme)}catch(_){}
+  document.documentElement.classList.toggle('dark',appTheme==='dark');
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',appTheme==='dark'?'#0f141c':'#ffffff');
+}
+applyTheme(appTheme);
 let view='today',month=new Date(now.getFullYear(),now.getMonth(),1),selected=dayKey(now);
 const SUPABASE_URL='https://lscspoaxhxbgsbjespod.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Hp3bJqGED4Af4Qz9RS1Sug_t39CaYBp';
@@ -3287,7 +3328,7 @@ function openSettingsModal(){
   const cloudSub=cloudUser?(cloudUser.email+' (연결됨)'):'로그인 안 됨 (기기 내 저장)';
   const tagSub=userTags.length?('등록된 태그 '+userTags.length+'개'):'태그 추가 및 관리';
   const presets=[[0.85,'작게'],[0.92,'조금 작게'],[1,'기본'],[1.1,'조금 크게'],[1.2,'크게']];
-  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">클라우드 · Google Tasks · 캘린더 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🏷️ 태그 관리</div><div class="settings-item-sub">'+esc(tagSub)+'</div></div><button type="button" class="settings-item-btn" data-set-tags>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📅 Google 캘린더</div><div class="settings-item-sub">'+esc(gcalSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gcal>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">✓ Google Tasks</div><div class="settings-item-sub">'+esc(gtaskSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gtask>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">☁️ 기기 동기화</div><div class="settings-item-sub">'+esc(cloudSub)+'</div></div><button type="button" class="settings-item-btn" data-set-cloud>'+(cloudUser?'계정':'로그인')+'</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">클라우드 · Google Tasks · 캘린더 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🏷️ 태그 관리</div><div class="settings-item-sub">'+esc(tagSub)+'</div></div><button type="button" class="settings-item-btn" data-set-tags>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📅 Google 캘린더</div><div class="settings-item-sub">'+esc(gcalSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gcal>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">✓ Google Tasks</div><div class="settings-item-sub">'+esc(gtaskSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gtask>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">☁️ 기기 동기화</div><div class="settings-item-sub">'+esc(cloudSub)+'</div></div><button type="button" class="settings-item-btn" data-set-cloud>'+(cloudUser?'계정':'로그인')+'</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -3302,6 +3343,15 @@ function openSettingsModal(){
   back.querySelector('[data-set-gcal]').onclick=()=>{back.remove();googleCalendarModal()};
   back.querySelector('[data-set-gtask]').onclick=()=>{back.remove();googleModal()};
   back.querySelector('[data-set-cloud]').onclick=()=>{back.remove();openAccount()};
+  back.querySelectorAll('[data-theme-val]').forEach(btn=>{
+    btn.onclick=()=>{
+      const mode=btn.dataset.themeVal;
+      applyTheme(mode);
+      back.querySelectorAll('[data-theme-val]').forEach(x=>x.classList.toggle('active',x===btn));
+      const lbl=back.querySelector('#themeModeLabel');
+      if(lbl)lbl.textContent=appTheme==='dark'?'야간 다크':'주간 모드';
+    };
+  });
   back.querySelectorAll('[data-font-val]').forEach(btn=>{
     btn.onclick=()=>{
       const val=Number(btn.dataset.fontVal);
@@ -3413,7 +3463,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v122')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v123')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
