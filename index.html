@@ -1726,13 +1726,12 @@ function renderOutlinerProjectView(proj){
       const starHtml=(t&&t.starred)?'<span class="title-star">'+THINGS_ICONS.today(13)+'</span>':'';
       const flagHtml=(t&&t.priority)?'<span class="title-flag">'+flagSvg(t.priority,13)+'</span>':'';
       const dateBadge=(t&&t.date)?'<span class="outline-task-meta">'+esc(t.date.slice(5).replace('-','/'))+(t.time?' '+esc(t.time):'')+'</span>':'';
-      const infoBtn=t?'<button type="button" class="outline-task-info-btn" data-ol-open-task="'+esc(t.id)+'" title="할 일 상세보기" aria-label="할 일 상세보기">ⓘ</button>':'';
       const chkBtn='<button type="button" class="check" style="width:18px;height:18px;font-size:11px;border-radius:5px" data-ol-toggle-task="'+esc(n.taskId)+'" data-ol-node-id="'+esc(n.id)+'" aria-label="할 일 완료">'+(isDone?'✓':'')+'</button>';
       const markerHtml=hasKids?(chevBtn+chkBtn):('<span class="outline-bullet">'+chkBtn+'</span>');
-      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+markerHtml+'<div class="outline-task-row-main" data-ol-select-task="'+esc(n.id)+'" data-ol-task-id="'+esc(n.taskId)+'">'+starHtml+flagHtml+'<span class="outline-task-title'+(isDone?' done':'')+'">'+esc(titleTxt)+'</span>'+dateBadge+'</div>'+collapsedPill+infoBtn+'<span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
+      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+markerHtml+'<div class="outline-task-row-main" data-ol-select-task="'+esc(n.id)+'" data-ol-task-id="'+esc(n.taskId)+'">'+starHtml+flagHtml+'<span class="outline-task-title'+(isDone?' done':'')+'">'+esc(titleTxt)+'</span>'+dateBadge+'</div>'+collapsedPill+'</div>');
     }else{
       const markerHtml=hasKids?chevBtn:('<span class="outline-bullet" data-ol-focus-node="'+esc(n.id)+'"><span class="outline-dot" style="background:'+dotCol+'"></span></span>');
-      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+markerHtml+'<textarea rows="1" class="outline-node-inp" data-outline-inp="'+esc(n.id)+'" placeholder="내용 입력…" autocomplete="off" autocorrect="off" spellcheck="false">'+esc(n.text)+'</textarea>'+collapsedPill+'<span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
+      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+markerHtml+'<textarea rows="1" class="outline-node-inp" data-outline-inp="'+esc(n.id)+'" placeholder="내용 입력…" autocomplete="off" autocorrect="off" spellcheck="false">'+esc(n.text)+'</textarea>'+collapsedPill+'</div>');
     }
   }
   const canUndo=(outlineUndoMap.get(proj.id)||[]).length>0;
@@ -3601,7 +3600,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v129')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v130')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
