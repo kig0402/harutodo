@@ -1695,8 +1695,15 @@ function listsView(){
     }
     return '<div class="list-folder-card" data-open-list="'+esc(lst.id)+'" role="button" tabindex="0"><div class="list-folder-left"><button type="button" class="list-folder-ico" data-pick-list-icon="'+esc(lst.id)+'" data-pick-list-title="'+esc(lst.title)+'" title="아이콘 변경" style="border:0">'+ico+'</button><span class="list-folder-name">'+esc(lst.title)+'</span></div><div class="list-folder-right"><span>'+openCnt+'개</span><span>›</span></div></div>';
   }).join('');
-  const reorderBar=canReorder?'<div class="list-reorder-bar"><span class="list-reorder-hint">'+(reordering?'≡ 를 끌거나 ↑↓ 버튼으로 순서를 바꾸세요':'')+'</span><button type="button" class="toggle-done-btn'+(reordering?' active':'')+'" data-toggle-list-reorder>'+(reordering?'✓ 순서 완료':'↕ 순서 변경')+'</button></div>':'';
-  return '<section class="view '+(view==='lists'?'active':'')+'"><div class="heading"><div><p class="eyebrow">Google Tasks</p><h1><span class="heading-ico">'+THINGS_ICONS.lists(22)+'</span>목록</h1><p class="sub">아이콘을 눌러 원하는 모양으로 바꿀 수 있어요.</p></div><div class="score"><b>'+displayLists.length+'개</b><br>목록</div></div>'+composer()+reorderBar+'<div class="list-folders-grid">'+cardsHtml+'</div></section>';
+  const topProjCardsHtml=reordering?'':projects.map(p=>{
+    const cnt=Array.isArray(p.nodes)?p.nodes.length:0;
+    const ownerList=p.listId?displayLists.find(l=>l.id===p.listId):null;
+    const ownerTag=ownerList?'<span class="list-meta-tag" style="margin-left:4px">'+esc(ownerList.title)+'</span>':'';
+    return '<div class="proj-card" data-open-project="'+esc(p.id)+'" role="button" tabindex="0"><div class="proj-card-left"><span class="proj-card-ico">📁</span><span class="proj-card-title">'+esc(p.title)+'</span>'+ownerTag+'</div><div class="proj-card-right"><span>'+cnt+'개</span><span>›</span></div></div>';
+  }).join('');
+  const topProjSection=reordering?'':('<div class="bar" style="margin:6px 2px 8px"><span>📁 프로젝트 <small>'+projects.length+'개</small></span><button type="button" class="toggle-done-btn" data-create-project="">+ 프로젝트 만들기</button></div>'+(topProjCardsHtml?'<div class="list" style="margin-bottom:14px">'+topProjCardsHtml+'</div>':''));
+  const reorderBar=canReorder?'<div class="list-reorder-bar"><span class="list-reorder-hint">'+(reordering?'≡ 를 끌거나 ↑↓ 버튼으로 순서를 바꾸세요':'할 일 목록')+'</span><button type="button" class="toggle-done-btn'+(reordering?' active':'')+'" data-toggle-list-reorder>'+(reordering?'✓ 순서 완료':'↕ 순서 변경')+'</button></div>':'';
+  return '<section class="view '+(view==='lists'?'active':'')+'"><div class="heading"><div><p class="eyebrow">Google Tasks</p><h1><span class="heading-ico">'+THINGS_ICONS.lists(22)+'</span>목록</h1><p class="sub">아이콘을 눌러 원하는 모양으로 바꿀 수 있어요.</p></div><div class="score"><b>'+displayLists.length+'개</b><br>목록</div></div>'+composer()+topProjSection+reorderBar+'<div class="list-folders-grid">'+cardsHtml+'</div></section>';
 }
 function openTagColorPicker(tagId){
   const tg=userTags.find(x=>x.id===tagId||x.name===tagId);
@@ -3466,7 +3473,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v124')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v125')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
