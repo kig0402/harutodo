@@ -113,7 +113,7 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .outliner-kb-bar{position:fixed;left:0;right:0;bottom:64px;z-index:95;background:#f8f9fb;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:4px;box-shadow:0 -4px 14px rgba(15,23,42,.08)}
 .outliner-kb-btn{flex:1;height:36px;border:1px solid transparent;background:transparent;border-radius:8px;color:var(--ink);font-size:16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 .outliner-kb-btn:hover,.outliner-kb-btn:active{background:#e7effe;color:#1b68e4}
-.outliner-kb-btn.task-btn{color:#1b68e4;background:#e7effe;border-color:#c7dbfc;font-size:13px;padding:0 8px;flex:1.35}
+.outliner-kb-btn.task-btn{color:#1b68e4;background:#e7effe;border-color:#c7dbfc;padding:0;flex:1}
 .outline-undo-btns{display:inline-flex;align-items:center;gap:6px;flex:none}
 .outline-undo-btn{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:17px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .12s}
 .outline-undo-btn:hover:not(:disabled){background:#f2f4f7}
@@ -2045,7 +2045,7 @@ function syncOutlinerKbBar(){
     +'<button type="button" class="outliner-kb-btn" data-ol-indent aria-label="들여쓰기" title="들여쓰기">⇥</button>'
     +'<button type="button" class="outliner-kb-btn" data-ol-up aria-label="위로 이동" title="위로 이동">↑</button>'
     +'<button type="button" class="outliner-kb-btn" data-ol-down aria-label="아래로 이동" title="아래로 이동">↓</button>'
-    +'<button type="button" class="outliner-kb-btn task-btn" data-ol-make-task aria-label="할일 생성" title="할일 생성">☑️ 할일</button>'
+    +'<button type="button" class="outliner-kb-btn task-btn" data-ol-make-task aria-label="할일 생성" title="할일 생성"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="#1b68e4"/><path d="M8 12.3l2.7 2.8L16.5 9.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
     +'<button type="button" class="outliner-kb-btn" data-ol-add aria-label="새 항목" title="새 항목">＋</button>'
     +'<button type="button" class="outliner-kb-btn" data-ol-del aria-label="항목 삭제" title="항목 삭제" style="color:#e5484d">🗑</button>';
   olBar.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
@@ -3405,7 +3405,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v119')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v120')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
