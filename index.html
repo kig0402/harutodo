@@ -1739,7 +1739,7 @@ function renderOutlinerProjectView(proj){
   const canRedo=(outlineRedoMap.get(proj.id)||[]).length>0;
   return '<section class="view lists-view '+(view==='lists'?'active':'')+'" data-outliner-project="'+esc(proj.id)+'">'
     +'<div class="outline-top-bar"><button type="button" class="list-back-btn" style="margin-bottom:0" data-project-back>← 목록으로</button><div class="outline-top-actions"><button type="button" class="toggle-done-btn" data-project-rename="'+esc(proj.id)+'">이름 변경</button><button type="button" class="toggle-done-btn" style="color:#e5484d" data-project-delete="'+esc(proj.id)+'">삭제</button></div></div>'
-    +'<div class="heading" style="margin-bottom:10px;display:block"><p class="eyebrow">아웃라이너 프로젝트</p><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%"><h1 style="font-size:26px;min-width:0">📁 '+esc(proj.title)+'</h1><div class="outline-undo-btns"><button type="button" class="outline-undo-btn" data-ol-undo'+(canUndo?'':' disabled')+' aria-label="되돌리기" title="되돌리기">↶</button><button type="button" class="outline-undo-btn" data-ol-redo'+(canRedo?'':' disabled')+' aria-label="다시 실행" title="다시 실행">↷</button></div></div><p class="sub">항목 '+nodes.length+'개 · 길게 누르거나 ⋮⋮ 를 끌어 다른 가지로 이동</p></div>'
+    +'<div class="heading" style="margin-bottom:10px;display:block"><p class="eyebrow">아웃라이너 프로젝트</p><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%"><h1 style="font-size:26px;min-width:0">📁 '+esc(proj.title)+'</h1><div class="outline-undo-btns"><button type="button" class="outline-undo-btn" data-ol-undo'+(canUndo?'':' disabled')+' aria-label="되돌리기" title="되돌리기">↶</button><button type="button" class="outline-undo-btn" data-ol-redo'+(canRedo?'':' disabled')+' aria-label="다시 실행" title="다시 실행">↷</button></div></div></div>'
     +'<div class="outline-tree">'+rowsHtml.join('')+'</div>'
     +'<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="toggle-done-btn" data-ol-append>+ 항목 추가</button><button type="button" class="toggle-done-btn" data-ol-import-tasks>+ 기존 할 일 가져오기</button></div>'
     +'</section>';
@@ -3601,7 +3601,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v127')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v128')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
