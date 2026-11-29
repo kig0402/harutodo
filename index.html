@@ -125,6 +125,12 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .outline-row.ol-drop-above{box-shadow:inset 0 2.5px 0 #2d7ff9}
 .outline-row.ol-drop-below{box-shadow:inset 0 -2.5px 0 #2d7ff9}
 .outline-row.ol-drop-child{background:#e7effe!important;outline:1.5px dashed #2d7ff9}
+.outline-row.depth-0 .outline-node-inp,.outline-row.depth-0 .outline-task-title{font-weight:750;font-size:15.5px}
+.subtask-edit-inp{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13.5px;color:var(--ink);padding:2px 4px;border-radius:5px}
+.subtask-edit-inp:focus{background:#fff;box-shadow:0 0 0 1.5px #8bb8fc}
+.subtask-editor-row.done .subtask-edit-inp{text-decoration:line-through;color:var(--muted)}
+.subtask-mini-text{flex:1;min-width:0;cursor:text}
+.subtask-mini-inp{flex:1;min-width:0;border:1px solid #8bb8fc;outline:0;background:#fff;border-radius:6px;padding:3px 7px;font-size:14.5px;color:var(--ink)}
 .task-drag-ghost{position:fixed;pointer-events:none;z-index:10000;background:#ffffff;border:2px solid var(--green);box-shadow:0 14px 32px rgba(0,0,0,.22);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) rotate(2.5deg) scale(1.05)}
 .ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600}
 .cell.drag-over{background:var(--soft)!important;outline:2px dashed var(--green)!important;outline-offset:-2px;border-radius:6px;transform:scale(1.06);transition:transform .12s ease,background-color .12s ease;z-index:25}
@@ -1238,9 +1244,9 @@ function renderTagChips(tagIds,inline=false){
   }).join('');
   return inline?inner:('<div class="task-tags">'+inner+'</div>');
 }
-function renderSubtasksPreview(t){
+function renderSubtasksPreview(t,editable=false){
   if(!Array.isArray(t.subtasks)||!t.subtasks.length)return '';
-  return '<div class="subtask-preview-list">'+t.subtasks.map(s=>'<div class="subtask-mini'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-subtask-toggle="'+esc(t.id)+'" data-sub-id="'+esc(s.id)+'" aria-label="세부 할 일 완료">'+(s.done?'✓':'')+'</button><span>'+esc(s.title)+'</span></div>').join('')+'</div>';
+  return '<div class="subtask-preview-list">'+t.subtasks.map(s=>'<div class="subtask-mini'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-subtask-toggle="'+esc(t.id)+'" data-sub-id="'+esc(s.id)+'" aria-label="세부 할 일 완료">'+(s.done?'✓':'')+'</button>'+(editable?('<span class="subtask-mini-text" data-info-sub-edit="'+esc(t.id)+'" data-sub-id="'+esc(s.id)+'" title="눌러서 수정">'+esc(s.title)+'</span>'):('<span>'+esc(s.title)+'</span>'))+'</div>').join('')+'</div>';
 }
 function renderAttachmentsPreview(t){
   if(!Array.isArray(t.attachments)||!t.attachments.length)return '';
@@ -1574,10 +1580,10 @@ function renderOutlinerProjectView(proj){
       const flagHtml=(t&&t.priority)?'<span class="title-flag">'+flagSvg(t.priority,13)+'</span>':'';
       const dateBadge=(t&&t.date)?'<span class="outline-task-meta">'+esc(t.date.slice(5).replace('-','/'))+(t.time?' '+esc(t.time):'')+'</span>':'';
       const infoBtn=t?'<button type="button" class="outline-task-info-btn" data-ol-open-task="'+esc(t.id)+'" title="할 일 상세보기" aria-label="할 일 상세보기">ⓘ</button>':'';
-      rowsHtml.push('<div class="outline-row'+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<button type="button" class="check" style="width:18px;height:18px;font-size:11px;border-radius:5px;margin-right:2px" data-ol-toggle-task="'+esc(n.taskId)+'" data-ol-node-id="'+esc(n.id)+'" aria-label="할 일 완료">'+(isDone?'✓':'')+'</button><div class="outline-task-row-main" data-ol-select-task="'+esc(n.id)+'" data-ol-task-id="'+esc(n.taskId)+'">'+starHtml+flagHtml+'<span class="outline-task-title'+(isDone?' done':'')+'">'+esc(titleTxt)+'</span>'+dateBadge+'</div>'+infoBtn+'<span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
+      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<button type="button" class="check" style="width:18px;height:18px;font-size:11px;border-radius:5px;margin-right:2px" data-ol-toggle-task="'+esc(n.taskId)+'" data-ol-node-id="'+esc(n.id)+'" aria-label="할 일 완료">'+(isDone?'✓':'')+'</button><div class="outline-task-row-main" data-ol-select-task="'+esc(n.id)+'" data-ol-task-id="'+esc(n.taskId)+'">'+starHtml+flagHtml+'<span class="outline-task-title'+(isDone?' done':'')+'">'+esc(titleTxt)+'</span>'+dateBadge+'</div>'+infoBtn+'<span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
     }else{
       const dotCol=bulletColors[n.depth%bulletColors.length];
-      rowsHtml.push('<div class="outline-row'+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<span class="outline-bullet" data-ol-focus-node="'+esc(n.id)+'"><span class="outline-dot" style="background:'+dotCol+'"></span></span><input type="text" class="outline-node-inp" data-outline-inp="'+esc(n.id)+'" value="'+esc(n.text)+'" placeholder="내용 입력…" autocomplete="off" autocorrect="off" spellcheck="false"><span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
+      rowsHtml.push('<div class="outline-row'+(n.depth===0?' depth-0':'')+(isAct?' active':'')+'" data-ol-row="'+esc(n.id)+'">'+guidesHtml+chevHtml+'<span class="outline-bullet" data-ol-focus-node="'+esc(n.id)+'"><span class="outline-dot" style="background:'+dotCol+'"></span></span><input type="text" class="outline-node-inp" data-outline-inp="'+esc(n.id)+'" value="'+esc(n.text)+'" placeholder="내용 입력…" autocomplete="off" autocorrect="off" spellcheck="false"><span class="outline-drag-handle" data-ol-drag-handle="'+esc(n.id)+'" title="끌어서 이동">⋮⋮</span></div>');
     }
   }
   const canUndo=(outlineUndoMap.get(proj.id)||[]).length>0;
@@ -1722,7 +1728,7 @@ function render(){if(view==='calendar'&&!calScrollNeedSnap){const prevSw=documen
       listSectionHtml='<div class="info-tag-picker-wrap"><div class="tag-picker">'+prioBtns+'</div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="toggle-done-btn" data-info-priority-done>닫기</button></div></div>';
     }
     const descHtml=t.description?'<div class="task-info-desc" data-tap-edit="description">'+esc(t.description)+'</div>':'<div class="task-info-desc empty-desc" data-tap-edit="description">설명 추가…</div>';
-    const subsHtml=renderSubtasksPreview(t);
+    const subsHtml=renderSubtasksPreview(t,true);
     const attsHtml=renderAttachmentsPreview(t);
     const tagsChipsHtml=renderTagChips(t.tags);
     let tagsSectionHtml='';
@@ -1841,6 +1847,38 @@ function render(){if(view==='calendar'&&!calScrollNeedSnap){const prevSw=documen
       };
     });
     bindRowActionButtons(back,()=>{back.remove();viewTask(id,tagEditOpen)});
+    back.querySelectorAll('[data-info-sub-edit]').forEach(span=>{
+      span.onclick=e=>{
+        e.stopPropagation();
+        const subId=span.dataset.subId;
+        const sub=Array.isArray(t.subtasks)?t.subtasks.find(s=>s.id===subId):null;
+        if(!sub)return;
+        const inp=document.createElement('input');
+        inp.type='text';
+        inp.className='subtask-mini-inp';
+        inp.value=sub.title||'';
+        span.replaceWith(inp);
+        inp.focus();
+        inp.select();
+        let saved=false;
+        const commit=()=>{
+          if(saved)return;
+          saved=true;
+          const v=inp.value.trim();
+          if(v&&v!==sub.title){
+            sub.title=v;
+            t.localUpdated=new Date().toISOString();
+            persist();
+            if(cloudUser&&cloudReady)saveCloud();
+            if(googleAccessToken)syncGoogleTasks(false);
+            render();
+          }
+          renderInfoBody();
+        };
+        inp.onblur=commit;
+        inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();commit()}else if(ev.key==='Escape'){ev.preventDefault();saved=true;renderInfoBody()}};
+      };
+    });
   }
   renderInfoBody();
 }
@@ -3056,7 +3094,7 @@ function openTaskExpandModal(id,onDone=null){
       :'<div style="font-size:12.5px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px"><span>등록된 태그가 없어요.</span><button type="button" class="toggle-done-btn" data-open-tag-mgr>설정에서 태그 추가</button></div>';
 
     const subsHtml=t.subtasks.length
-      ?'<div class="subtask-editor-list">'+t.subtasks.map(s=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-exp-sub-toggle="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><span>'+esc(s.title)+'</span><button type="button" class="subtask-del-btn" data-exp-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
+      ?'<div class="subtask-editor-list">'+t.subtasks.map(s=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-exp-sub-toggle="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-exp-sub-edit="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="subtask-del-btn" data-exp-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
       :'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">아직 하위 할 일이 없어요.</div>';
 
     const attsHtml=t.attachments.length
@@ -3107,6 +3145,19 @@ function openTaskExpandModal(id,onDone=null){
         render();
         renderExpandBody();
       };
+    });
+    back.querySelectorAll('[data-exp-sub-edit]').forEach(inp=>{
+      const saveSub=()=>{
+        const sub=t.subtasks.find(s=>s.id===inp.dataset.expSubEdit);
+        const val=inp.value.trim();
+        if(!sub||!val||val===sub.title)return;
+        sub.title=val;
+        t.localUpdated=new Date().toISOString();
+        persist();
+        render();
+      };
+      inp.onchange=saveSub;
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveSub();inp.blur()}};
     });
     const subInp=back.querySelector('#expSubInput');
     const subAdd=back.querySelector('#expSubAddBtn');
@@ -3350,7 +3401,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v114')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v115')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
