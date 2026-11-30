@@ -1149,6 +1149,7 @@ async function fetchGoogleCalendarApi(manual=false){
         if(!evRes.ok){calOk=false;break;}
         calOk=true;
         const evData=await evRes.json().catch(()=>({}));
+        const canEdit=Boolean(cal.accessRole==='owner'||cal.accessRole==='writer'||(!cal.accessRole&&!String(cal.id).includes('#holiday@')&&!String(cal.id).includes('#contacts@')));
         for(const item of (evData.items||[])){
           if(item.status==='cancelled')continue;
           const title=String(item.summary||'제목 없음').trim();
@@ -1158,10 +1159,13 @@ async function fetchGoogleCalendarApi(manual=false){
             const endD=item.end?.date?new Date(item.end.date+'T00:00:00'):moveDay(startD,1);
             const spanDays=Math.max(1,Math.min(14,Math.round((endD-startD)/86400000)));
             for(let i=0;i<spanDays;i++){
-              allEv.push({title,date:dayKey(moveDay(startD,i)),time:'',endTime:'',isAllDay:true,color:evColor});
+              allEv.push({id:item.id||'',calendarId:cal.id||'',canEdit,title,date:dayKey(moveDay(startD,i)),time:'',endTime:'',isAllDay:true,color:evColor});
             }
           }else if(item.start?.dateTime){
             allEv.push({
+              id:item.id||'',
+              calendarId:cal.id||'',
+              canEdit,
               title,
               date:toLocalDayKeyFromIso(item.start.dateTime),
               time:toLocalTimeFromIso(item.start.dateTime),
@@ -1242,6 +1246,9 @@ async function createGoogleCalendarEvent({calendarId,title,date,isAllDay,startTi
   const calObj=gcalCalendars.find(c=>c.id===calId);
   const evColor=calObj?.color||'#1a73e8';
   calendarEvents.push({
+    id:data.id||'',
+    calendarId:calId,
+    canEdit:true,
     title,
     date,
     time:isAllDay?'':(startTime||'09:00'),
@@ -1252,6 +1259,148 @@ async function createGoogleCalendarEvent({calendarId,title,date,isAllDay,startTi
   saveParsedCalendarEvents(calendarEvents);
   fetchGoogleCalendarApi(false).catch(()=>{});
   return data;
+}
+
+async function updateGoogleCalendarEvent({calendarId,eventId,title,date,isAllDay,startTime,endTime}){
+  if(!gcalAccessToken||Date.now()>=gcalTokenExpires){
+    await requestGcalToken('consent');
+  }
+  const calId=calendarId||'primary';
+  const body={summary:title};
+  if(isAllDay){
+    const nextDay=dayKey(moveDay(new Date(date+'T00:00:00'),1));
+    body.start={date,dateTime:null};
+    body.end={date:nextDay,dateTime:null};
+  }else{
+    const st=startTime||'09:00';
+    let et=endTime||'';
+    if(!et||et<=st){
+      const [sh,sm]=st.split(':').map(Number);
+      const totalM=Math.min(23*60+59,sh*60+sm+60);
+      et=String(Math.floor(totalM/60)).padStart(2,'0')+':'+String(totalM%60).padStart(2,'0');
+    }
+    body.start={date:null,dateTime:toLocalIsoWithOffset(date,st)};
+    body.end={date:null,dateTime:toLocalIsoWithOffset(date,et)};
+  }
+  const patchEvent=async()=>fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calId)+'/events/'+encodeURIComponent(eventId),{
+    method:'PATCH',
+    headers:{Authorization:'Bearer '+gcalAccessToken,'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  });
+  let res=await patchEvent();
+  if(res.status===401||res.status===403){
+    gcalAccessToken='';gcalTokenExpires=0;localStorage.removeItem(GCAL_TOKEN_KEY);
+    await requestGcalToken('consent');
+    res=await patchEvent();
+  }
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error?.message||('Google 캘린더 일정 수정 오류 ('+res.status+')'));
+  const finalEnd=isAllDay?'':(body.end?.dateTime?toLocalTimeFromIso(body.end.dateTime):'');
+  calendarEvents=calendarEvents.map(ev=>(ev.id===eventId&&ev.calendarId===calId)?{
+    ...ev,
+    title,
+    date,
+    time:isAllDay?'':(startTime||'09:00'),
+    endTime:finalEnd,
+    isAllDay:Boolean(isAllDay)
+  }:ev);
+  saveParsedCalendarEvents(calendarEvents);
+  fetchGoogleCalendarApi(false).catch(()=>{});
+  return data;
+}
+
+async function deleteGoogleCalendarEvent({calendarId,eventId}){
+  if(!gcalAccessToken||Date.now()>=gcalTokenExpires){
+    await requestGcalToken('consent');
+  }
+  const calId=calendarId||'primary';
+  const delEvent=async()=>fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calId)+'/events/'+encodeURIComponent(eventId),{
+    method:'DELETE',
+    headers:{Authorization:'Bearer '+gcalAccessToken}
+  });
+  let res=await delEvent();
+  if(res.status===401||res.status===403){
+    gcalAccessToken='';gcalTokenExpires=0;localStorage.removeItem(GCAL_TOKEN_KEY);
+    await requestGcalToken('consent');
+    res=await delEvent();
+  }
+  if(!res.ok&&res.status!==404&&res.status!==410){
+    const data=await res.json().catch(()=>({}));
+    throw new Error(data.error?.message||('Google 캘린더 일정 삭제 오류 ('+res.status+')'));
+  }
+  calendarEvents=calendarEvents.filter(ev=>!(ev.id===eventId&&ev.calendarId===calId));
+  saveParsedCalendarEvents(calendarEvents);
+  fetchGoogleCalendarApi(false).catch(()=>{});
+  return true;
+}
+
+function openCalendarEventModal(ev,onUpdated){
+  if(!ev)return;
+  if(!ev.id||!ev.calendarId){
+    showNotice('이 일정은 아직 편집 ID가 없어요. 설정 → Google 캘린더에서 새로고침 후 다시 시도해 주세요.');
+    return;
+  }
+  if(ev.canEdit===false){
+    showNotice('읽기 전용 캘린더의 일정은 수정·삭제할 수 없어요.');
+    return;
+  }
+  const back=document.createElement('div');
+  back.className='modal-back';
+  const calObj=gcalCalendars.find(c=>c.id===ev.calendarId);
+  const calName=calObj?calObj.summary:ev.calendarId;
+  back.innerHTML='<form class="modal" autocomplete="off"><h2 style="margin:0 0 12px;font-size:18px">구글 일정 수정</h2><div style="font-size:12px;color:var(--muted);margin-bottom:10px">📅 '+esc(calName)+'</div><label for="edEvTitleInp">제목</label><input type="search" id="edEvTitleInp" value="'+esc(ev.title)+'" required><label for="edEvDateInp">날짜</label><input type="date" id="edEvDateInp" value="'+esc(ev.date)+'" required><div class="day-event-row" style="margin-top:12px"><label class="day-event-allday"><input type="checkbox" id="edEvAllDayChk"'+(ev.isAllDay?' checked':'')+'> 종일</label><input type="time" id="edEvStartTime" value="'+esc(ev.time||'09:00')+'"><span style="color:var(--muted);font-size:12px">~</span><input type="time" id="edEvEndTime" value="'+esc(ev.endTime||'10:00')+'"></div><div class="actions" style="margin-top:18px;justify-content:space-between"><button type="button" class="danger" id="edEvDeleteBtn">삭제</button><div style="display:flex;gap:8px"><button type="button" class="cancel" data-close>취소</button><button type="submit" class="save" id="edEvSaveBtn">저장</button></div></div></form>';
+  document.body.appendChild(back);
+  back.onclick=e=>{if(e.target===back)back.remove()};
+  back.querySelector('[data-close]').onclick=()=>back.remove();
+  const titleInp=back.querySelector('#edEvTitleInp');
+  const dateInp=back.querySelector('#edEvDateInp');
+  const allDayChk=back.querySelector('#edEvAllDayChk');
+  const stInp=back.querySelector('#edEvStartTime');
+  const enInp=back.querySelector('#edEvEndTime');
+  const saveBtn=back.querySelector('#edEvSaveBtn');
+  const delBtn=back.querySelector('#edEvDeleteBtn');
+  const syncDis=()=>{
+    const d=allDayChk.checked;
+    stInp.disabled=d;enInp.disabled=d;
+    stInp.style.opacity=d?'0.45':'1';enInp.style.opacity=d?'0.45':'1';
+  };
+  syncDis();
+  allDayChk.onchange=syncDis;
+  back.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const newTitle=titleInp.value.trim();
+    if(!newTitle){titleInp.focus();return}
+    saveBtn.disabled=true;saveBtn.textContent='저장 중…';
+    try{
+      await updateGoogleCalendarEvent({
+        calendarId:ev.calendarId,
+        eventId:ev.id,
+        title:newTitle,
+        date:dateInp.value||ev.date,
+        isAllDay:allDayChk.checked,
+        startTime:stInp.value,
+        endTime:enInp.value
+      });
+      back.remove();
+      if(typeof onUpdated==='function')onUpdated();
+      showNotice('Google 캘린더 일정을 수정했어요.');
+    }catch(err){
+      showNotice(err.message||'일정 수정에 실패했어요.');
+      saveBtn.disabled=false;saveBtn.textContent='저장';
+    }
+  };
+  delBtn.onclick=async()=>{
+    delBtn.disabled=true;delBtn.textContent='삭제 중…';
+    try{
+      await deleteGoogleCalendarEvent({calendarId:ev.calendarId,eventId:ev.id});
+      back.remove();
+      if(typeof onUpdated==='function')onUpdated();
+      showNotice('Google 캘린더 일정을 삭제했어요.');
+    }catch(err){
+      showNotice(err.message||'일정 삭제에 실패했어요.');
+      delBtn.disabled=false;delBtn.textContent='삭제';
+    }
+  };
 }
 
 function loadIcalFiles(files,onDone){
@@ -2908,7 +3057,7 @@ function bindRowActionButtons(rootEl,onAfter=null){
     if(att)openTaskAttachment(att);
   });
 }
-function showDayPopup(date,anchor){document.querySelector('.day-popover-back')?.remove();const items=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));const dayEvents=calendarEvents.filter(e=>e.date===date);const buildDayEventsHtml=evs=>evs.length?'<div class="next-events-wrap" style="margin-bottom:8px">'+evs.map(ev=>'<div class="next-event-card"><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">일정</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">'+(ev.isAllDay?'종일':esc(ev.time+(ev.endTime?' ~ '+ev.endTime:'')))+'</span></div>').join('')+'</div>':'';const evHtml=buildDayEventsHtml(dayEvents);const writableCals=gcalCalendars.filter(c=>c.accessRole==='owner'||c.accessRole==='writer'||(!c.accessRole&&!String(c.id).includes('#holiday@')&&!String(c.id).includes('#contacts@')));const calOpts=writableCals.length?writableCals:[{id:'primary',summary:'기본 캘린더',primary:true}];const lastCalId=localStorage.getItem(GCAL_LAST_WRITE_CAL_KEY)||'';const defaultCalId=(calOpts.find(c=>c.id===lastCalId)||calOpts.find(c=>c.primary)||calOpts[0]).id;const calOptionsHtml=calOpts.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===defaultCalId?' selected':'')+'>'+esc(c.summary)+'</option>').join('');const back=document.createElement('div');back.className='day-popover-back';back.innerHTML='<div class="day-popover" data-date="'+esc(date)+'" role="dialog" aria-modal="true"><div class="day-popover-head"><div class="day-popover-title">'+fmt(new Date(date+'T00:00:00'),{month:'long',day:'numeric',weekday:'long'})+'</div><button class="day-popover-close" type="button" aria-label="닫기">×</button></div><div class="day-popover-list">'+evHtml+(items.length?'<div class="list">'+items.map(row).join('')+'</div>':(dayEvents.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'))+'</div><div class="day-pop-mode-bar"><button type="button" class="day-pop-mode active" data-pop-mode="task">✓ 할 일 추가</button><button type="button" class="day-pop-mode" data-pop-mode="event">📅 구글 일정 추가</button></div><div class="day-popover-add"><input type="search" placeholder="새 할 일 추가…" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><button type="button">+ 추가</button></div><form class="day-event-form" id="dayEventForm" autocomplete="off"><input type="search" id="evTitleInp" placeholder="일정 제목 (예: 10시 회의, 오후 3시 미팅)" autocomplete="off" required><select id="evCalSel" aria-label="캘린더 선택">'+calOptionsHtml+'</select><div class="day-event-row"><label class="day-event-allday"><input type="checkbox" id="evAllDayChk"> 종일</label><input type="time" id="evStartTime" value="09:00" aria-label="시작 시간"><span style="color:var(--muted);font-size:12px">~</span><input type="time" id="evEndTime" value="10:00" aria-label="종료 시간"></div><button type="submit" class="day-event-submit" id="evSubmitBtn">구글 일정 등록</button></form></div>';document.body.appendChild(back);const popup=back.querySelector('.day-popover'),rect=anchor.getBoundingClientRect(),width=Math.min(540,window.innerWidth-20),left=Math.round((window.innerWidth-width)/2);popup.style.width=width+'px';popup.style.left=left+'px';const popupInput=back.querySelector('.day-popover-add input');const addBox=back.querySelector('.day-popover-add');const addBtn=back.querySelector('.day-popover-add button');const evForm=back.querySelector('#dayEventForm');const evTitleInp=back.querySelector('#evTitleInp');const evCalSel=back.querySelector('#evCalSel');const evAllDayChk=back.querySelector('#evAllDayChk');const evStartTime=back.querySelector('#evStartTime');const evEndTime=back.querySelector('#evEndTime');const evSubmitBtn=back.querySelector('#evSubmitBtn');let evTimeEdited=false;const syncAllDayUi=()=>{const dis=evAllDayChk.checked;evStartTime.disabled=dis;evEndTime.disabled=dis;evStartTime.style.opacity=dis?'0.45':'1';evEndTime.style.opacity=dis?'0.45':'1'};const addOneHour=tStr=>{const [sh,sm]=String(tStr||'09:00').split(':').map(Number);const tm=Math.min(23*60+59,(sh||0)*60+(sm||0)+60);return String(Math.floor(tm/60)).padStart(2,'0')+':'+String(tm%60).padStart(2,'0')};evTitleInp.oninput=()=>{if(evTimeEdited)return;const p=parse(evTitleInp.value,date);if(p.time){evAllDayChk.checked=false;syncAllDayUi();evStartTime.value=p.time;evEndTime.value=addOneHour(p.time)}};evStartTime.onchange=()=>{evTimeEdited=true};evEndTime.onchange=()=>{evTimeEdited=true};back.querySelectorAll('[data-pop-mode]').forEach(btn=>{btn.onclick=e=>{e.stopPropagation();const mode=btn.dataset.popMode;back.querySelectorAll('[data-pop-mode]').forEach(x=>x.classList.toggle('active',x===btn));if(mode==='event'){addBox.style.display='none';evForm.classList.add('active');setTimeout(()=>evTitleInp.focus(),20)}else{evForm.classList.remove('active');addBox.style.display='flex';setTimeout(()=>popupInput.focus(),20)}positionDayPopup()}});evAllDayChk.onchange=()=>{evTimeEdited=true;syncAllDayUi()};evForm.onsubmit=async e=>{e.preventDefault();e.stopPropagation();const rawTitle=evTitleInp.value.trim();if(!rawTitle){evTitleInp.focus();return}const parsedEv=parse(rawTitle,date);const title=parsedEv.title||rawTitle;const evDate=parsedEv.date||date;const useParsedTime=Boolean(parsedEv.time);const isAllDay=useParsedTime&&!evTimeEdited?false:evAllDayChk.checked;const startTime=(useParsedTime&&!evTimeEdited)?parsedEv.time:evStartTime.value;const endTime=(useParsedTime&&!evTimeEdited)?addOneHour(parsedEv.time):evEndTime.value;evSubmitBtn.disabled=true;evSubmitBtn.textContent='등록 중…';try{await createGoogleCalendarEvent({calendarId:evCalSel.value,title,date:evDate,isAllDay,startTime,endTime});evTitleInp.value='';evTimeEdited=false;const listWrap=back.querySelector('.day-popover-list');const updatedEvs=calendarEvents.filter(ev=>ev.date===date);const updatedItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=buildDayEventsHtml(updatedEvs)+(updatedItems.length?'<div class="list">'+updatedItems.map(row).join('')+'</div>':(updatedEvs.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'));showNotice('Google 캘린더에 “'+title+'” 일정을 추가했어요.');positionDayPopup()}catch(err){showNotice(err.message||'Google 일정 등록에 실패했어요.')}finally{evSubmitBtn.disabled=false;evSubmitBtn.textContent='구글 일정 등록'}};evForm.onclick=e=>e.stopPropagation();function positionDayPopup(){if(!back.isConnected)return;const vv=window.visualViewport;const vh=vv?vv.height:window.innerHeight;const vTop=vv?vv.offsetTop:0;const kbBarEl=document.getElementById('kbQuickBar');const kbBarH=kbBarEl?(kbBarEl.offsetHeight||48)+6:0;const isKbOpen=document.activeElement===popupInput||(vv&&vv.height<window.screen.height*0.75);const bottomPad=12+(isKbOpen?kbBarH:0);const maxH=Math.max(150,Math.min(540,vh-bottomPad-12));popup.style.maxHeight=maxH+'px';const rawPopH=popup.getBoundingClientRect().height;const popH=Math.min(rawPopH||maxH,maxH);let top=rect.bottom+7;if(top+popH>vTop+vh-bottomPad){top=rect.top-popH-7}if(top+popH>vTop+vh-bottomPad||isKbOpen){top=vTop+vh-popH-bottomPad}top=Math.max(vTop+12,top);popup.style.top=top+'px'}positionDayPopup();const onVvChange=()=>{positionDayPopup();if(document.activeElement===popupInput)popup.scrollTop=popup.scrollHeight};window.visualViewport?.addEventListener('resize',onVvChange);window.visualViewport?.addEventListener('scroll',onVvChange);window.addEventListener('resize',onVvChange);function closePopup(){window.visualViewport?.removeEventListener('resize',onVvChange);window.visualViewport?.removeEventListener('scroll',onVvChange);window.removeEventListener('resize',onVvChange);back.remove()}back.onclick=e=>{if(e.target===back)closePopup()};back.querySelector('.day-popover-close').onclick=closePopup;back.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});back.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});back.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));back.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(back,()=>reopenDayPopup(date));function submitPopupTask(){const val=popupInput.value.trim();if(!val)return;const raw=parse(val,date);if(!raw.title)return;const p=applyComposerDraft(raw,date,'');if(p.time)askNotice();const task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...p,date:p.date||date,done:false,notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(task);selected=task.date;resetComposerDraft();persist();if(googleAccessToken)syncGoogleTasks(false);const listWrap=back.querySelector('.day-popover-list');const newItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=newItems.length?'<div class="list">'+newItems.map(row).join('')+'</div>':'<div class="day-popover-empty">이 날은 비어 있어요.</div>';listWrap.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});listWrap.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});listWrap.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));listWrap.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(listWrap,()=>reopenDayPopup(date));popupInput.value='';popupInput.focus();positionDayPopup()}addBtn.onclick=submitPopupTask;popupInput.addEventListener('focus',()=>{setTimeout(onVvChange,60);setTimeout(onVvChange,220);setTimeout(onVvChange,420)});popupInput.addEventListener('blur',()=>{setTimeout(positionDayPopup,120)});popupInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitPopupTask()}});popupInput.addEventListener('click',e=>e.stopPropagation());back.querySelector('.day-popover-add').addEventListener('click',e=>e.stopPropagation())}let calSwitching=false;
+function showDayPopup(date,anchor){document.querySelector('.day-popover-back')?.remove();const items=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));const dayEvents=calendarEvents.filter(e=>e.date===date);const buildDayEventsHtml=evs=>evs.length?'<div class="next-events-wrap" style="margin-bottom:8px">'+evs.map(ev=>{const idx=calendarEvents.indexOf(ev);return '<div class="next-event-card" data-cal-ev-idx="'+idx+'" style="cursor:pointer" title="눌러서 일정 수정·삭제"><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">일정</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">'+(ev.isAllDay?'종일':esc(ev.time+(ev.endTime?' ~ '+ev.endTime:'')))+'</span></div>'}).join('')+'</div>':'';const evHtml=buildDayEventsHtml(dayEvents);const writableCals=gcalCalendars.filter(c=>c.accessRole==='owner'||c.accessRole==='writer'||(!c.accessRole&&!String(c.id).includes('#holiday@')&&!String(c.id).includes('#contacts@')));const calOpts=writableCals.length?writableCals:[{id:'primary',summary:'기본 캘린더',primary:true}];const lastCalId=localStorage.getItem(GCAL_LAST_WRITE_CAL_KEY)||'';const defaultCalId=(calOpts.find(c=>c.id===lastCalId)||calOpts.find(c=>c.primary)||calOpts[0]).id;const calOptionsHtml=calOpts.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===defaultCalId?' selected':'')+'>'+esc(c.summary)+'</option>').join('');const back=document.createElement('div');back.className='day-popover-back';back.innerHTML='<div class="day-popover" data-date="'+esc(date)+'" role="dialog" aria-modal="true"><div class="day-popover-head"><div class="day-popover-title">'+fmt(new Date(date+'T00:00:00'),{month:'long',day:'numeric',weekday:'long'})+'</div><button class="day-popover-close" type="button" aria-label="닫기">×</button></div><div class="day-popover-list">'+evHtml+(items.length?'<div class="list">'+items.map(row).join('')+'</div>':(dayEvents.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'))+'</div><div class="day-pop-mode-bar"><button type="button" class="day-pop-mode active" data-pop-mode="task">✓ 할 일 추가</button><button type="button" class="day-pop-mode" data-pop-mode="event">📅 구글 일정 추가</button></div><div class="day-popover-add"><input type="search" placeholder="새 할 일 추가…" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><button type="button">+ 추가</button></div><form class="day-event-form" id="dayEventForm" autocomplete="off"><input type="search" id="evTitleInp" placeholder="일정 제목 (예: 10시 회의, 오후 3시 미팅)" autocomplete="off" required><select id="evCalSel" aria-label="캘린더 선택">'+calOptionsHtml+'</select><div class="day-event-row"><label class="day-event-allday"><input type="checkbox" id="evAllDayChk"> 종일</label><input type="time" id="evStartTime" value="09:00" aria-label="시작 시간"><span style="color:var(--muted);font-size:12px">~</span><input type="time" id="evEndTime" value="10:00" aria-label="종료 시간"></div><button type="submit" class="day-event-submit" id="evSubmitBtn">구글 일정 등록</button></form></div>';document.body.appendChild(back);const popup=back.querySelector('.day-popover'),rect=anchor.getBoundingClientRect(),width=Math.min(540,window.innerWidth-20),left=Math.round((window.innerWidth-width)/2);popup.style.width=width+'px';popup.style.left=left+'px';const popupInput=back.querySelector('.day-popover-add input');const addBox=back.querySelector('.day-popover-add');const addBtn=back.querySelector('.day-popover-add button');const evForm=back.querySelector('#dayEventForm');const evTitleInp=back.querySelector('#evTitleInp');const evCalSel=back.querySelector('#evCalSel');const evAllDayChk=back.querySelector('#evAllDayChk');const evStartTime=back.querySelector('#evStartTime');const evEndTime=back.querySelector('#evEndTime');const evSubmitBtn=back.querySelector('#evSubmitBtn');let evTimeEdited=false;const syncAllDayUi=()=>{const dis=evAllDayChk.checked;evStartTime.disabled=dis;evEndTime.disabled=dis;evStartTime.style.opacity=dis?'0.45':'1';evEndTime.style.opacity=dis?'0.45':'1'};const addOneHour=tStr=>{const [sh,sm]=String(tStr||'09:00').split(':').map(Number);const tm=Math.min(23*60+59,(sh||0)*60+(sm||0)+60);return String(Math.floor(tm/60)).padStart(2,'0')+':'+String(tm%60).padStart(2,'0')};evTitleInp.oninput=()=>{if(evTimeEdited)return;const p=parse(evTitleInp.value,date);if(p.time){evAllDayChk.checked=false;syncAllDayUi();evStartTime.value=p.time;evEndTime.value=addOneHour(p.time)}};evStartTime.onchange=()=>{evTimeEdited=true};evEndTime.onchange=()=>{evTimeEdited=true};back.querySelectorAll('[data-pop-mode]').forEach(btn=>{btn.onclick=e=>{e.stopPropagation();const mode=btn.dataset.popMode;back.querySelectorAll('[data-pop-mode]').forEach(x=>x.classList.toggle('active',x===btn));if(mode==='event'){addBox.style.display='none';evForm.classList.add('active');setTimeout(()=>evTitleInp.focus(),20)}else{evForm.classList.remove('active');addBox.style.display='flex';setTimeout(()=>popupInput.focus(),20)}positionDayPopup()}});evAllDayChk.onchange=()=>{evTimeEdited=true;syncAllDayUi()};evForm.onsubmit=async e=>{e.preventDefault();e.stopPropagation();const rawTitle=evTitleInp.value.trim();if(!rawTitle){evTitleInp.focus();return}const parsedEv=parse(rawTitle,date);const title=parsedEv.title||rawTitle;const evDate=parsedEv.date||date;const useParsedTime=Boolean(parsedEv.time);const isAllDay=useParsedTime&&!evTimeEdited?false:evAllDayChk.checked;const startTime=(useParsedTime&&!evTimeEdited)?parsedEv.time:evStartTime.value;const endTime=(useParsedTime&&!evTimeEdited)?addOneHour(parsedEv.time):evEndTime.value;evSubmitBtn.disabled=true;evSubmitBtn.textContent='등록 중…';try{await createGoogleCalendarEvent({calendarId:evCalSel.value,title,date:evDate,isAllDay,startTime,endTime});evTitleInp.value='';evTimeEdited=false;const listWrap=back.querySelector('.day-popover-list');const bindEventCards=()=>{back.querySelectorAll('[data-cal-ev-idx]').forEach(card=>{card.onclick=e=>{e.stopPropagation();const ev=calendarEvents[Number(card.dataset.calEvIdx)];if(ev)openCalendarEventModal(ev,()=>{const uEvs=calendarEvents.filter(x=>x.date===date);const uItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=buildDayEventsHtml(uEvs)+(uItems.length?'<div class="list">'+uItems.map(row).join('')+'</div>':(uEvs.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'));bindEventCards();bindListTasks(listWrap);positionDayPopup()})}})};const bindListTasks=root=>{root.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});root.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});root.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));root.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(root,()=>reopenDayPopup(date))};bindEventCards();const updatedEvs=calendarEvents.filter(ev=>ev.date===date);const updatedItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=buildDayEventsHtml(updatedEvs)+(updatedItems.length?'<div class="list">'+updatedItems.map(row).join('')+'</div>':(updatedEvs.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'));bindEventCards();bindListTasks(listWrap);showNotice('Google 캘린더에 “'+title+'” 일정을 추가했어요.');positionDayPopup()}catch(err){showNotice(err.message||'Google 일정 등록에 실패했어요.')}finally{evSubmitBtn.disabled=false;evSubmitBtn.textContent='구글 일정 등록'}};evForm.onclick=e=>e.stopPropagation();function positionDayPopup(){if(!back.isConnected)return;const vv=window.visualViewport;const vh=vv?vv.height:window.innerHeight;const vTop=vv?vv.offsetTop:0;const kbBarEl=document.getElementById('kbQuickBar');const kbBarH=kbBarEl?(kbBarEl.offsetHeight||48)+6:0;const isKbOpen=document.activeElement===popupInput||(vv&&vv.height<window.screen.height*0.75);const bottomPad=12+(isKbOpen?kbBarH:0);const maxH=Math.max(150,Math.min(540,vh-bottomPad-12));popup.style.maxHeight=maxH+'px';const rawPopH=popup.getBoundingClientRect().height;const popH=Math.min(rawPopH||maxH,maxH);let top=rect.bottom+7;if(top+popH>vTop+vh-bottomPad){top=rect.top-popH-7}if(top+popH>vTop+vh-bottomPad||isKbOpen){top=vTop+vh-popH-bottomPad}top=Math.max(vTop+12,top);popup.style.top=top+'px'}positionDayPopup();const onVvChange=()=>{positionDayPopup();if(document.activeElement===popupInput)popup.scrollTop=popup.scrollHeight};window.visualViewport?.addEventListener('resize',onVvChange);window.visualViewport?.addEventListener('scroll',onVvChange);window.addEventListener('resize',onVvChange);function closePopup(){window.visualViewport?.removeEventListener('resize',onVvChange);window.visualViewport?.removeEventListener('scroll',onVvChange);window.removeEventListener('resize',onVvChange);back.remove()}back.onclick=e=>{if(e.target===back)closePopup()};back.querySelector('.day-popover-close').onclick=closePopup;back.querySelectorAll('[data-cal-ev-idx]').forEach(card=>{card.onclick=e=>{e.stopPropagation();const ev=calendarEvents[Number(card.dataset.calEvIdx)];if(ev)openCalendarEventModal(ev,()=>reopenDayPopup(date))}});back.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});back.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});back.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));back.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(back,()=>reopenDayPopup(date));function submitPopupTask(){const val=popupInput.value.trim();if(!val)return;const raw=parse(val,date);if(!raw.title)return;const p=applyComposerDraft(raw,date,'');if(p.time)askNotice();const task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...p,date:p.date||date,done:false,notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(task);selected=task.date;resetComposerDraft();persist();if(googleAccessToken)syncGoogleTasks(false);const listWrap=back.querySelector('.day-popover-list');const newItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=newItems.length?'<div class="list">'+newItems.map(row).join('')+'</div>':'<div class="day-popover-empty">이 날은 비어 있어요.</div>';listWrap.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});listWrap.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});listWrap.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));listWrap.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(listWrap,()=>reopenDayPopup(date));popupInput.value='';popupInput.focus();positionDayPopup()}addBtn.onclick=submitPopupTask;popupInput.addEventListener('focus',()=>{setTimeout(onVvChange,60);setTimeout(onVvChange,220);setTimeout(onVvChange,420)});popupInput.addEventListener('blur',()=>{setTimeout(positionDayPopup,120)});popupInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitPopupTask()}});popupInput.addEventListener('click',e=>e.stopPropagation());back.querySelector('.day-popover-add').addEventListener('click',e=>e.stopPropagation())}let calSwitching=false;
 function syncCalSidePanels(){
   const prevGrid=document.querySelector('.cal-panel-prev .cal-continuous-grid');
   const nextGrid=document.querySelector('.cal-panel-next .cal-continuous-grid');
@@ -3964,7 +4113,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v137')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v138')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
