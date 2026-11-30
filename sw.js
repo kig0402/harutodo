@@ -1,4 +1,4 @@
-const CACHE = 'haru-mobile-v156';
+const CACHE = 'haru-mobile-v157';
 const APP_ROOT = new URL('./', self.registration.scope);
 const CORE = ['', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, APP_ROOT).href);
@@ -22,10 +22,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SET_BADGE' && self.registration) {
-    const cnt = Number(event.data.count) || 0;
-    if (cnt > 0 && typeof self.registration.setAppBadge === 'function') {
-      self.registration.setAppBadge(cnt).catch(() => {});
-    } else if (cnt <= 0 && typeof self.registration.clearAppBadge === 'function') {
+    if (typeof self.registration.clearAppBadge === 'function') {
       self.registration.clearAppBadge().catch(() => {});
     }
   }

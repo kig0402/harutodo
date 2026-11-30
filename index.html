@@ -165,7 +165,15 @@ html.dark .outline-row.active{background:#1d293d}
 html.dark .outline-guide-col::before{background:#2b3648}
 html.dark .outline-chev:hover{background:#232c3b}
 html.dark .forecast-cell+.forecast-cell{border-left-color:var(--line)}
-html.dark .forecast-cell.active,html.dark .cell.selected,html.dark .kb-opt-btn.active,html.dark .outliner-kb-btn.task-btn,html.dark .proj-meta-tag,html.dark .tag,html.dark .kb-priority-opt.active,html.dark .rep-day-btn.active,html.dark .toggle-done-btn.active{background:rgba(45,127,249,.2)!important;color:#7cb3ff!important;border-color:#3b82f6!important}
+html.dark .forecast-cell.active{background:rgba(45,127,249,.2)!important;color:#7cb3ff!important;border-left-color:var(--line)!important}
+html.dark .cell.selected,html.dark .kb-opt-btn.active,html.dark .outliner-kb-btn.task-btn,html.dark .proj-meta-tag,html.dark .tag,html.dark .kb-priority-opt.active,html.dark .rep-day-btn.active,html.dark .toggle-done-btn.active{background:rgba(45,127,249,.2)!important;color:#7cb3ff!important;border-color:#3b82f6!important}
+html.dark .task-swipe-wrap{background:#1c2330}
+html.dark .day-pop-mode-bar{background:#161c26}
+html.dark .day-pop-mode{color:var(--muted)}
+html.dark .day-pop-mode.active{background:#232c3b;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+html.dark .day-event-form{background:#161c26;border-color:var(--line)}
+html.dark .day-event-form input[type="text"],html.dark .day-event-form input[type="search"],html.dark .day-event-form select,html.dark .day-event-row input[type="time"]{background:#141a24;border-color:#2e3a4d;color:var(--ink)}
+html.dark .cal-side-toggle{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
 html.dark .list-meta-tag{background:rgba(16,185,129,.18);color:#4ade80}
 html.dark .cell{border-top-color:#222b3a}
 html.dark .cell.other .day{color:#4b5563}
@@ -247,7 +255,8 @@ body.is-task-dragging,body.is-task-dragging *{user-select:none!important;-webkit
 
 /* Task Swipe Actions, Notes, Tags, Subtasks & Quick Find */
 .task-swipe-wrap{position:relative;overflow:hidden;border-radius:11px;background:#f7f8fa;min-width:0}
-.task-swipe-bg{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:space-between;border-radius:11px;overflow:hidden;pointer-events:none}
+.task-swipe-bg{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:space-between;border-radius:11px;overflow:hidden;pointer-events:none;opacity:0}
+.task-swipe-wrap.swiping .task-swipe-bg,.task-swipe-wrap.swipe-open .task-swipe-bg{opacity:1}
 .task-swipe-wrap.swipe-open .task-swipe-bg{pointer-events:auto}
 .task-swipe-complete-bg{flex:1;background:#2d7ff9;color:#fff;display:flex;align-items:center;padding-left:18px;font-size:13px;font-weight:750;gap:6px;opacity:0;transition:opacity .12s}
 .task-swipe-actions{display:flex;align-items:stretch;margin-left:auto;pointer-events:auto}
@@ -864,7 +873,7 @@ function reorderUndatedTasks(fromId,toId,insertAfter,visibleIds){
 }
 function to24(v){if(!v)return '';if(/^\d\d:\d\d$/.test(v))return v;const m=String(v).match(/(오전|오후)\s*(\d{1,2}):(\d{2})/);if(!m)return '';let h=Number(m[2])%12;if(m[1]==='오후')h+=12;return String(h).padStart(2,'0')+':'+m[3]}
 function syncNativeAlarms(){try{if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function'){const payload=tasks.filter(t=>!t.done&&t.date&&t.time).map(t=>({id:t.id,title:t.title,date:t.date,time:t.time}));window.HaruNative.syncAlarms(JSON.stringify(payload))}}catch(_){}}
-function updateAppBadge(){try{const todayStr=dayKey(now);const cnt=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr).length;if('setAppBadge' in navigator){if(cnt>0)navigator.setAppBadge(cnt).catch(()=>{});else if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{})}if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'SET_BADGE',count:cnt})}if(window.HaruNative&&typeof window.HaruNative.updateBadge==='function'){window.HaruNative.updateBadge(cnt)}}catch(_){}}
+function updateAppBadge(){try{if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{});if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'SET_BADGE',count:0})}if(window.HaruNative&&typeof window.HaruNative.updateBadge==='function'){window.HaruNative.updateBadge(0)}}catch(_){}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true;syncNativeAlarms();updateAppBadge();scheduleCloudSync();return true}catch(_){return false}}
 function nav(k,label,ico){return '<button type="button" data-view="'+k+'" class="'+(view===k?'active':'')+'"><span class="ico">'+ico+'</span>'+label+'</button>'}
 function composer(defaultDate='',defaultListId='',defaultTagId=''){return '<form class="composer" data-form autocomplete="off" role="search" data-default-date="'+esc(defaultDate)+'" data-list-id="'+esc(defaultListId)+'" data-tag-id="'+esc(defaultTagId)+'"><input type="search" name="task" aria-label="새 할 일" placeholder="할 일 · 내일 오전 10시 미팅" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><button class="add" type="button" data-add>추가</button></form>'}
@@ -1298,32 +1307,42 @@ async function updateGoogleCalendarEvent({calendarId,eventId,title,date,isAllDay
     await requestGcalToken('consent');
   }
   const calId=calendarId||'primary';
-  const body={summary:title};
-  if(isAllDay){
-    const nextDay=dayKey(moveDay(new Date(date+'T00:00:00'),1));
-    body.start={date,dateTime:null};
-    body.end={date:nextDay,dateTime:null};
-  }else{
-    const st=startTime||'09:00';
-    let et=endTime||'';
-    if(!et||et<=st){
-      const [sh,sm]=st.split(':').map(Number);
-      const totalM=Math.min(23*60+59,sh*60+sm+60);
-      et=String(Math.floor(totalM/60)).padStart(2,'0')+':'+String(totalM%60).padStart(2,'0');
+  const evUrl='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calId)+'/events/'+encodeURIComponent(eventId);
+  const patchEvent=async()=>{
+    let usePut=false,body={summary:title};
+    try{
+      const gRes=await fetch(evUrl,{headers:{Authorization:'Bearer '+gcalAccessToken}});
+      if(gRes.ok){
+        const cur=await gRes.json();
+        if(cur&&typeof cur==='object'){body=cur;body.summary=title;usePut=true;}
+      }
+    }catch(_){}
+    if(isAllDay){
+      const nextDay=dayKey(moveDay(new Date(date+'T00:00:00'),1));
+      body.start={date};
+      body.end={date:nextDay};
+    }else{
+      const st=startTime||'09:00';
+      let et=endTime||'';
+      if(!et||et<=st){
+        const [sh,sm]=st.split(':').map(Number);
+        const totalM=Math.min(23*60+59,sh*60+sm+60);
+        et=String(Math.floor(totalM/60)).padStart(2,'0')+':'+String(totalM%60).padStart(2,'0');
+      }
+      body.start={dateTime:toLocalIsoWithOffset(date,st)};
+      body.end={dateTime:toLocalIsoWithOffset(date,et)};
     }
-    body.start={date:null,dateTime:toLocalIsoWithOffset(date,st)};
-    body.end={date:null,dateTime:toLocalIsoWithOffset(date,et)};
-  }
-  const patchEvent=async()=>fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calId)+'/events/'+encodeURIComponent(eventId),{
-    method:'PATCH',
-    headers:{Authorization:'Bearer '+gcalAccessToken,'Content-Type':'application/json'},
-    body:JSON.stringify(body)
-  });
-  let res=await patchEvent();
+    return {res:await fetch(evUrl,{
+      method:usePut?'PUT':'PATCH',
+      headers:{Authorization:'Bearer '+gcalAccessToken,'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    }),body};
+  };
+  let {res,body}=await patchEvent();
   if(res.status===401||res.status===403){
     gcalAccessToken='';gcalTokenExpires=0;localStorage.removeItem(GCAL_TOKEN_KEY);
     await requestGcalToken('consent');
-    res=await patchEvent();
+    ({res,body}=await patchEvent());
   }
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.error?.message||('Google 캘린더 일정 수정 오류 ('+res.status+')'));
@@ -4383,7 +4402,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v156')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v157')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
