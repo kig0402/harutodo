@@ -1186,14 +1186,13 @@ function cleanIcalUrl(raw){
 
 function saveParsedCalendarEvents(allEv){
   const prevCalFp=JSON.stringify(calendarEvents||[]);
-  const minKeep=dayKey(moveDay(new Date(),-90));
   const seen=new Set();
   calendarEvents=(allEv||[]).filter(e=>{
-    if(!e.date||e.date<minKeep)return false;
+    if(!e.date)return false;
     const k=(e.date||'')+'|'+(e.time||'')+'|'+(e.title||'');
     if(seen.has(k))return false;
     seen.add(k);return true;
-  }).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99')).slice(0,1500);
+  }).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
   try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
   if(fbUser&&fbReady&&JSON.stringify(calendarEvents)!==prevCalFp)scheduleFirebaseSync();
   render();
@@ -4466,7 +4465,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v164')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v165')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
