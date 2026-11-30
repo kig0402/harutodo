@@ -96,7 +96,9 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .proj-card-right{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:#4a6fa5;flex:none}
 .outline-top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .outline-top-actions{display:flex;align-items:center;gap:6px}
-.outline-tree{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-bottom:96px}
+.outline-tree{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-bottom:8px}
+.view[data-outliner-project]{padding-bottom:96px}
+@media(max-width:680px){.view[data-outliner-project]{padding-bottom:132px}}
 .outline-row{display:flex;align-items:flex-start;gap:6px;min-height:38px;padding:5px 8px 5px 4px;border-radius:9px;position:relative;transition:background .12s;width:100%;box-sizing:border-box}
 .outline-row.active{background:#f2f6ff}
 .outline-guides{display:inline-flex;align-items:stretch;align-self:stretch;flex:none}
@@ -4381,7 +4383,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v153')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v154')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
