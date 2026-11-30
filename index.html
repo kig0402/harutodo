@@ -3243,7 +3243,7 @@ function scheduleDriveSync(){
   gdriveSaveTimer=setTimeout(()=>{gdriveSaveTimer=null;saveDriveCloud()},800);
 }
 async function refreshDriveCloud(manual=false){
-  if(gdriveSyncBusy||isUserTyping())return false;
+  if(gdriveSyncBusy||(!manual&&isUserTyping()))return false;
   try{
     if(!(await ensureGdriveToken(manual)))return false;
   }catch(err){
@@ -3255,9 +3255,9 @@ async function refreshDriveCloud(manual=false){
     const file=await findDriveSyncFile();
     if(!file){
       gdriveSyncBusy=false;
-      await saveDriveCloud();
-      if(manual)showNotice('Google Drive에 현재 데이터를 저장했어요.');
-      return true;
+      const saved=await saveDriveCloud();
+      if(manual)showNotice(saved?('Google Drive에 저장했어요 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'Google Drive 저장에 실패했어요.');
+      return saved;
     }
     const remoteStamp=Date.parse(file.modifiedTime)||0;
     if(!manual&&remoteStamp<=gdriveLastUpdatedAt){return true}
@@ -3269,9 +3269,10 @@ async function refreshDriveCloud(manual=false){
       gdriveLastUpdatedAt=Math.max(remoteStamp,Date.parse(parsed.updated_at||'')||0);
       try{localStorage.setItem(GDRIVE_UPDATED_KEY,String(gdriveLastUpdatedAt))}catch(_){}
       if(!cloudUser)updateSyncStatus('Drive 동기화됨');
-      if(changed)requestBackgroundRender();
+      if(manual)render();
+      else if(changed)requestBackgroundRender();
     }
-    if(manual)showNotice('Google Drive 전체 동기화를 완료했어요.');
+    if(manual)showNotice('Google Drive 동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개');
     return true;
   }catch(err){
     if(manual)showNotice(err.message||'Google Drive 동기화에 실패했어요.');
@@ -3284,7 +3285,7 @@ function openDriveSyncModal(){
   const back=document.createElement('div');
   back.className='modal-back';
   const isOk=Boolean(gdriveAccessToken&&Date.now()<gdriveTokenExpires);
-  back.innerHTML='<div class="modal account-modal"><h2>Google Drive 전체 동기화</h2><p>Supabase가 차단된 사내망에서도 Google Drive 앱 전용 숨김 폴더(appDataFolder)를 통해 <b>프로젝트(아웃라이너)·우선순위·태그·목록·시간</b>까지 스마트폰과 동일하게 동기화합니다.</p><div class="auth-error" role="status">'+(isOk?'Google Drive 연결됨':'Google Drive에 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gd-close>닫기</button><button class="cancel" type="button" data-gd-sync>지금 동기화</button><button class="save" type="button" data-gd-connect>'+(isOk?'다시 연결':'Drive 연결')+'</button></div></div>';
+  back.innerHTML='<div class="modal account-modal"><h2>Google Drive 전체 동기화</h2><p>Supabase가 차단된 사내망에서도 Google Drive 앱 전용 숨김 폴더(appDataFolder)를 통해 <b>프로젝트(아웃라이너)·우선순위·태그·목록·시간</b>까지 스마트폰과 동일하게 동기화합니다.</p><div class="auth-error" role="status">'+(isOk?('Google Drive 연결됨 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'Google Drive에 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gd-close>닫기</button><button class="cancel" type="button" data-gd-sync>지금 동기화</button><button class="save" type="button" data-gd-connect>'+(isOk?'다시 연결':'Drive 연결')+'</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-gd-close]').onclick=()=>back.remove();
@@ -3294,15 +3295,15 @@ function openDriveSyncModal(){
     try{
       await requestGdriveToken('consent');
       err.textContent='동기화 중…';
-      await refreshDriveCloud(true);
-      err.textContent='연결 및 동기화 완료';
-      back.querySelector('[data-gd-connect]').textContent='다시 연결';
+      const ok=await refreshDriveCloud(true);
+      err.textContent=ok?('연결 및 동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'동기화에 실패했어요. Drive API 설정 또는 네트워크를 확인해 주세요.';
+      if(ok)back.querySelector('[data-gd-connect]').textContent='다시 연결';
     }catch(e){err.textContent=e.message||'Google Drive 연결에 실패했어요.'}
   };
   back.querySelector('[data-gd-sync]').onclick=async()=>{
     err.textContent='동기화 중…';
     const ok=await refreshDriveCloud(true);
-    if(ok)err.textContent='동기화 완료';
+    err.textContent=ok?('동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'동기화에 실패했어요. Drive 연결 상태를 확인해 주세요.';
   };
 }
 function googleModal(){const back=document.createElement('div');back.className='modal-back';back.innerHTML='<div class="modal account-modal"><h2>Google Tasks 양방향 동기화</h2><p>앱에서 바꾼 내용은 바로 전송하고, Google Tasks에서 바꾼 내용은 앱이 열려 있을 때 약 15초마다 확인합니다. PC와 스마트폰에서 하루 계정에 로그인하거나, 사내망 등에서는 하루 계정 없이 Google 계정으로 직접 연결할 수 있습니다.</p><div class="auth-error" role="status">'+(GOOGLE_OAUTH_CLIENT_ID.startsWith('PASTE_')?'Google OAuth 클라이언트 ID 설정이 필요합니다.':googleAccessToken?'Google Tasks 연결됨'+(googleDirectMode?' (직접 연결)':''):'Google 계정을 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gclose>닫기</button><button class="cancel" type="button" data-gsync>지금 동기화</button><button class="save" type="button" data-gconnect>'+(googleAccessToken?'다시 연결':'Google 계정 연결')+'</button></div></div>';document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector('[data-gclose]').onclick=()=>back.remove();back.querySelector('[data-gconnect]').onclick=()=>connectGoogleTasks(back);back.querySelector('[data-gsync]').onclick=()=>syncGoogleTasks(true)}
@@ -3895,7 +3896,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v133')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v134')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
