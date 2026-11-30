@@ -1238,7 +1238,7 @@ function cleanIcalUrl(raw){
   return u;
 }
 
-function saveParsedCalendarEvents(allEv){
+function saveParsedCalendarEvents(allEv,forceSync=false){
   const prevCalFp=JSON.stringify(calendarEvents||[]);
   const seen=new Set();
   calendarEvents=(allEv||[]).filter(e=>{
@@ -1249,7 +1249,7 @@ function saveParsedCalendarEvents(allEv){
   }).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
   try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
   syncNativeAlarms();
-  if(fbUser&&fbReady&&JSON.stringify(calendarEvents)!==prevCalFp)scheduleFirebaseSync();
+  if(fbUser&&fbReady&&(forceSync||JSON.stringify(calendarEvents)!==prevCalFp))scheduleFirebaseSync();
   render();
   return calendarEvents.length;
 }
@@ -1476,8 +1476,7 @@ async function createGoogleCalendarEvent({calendarId,title,date,isAllDay,startTi
     color:calType==='work'?CAL_WORK_COLOR:CAL_PERSONAL_COLOR
   };
   try{localStorage.setItem(LAST_CAL_TYPE_KEY,calType)}catch(_){}
-  calendarEvents.push(ev);
-  saveParsedCalendarEvents(calendarEvents);
+  saveParsedCalendarEvents([...calendarEvents,ev],true);
   return ev;
 }
 
@@ -1496,7 +1495,7 @@ async function updateGoogleCalendarEvent({calendarId,eventId,title,date,isAllDay
     askNotice();
   }
   const lp=rep==='lunar_yearly'?getLunarParts(date):null;
-  calendarEvents=calendarEvents.map(ev=>ev.id===eventId?{
+  const nextEvents=calendarEvents.map(ev=>ev.id===eventId?{
     ...ev,
     calendarId:calType,
     calType,
@@ -1510,13 +1509,13 @@ async function updateGoogleCalendarEvent({calendarId,eventId,title,date,isAllDay
     lunarMonth:lp?lp.month:0,
     lunarDay:lp?lp.day:0
   }:ev);
-  saveParsedCalendarEvents(calendarEvents);
+  saveParsedCalendarEvents(nextEvents,true);
   return true;
 }
 
 async function deleteGoogleCalendarEvent({calendarId,eventId}){
-  calendarEvents=calendarEvents.filter(ev=>ev.id!==eventId);
-  saveParsedCalendarEvents(calendarEvents);
+  const nextEvents=calendarEvents.filter(ev=>ev.id!==eventId);
+  saveParsedCalendarEvents(nextEvents,true);
   return true;
 }
 
@@ -4638,7 +4637,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v167')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v168')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
