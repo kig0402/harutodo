@@ -403,7 +403,7 @@ const FIREBASE_CONFIG={
   messagingSenderId:"638228683055",
   appId:"1:638228683055:web:67a7b6f007a54d86d7e9da"
 };
-let fbApp=null,fbAuth=null,fbDb=null,fbUser=null,fbReady=false,fbUnsub=null,fbTimer=null,fbSaving=false,fbSaveQueued=false,fbLastUpdatedAt=0;
+let fbApp=null,fbAuth=null,fbDb=null,fbUser=null,fbReady=false,fbUnsub=null,fbTimer=null,fbSaving=false,fbSaveQueued=false,fbLastUpdatedAt=0,fbLastSnapshotJson='',fbLastPollAt=0;
 const GOOGLE_OAUTH_CLIENT_ID='94815918526-tqndgocumj72bi3ksmqrd4kjni5r18b8.apps.googleusercontent.com';
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudTimer=null,lastCloudUpdatedAt='',cloudSaving=false,cloudRealtimeChannel=null,cloudRealtimeReady=false;
 const GOOGLE_DIRECT_TOKEN_KEY='haru-gtask-direct-token-v1';
@@ -4030,6 +4030,7 @@ async function saveFirebase(){
     const snapshotJson=JSON.stringify(buildCloudSnapshot());
     await fbDb.collection('haru_users').doc(fbUser.uid).set({snapshotJson,updated_at,email:fbUser.email||''},{merge:true});
     fbLastUpdatedAt=Date.parse(updated_at)||Date.now();
+    fbLastSnapshotJson=snapshotJson;
     updateSyncStatus('Firebase 실시간 동기화됨');
   }catch(e){
     console.error('Firebase save error:',e);
@@ -4045,19 +4046,22 @@ function scheduleFirebaseSync(){
 }
 async function refreshFirebaseCloud(forceRender=false){
   if(!fbDb||!fbUser)return false;
+  if(!forceRender&&(fbSaving||fbTimer))return false;
   try{
     const doc=await fbDb.collection('haru_users').doc(fbUser.uid).get();
     if(doc.exists){
       const d=doc.data()||{};
-      const raw=d.snapshotJson?JSON.parse(d.snapshotJson):(Array.isArray(d.snapshot)?d.snapshot:null);
+      const rawStr=typeof d.snapshotJson==='string'?d.snapshotJson:(Array.isArray(d.snapshot)?JSON.stringify(d.snapshot):'');
+      const raw=rawStr?JSON.parse(rawStr):null;
       if(raw){
         const stamp=Date.parse(d.updated_at||'')||0;
         const {tasks:fbTasks}=extractCloudData(raw);
         if(fbTasks.length===0&&hadLocalData&&tasks.length){
           await saveFirebase();
-        }else if(forceRender||stamp>fbLastUpdatedAt){
+        }else if(forceRender||(rawStr&&rawStr!==fbLastSnapshotJson)||stamp>fbLastUpdatedAt){
           const changed=applyCloudSnapshotData(raw);
           fbLastUpdatedAt=stamp||Date.now();
+          fbLastSnapshotJson=rawStr;
           if(forceRender)render();
           else if(changed)requestBackgroundRender();
         }
@@ -4077,13 +4081,15 @@ function subscribeFirebaseRealtime(){
   if(!fbDb||!fbUser)return;
   fbUnsub=fbDb.collection('haru_users').doc(fbUser.uid).onSnapshot(doc=>{
     if(!doc.exists||doc.metadata?.hasPendingWrites)return;
+    if(fbSaving||fbTimer)return;
     const d=doc.data()||{};
+    const rawStr=typeof d.snapshotJson==='string'?d.snapshotJson:(Array.isArray(d.snapshot)?JSON.stringify(d.snapshot):'');
+    if(!rawStr||rawStr===fbLastSnapshotJson)return;
+    const raw=JSON.parse(rawStr);
     const stamp=Date.parse(d.updated_at||'')||0;
-    if(stamp<=fbLastUpdatedAt||fbSaving||fbTimer)return;
-    const raw=d.snapshotJson?JSON.parse(d.snapshotJson):(Array.isArray(d.snapshot)?d.snapshot:null);
-    if(!raw)return;
     const changed=applyCloudSnapshotData(raw);
-    fbLastUpdatedAt=stamp;
+    fbLastUpdatedAt=stamp||Date.now();
+    fbLastSnapshotJson=rawStr;
     updateSyncStatus('Firebase 실시간 동기화됨');
     if(changed)requestBackgroundRender();
   },err=>{console.error('Firebase snapshot error:',err)});
@@ -4100,7 +4106,7 @@ function initFirebase(attempt=0){
     fbAuth.onAuthStateChanged(async user=>{
       if(fbUnsub){try{fbUnsub()}catch(_){}fbUnsub=null;}
       if(!user){
-        fbUser=null;fbReady=false;fbLastUpdatedAt=0;
+        fbUser=null;fbReady=false;fbLastUpdatedAt=0;fbLastSnapshotJson='';
         updateAccountButton();
         return;
       }
@@ -4225,7 +4231,7 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
   if(prevFp!==nextFp||calChanged)requestBackgroundRender();
   if(googleAccessToken&&!isUserTyping())syncGoogleTasks(false);
 }
-async function pollCloud(force=false){if(!cloudClient||!cloudUser||!cloudReady||isUserTyping())return;await refreshCloudTasks(cloudUser.id,false,force)}document.addEventListener("click",e=>{if(e.target.closest("[data-google]"))googleModal()},true);document.addEventListener("click",e=>{const b=e.target.closest("[data-delete]");if(b){const t=tasks.find(x=>x.id===b.dataset.delete);if(t?.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}}const toggle=e.target.closest("[data-toggle]");if(toggle)setTimeout(()=>{const id=toggle.dataset.toggle,t=tasks.find(x=>x.id===id);if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);document.addEventListener("submit",e=>{if(e.target.matches("[data-form]"))setTimeout(()=>{const t=tasks[0];if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);let deferredPwaInstallPrompt=null;
+async function pollCloud(force=false){if(isUserTyping())return;if(fbUser&&fbReady&&(force||(!document.hidden&&Date.now()-fbLastPollAt>=10000))){fbLastPollAt=Date.now();await refreshFirebaseCloud(false)}if(cloudClient&&cloudUser&&cloudReady)await refreshCloudTasks(cloudUser.id,false,force)}document.addEventListener("click",e=>{if(e.target.closest("[data-google]"))googleModal()},true);document.addEventListener("click",e=>{const b=e.target.closest("[data-delete]");if(b){const t=tasks.find(x=>x.id===b.dataset.delete);if(t?.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}}const toggle=e.target.closest("[data-toggle]");if(toggle)setTimeout(()=>{const id=toggle.dataset.toggle,t=tasks.find(x=>x.id===id);if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);document.addEventListener("submit",e=>{if(e.target.matches("[data-form]"))setTimeout(()=>{const t=tasks[0];if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);let deferredPwaInstallPrompt=null;
 const isPwaStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredPwaInstallPrompt=event;const button=document.querySelector('[data-pwa-install]');if(button)button.hidden=false});
 window.addEventListener('appinstalled',()=>{deferredPwaInstallPrompt=null;const button=document.querySelector('[data-pwa-install]');if(button)button.hidden=true;showNotice('하루 앱을 설치했습니다.')});
@@ -4251,10 +4257,10 @@ async function triggerManualFullSync(){
       await requestGcalToken('');
       await fetchGoogleCalendarApi(true);
     }catch(_){
-      showNotice(cloudUser?'클라우드 동기화 완료! (실시간 구글 캘린더 갱신은 상단 📅 캘린더에서 다시 연결해 주세요)':'구글 캘린더 연결이 만료되었어요. 상단 📅 캘린더에서 다시 연결해 주세요.');
+      showNotice((cloudUser||fbUser)?'클라우드 동기화 완료! (실시간 구글 캘린더 갱신은 상단 📅 캘린더에서 다시 연결해 주세요)':'구글 캘린더 연결이 만료되었어요. 상단 📅 캘린더에서 다시 연결해 주세요.');
     }
   }else{
-    showNotice(cloudUser?'최신 할 일과 일정을 불러왔어요. (구글 캘린더 직접 연동은 상단 📅 캘린더에서 연결)':'상단 📅 캘린더에서 Google 캘린더를 연결하면 일정을 실시간 동기화할 수 있어요.');
+    showNotice((cloudUser||fbUser)?'최신 할 일과 일정을 불러왔어요. (구글 캘린더 직접 연동은 상단 📅 캘린더에서 연결)':'상단 📅 캘린더에서 Google 캘린더를 연결하면 일정을 실시간 동기화할 수 있어요.');
   }
 }
 
@@ -4266,7 +4272,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v146')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v147')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
