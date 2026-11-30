@@ -396,7 +396,7 @@ const GDRIVE_TOKEN_KEY='haru-gdrive-token-v1';
 const GDRIVE_FILE_ID_KEY='haru-gdrive-file-id-v1';
 const GDRIVE_UPDATED_KEY='haru-gdrive-updated-v1';
 let googleAccessToken='',googleTokenExpires=0,googleTaskListId='@default',googleSyncBusy=false,googleSyncTimer=null,googleRefreshPromise=null,googleSyncQueued=false,googleDirectClient=null,googleDirectReject=null,googleDirectMode=false;
-let gdriveAccessToken='',gdriveTokenExpires=0,gdriveClient=null,gdriveReject=null,gdriveSyncBusy=false,gdriveSaveTimer=null,gdriveSaveQueued=false,gdriveSilentTriedAt=0;
+let gdriveAccessToken='',gdriveTokenExpires=0,gdriveClient=null,gdriveReject=null,gdriveSyncBusy=false,gdriveSaveTimer=null,gdriveSaveQueued=false,gdriveSilentTriedAt=0,gdriveLastError='';
 let gdriveFileId=localStorage.getItem(GDRIVE_FILE_ID_KEY)||'';
 let gdriveLastUpdatedAt=Number(localStorage.getItem(GDRIVE_UPDATED_KEY)||0)||0;
 try{const savedDirect=JSON.parse(localStorage.getItem(GOOGLE_DIRECT_TOKEN_KEY)||'null');if(savedDirect&&savedDirect.token&&savedDirect.expires>Date.now()){googleAccessToken=savedDirect.token;googleTokenExpires=savedDirect.expires;googleDirectMode=true}}catch(_){}
@@ -3244,10 +3244,12 @@ function scheduleDriveSync(){
 }
 async function refreshDriveCloud(manual=false){
   if(gdriveSyncBusy||(!manual&&isUserTyping()))return false;
+  gdriveLastError='';
   try{
     if(!(await ensureGdriveToken(manual)))return false;
   }catch(err){
-    if(manual)showNotice(err.message||'Google Drive 연결에 실패했어요.');
+    gdriveLastError=err.message||'Google Drive 연결에 실패했어요.';
+    if(manual)showNotice(gdriveLastError);
     return false;
   }
   gdriveSyncBusy=true;
@@ -3256,7 +3258,8 @@ async function refreshDriveCloud(manual=false){
     if(!file){
       gdriveSyncBusy=false;
       const saved=await saveDriveCloud();
-      if(manual)showNotice(saved?('Google Drive에 저장했어요 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'Google Drive 저장에 실패했어요.');
+      if(!saved&&!gdriveLastError)gdriveLastError='Google Drive 저장에 실패했어요.';
+      if(manual)showNotice(saved?('Google Drive에 저장했어요 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):gdriveLastError);
       return saved;
     }
     const remoteStamp=Date.parse(file.modifiedTime)||0;
@@ -3275,7 +3278,8 @@ async function refreshDriveCloud(manual=false){
     if(manual)showNotice('Google Drive 동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개');
     return true;
   }catch(err){
-    if(manual)showNotice(err.message||'Google Drive 동기화에 실패했어요.');
+    gdriveLastError=err.message||'Google Drive 동기화에 실패했어요.';
+    if(manual)showNotice(gdriveLastError);
     return false;
   }finally{
     gdriveSyncBusy=false;
@@ -3296,14 +3300,14 @@ function openDriveSyncModal(){
       await requestGdriveToken('consent');
       err.textContent='동기화 중…';
       const ok=await refreshDriveCloud(true);
-      err.textContent=ok?('연결 및 동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'동기화에 실패했어요. Drive API 설정 또는 네트워크를 확인해 주세요.';
+      err.textContent=ok?('연결 및 동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):(gdriveLastError||'동기화에 실패했어요.');
       if(ok)back.querySelector('[data-gd-connect]').textContent='다시 연결';
     }catch(e){err.textContent=e.message||'Google Drive 연결에 실패했어요.'}
   };
   back.querySelector('[data-gd-sync]').onclick=async()=>{
     err.textContent='동기화 중…';
     const ok=await refreshDriveCloud(true);
-    err.textContent=ok?('동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'동기화에 실패했어요. Drive 연결 상태를 확인해 주세요.';
+    err.textContent=ok?('동기화 완료 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):(gdriveLastError||'먼저 [Drive 연결]을 눌러 연결해 주세요.');
   };
 }
 function googleModal(){const back=document.createElement('div');back.className='modal-back';back.innerHTML='<div class="modal account-modal"><h2>Google Tasks 양방향 동기화</h2><p>앱에서 바꾼 내용은 바로 전송하고, Google Tasks에서 바꾼 내용은 앱이 열려 있을 때 약 15초마다 확인합니다. PC와 스마트폰에서 하루 계정에 로그인하거나, 사내망 등에서는 하루 계정 없이 Google 계정으로 직접 연결할 수 있습니다.</p><div class="auth-error" role="status">'+(GOOGLE_OAUTH_CLIENT_ID.startsWith('PASTE_')?'Google OAuth 클라이언트 ID 설정이 필요합니다.':googleAccessToken?'Google Tasks 연결됨'+(googleDirectMode?' (직접 연결)':''):'Google 계정을 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gclose>닫기</button><button class="cancel" type="button" data-gsync>지금 동기화</button><button class="save" type="button" data-gconnect>'+(googleAccessToken?'다시 연결':'Google 계정 연결')+'</button></div></div>';document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector('[data-gclose]').onclick=()=>back.remove();back.querySelector('[data-gconnect]').onclick=()=>connectGoogleTasks(back);back.querySelector('[data-gsync]').onclick=()=>syncGoogleTasks(true)}
@@ -3896,7 +3900,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v134')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v135')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
