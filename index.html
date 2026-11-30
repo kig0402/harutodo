@@ -392,8 +392,15 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Hp3bJqGED4Af4Qz9RS1Sug_t39CaYBp';
 const GOOGLE_OAUTH_CLIENT_ID='94815918526-tqndgocumj72bi3ksmqrd4kjni5r18b8.apps.googleusercontent.com';
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudTimer=null,lastCloudUpdatedAt='',cloudSaving=false,cloudRealtimeChannel=null,cloudRealtimeReady=false;
 const GOOGLE_DIRECT_TOKEN_KEY='haru-gtask-direct-token-v1';
+const GDRIVE_TOKEN_KEY='haru-gdrive-token-v1';
+const GDRIVE_FILE_ID_KEY='haru-gdrive-file-id-v1';
+const GDRIVE_UPDATED_KEY='haru-gdrive-updated-v1';
 let googleAccessToken='',googleTokenExpires=0,googleTaskListId='@default',googleSyncBusy=false,googleSyncTimer=null,googleRefreshPromise=null,googleSyncQueued=false,googleDirectClient=null,googleDirectReject=null,googleDirectMode=false;
+let gdriveAccessToken='',gdriveTokenExpires=0,gdriveClient=null,gdriveReject=null,gdriveSyncBusy=false,gdriveSaveTimer=null,gdriveSaveQueued=false,gdriveSilentTriedAt=0;
+let gdriveFileId=localStorage.getItem(GDRIVE_FILE_ID_KEY)||'';
+let gdriveLastUpdatedAt=Number(localStorage.getItem(GDRIVE_UPDATED_KEY)||0)||0;
 try{const savedDirect=JSON.parse(localStorage.getItem(GOOGLE_DIRECT_TOKEN_KEY)||'null');if(savedDirect&&savedDirect.token&&savedDirect.expires>Date.now()){googleAccessToken=savedDirect.token;googleTokenExpires=savedDirect.expires;googleDirectMode=true}}catch(_){}
+try{const savedDrive=JSON.parse(localStorage.getItem(GDRIVE_TOKEN_KEY)||'null');if(savedDrive&&savedDrive.token&&savedDrive.expires>Date.now()){gdriveAccessToken=savedDrive.token;gdriveTokenExpires=savedDrive.expires}}catch(_){}
 const GCAL_TOKEN_KEY='haru-gcal-token-v1';
 const GCAL_LIST_KEY='haru-gcal-list-v1';
 const GCAL_SELECTED_KEY='haru-gcal-selected-v1';
@@ -2910,28 +2917,88 @@ function mergeCloudTasks(cloudTasks){
   }
   return merged;
 }
+function buildCloudSnapshot(){
+  const taskSnapshot=JSON.parse(JSON.stringify(tasks));
+  const calMeta={
+    __meta:'haru_calendar_v1',
+    calendarEvents:calendarEvents||[],
+    gcalCalendars:gcalCalendars||[],
+    gcalSelectedIds:gcalSelectedIds,
+    userTags:userTags||[],
+    googleTaskLists:googleTaskLists||[],
+    listIcons:listIcons||{},
+    listOrder:listOrder||[],
+    undatedOrder:undatedOrder||[],
+    projects:projects||[],
+    icalUrl1:localStorage.getItem(ICAL_URL_KEY)||'',
+    icalUrl2:localStorage.getItem(ICAL_URL_2_KEY)||''
+  };
+  return [calMeta,...taskSnapshot];
+}
+function applyCloudSnapshotData(rawList){
+  const prevFp=taskFingerprint(tasks);
+  const prevCalFp=JSON.stringify(calendarEvents||[]);
+  const {tasks:cloudTasks,calMeta}=extractCloudData(rawList);
+  tasks=mergeCloudTasks(cloudTasks);
+  syncNativeAlarms();
+  try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
+  let calChanged=false;
+  if(calMeta){
+    if(Array.isArray(calMeta.calendarEvents)&&Date.now()-gcalLastFetchedAt>90000){
+      calendarEvents=calMeta.calendarEvents;
+      try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
+      if(JSON.stringify(calendarEvents)!==prevCalFp)calChanged=true;
+    }
+    if(Array.isArray(calMeta.gcalCalendars)&&calMeta.gcalCalendars.length){
+      gcalCalendars=calMeta.gcalCalendars;
+      try{localStorage.setItem(GCAL_LIST_KEY,JSON.stringify(gcalCalendars))}catch(_){}
+    }
+    if(Array.isArray(calMeta.gcalSelectedIds)){
+      gcalSelectedIds=calMeta.gcalSelectedIds;
+      try{localStorage.setItem(GCAL_SELECTED_KEY,JSON.stringify(gcalSelectedIds))}catch(_){}
+    }
+    if(Array.isArray(calMeta.userTags)){
+      if(JSON.stringify(userTags||[])!==JSON.stringify(calMeta.userTags))calChanged=true;
+      userTags=calMeta.userTags;
+      try{localStorage.setItem(USER_TAGS_KEY,JSON.stringify(userTags))}catch(_){}
+    }
+    if(Array.isArray(calMeta.googleTaskLists)&&calMeta.googleTaskLists.length){
+      googleTaskLists=calMeta.googleTaskLists;
+      try{localStorage.setItem(GOOGLE_LISTS_KEY,JSON.stringify(googleTaskLists))}catch(_){}
+    }
+    if(calMeta.listIcons&&typeof calMeta.listIcons==='object'){
+      listIcons=calMeta.listIcons;
+      try{localStorage.setItem(LIST_ICONS_KEY,JSON.stringify(listIcons))}catch(_){}
+    }
+    if(Array.isArray(calMeta.listOrder)){
+      if(JSON.stringify(listOrder||[])!==JSON.stringify(calMeta.listOrder))calChanged=true;
+      listOrder=calMeta.listOrder;
+      try{localStorage.setItem(LIST_ORDER_KEY,JSON.stringify(listOrder))}catch(_){}
+    }
+    if(Array.isArray(calMeta.undatedOrder)){
+      if(JSON.stringify(undatedOrder||[])!==JSON.stringify(calMeta.undatedOrder))calChanged=true;
+      undatedOrder=calMeta.undatedOrder;
+      try{localStorage.setItem(UNDATED_ORDER_KEY,JSON.stringify(undatedOrder))}catch(_){}
+    }
+    if(Array.isArray(calMeta.projects)&&!cloudSaving&&!cloudTimer&&(Date.now()-lastLocalProjectsEditAt>6000)){
+      if(JSON.stringify(projects||[])!==JSON.stringify(calMeta.projects))calChanged=true;
+      projects=calMeta.projects;
+      try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
+    }
+    if(calMeta.icalUrl1!==undefined)try{if(calMeta.icalUrl1)localStorage.setItem(ICAL_URL_KEY,calMeta.icalUrl1);else localStorage.removeItem(ICAL_URL_KEY)}catch(_){}
+    if(calMeta.icalUrl2!==undefined)try{if(calMeta.icalUrl2)localStorage.setItem(ICAL_URL_2_KEY,calMeta.icalUrl2);else localStorage.removeItem(ICAL_URL_2_KEY)}catch(_){}
+  }
+  const nextFp=taskFingerprint(tasks);
+  return prevFp!==nextFp||calChanged;
+}
 let cloudSaveQueued=false;
 async function saveCloud(){
+  if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))scheduleDriveSync();
   if(!cloudClient||!cloudUser||!cloudReady)return;
   if(cloudSaving){cloudSaveQueued=true;return}
   cloudSaving=true;
   try{
-    const taskSnapshot=JSON.parse(JSON.stringify(tasks));
-    const calMeta={
-      __meta:'haru_calendar_v1',
-      calendarEvents:calendarEvents||[],
-      gcalCalendars:gcalCalendars||[],
-      gcalSelectedIds:gcalSelectedIds,
-      userTags:userTags||[],
-      googleTaskLists:googleTaskLists||[],
-      listIcons:listIcons||{},
-      listOrder:listOrder||[],
-      undatedOrder:undatedOrder||[],
-      projects:projects||[],
-      icalUrl1:localStorage.getItem(ICAL_URL_KEY)||'',
-      icalUrl2:localStorage.getItem(ICAL_URL_2_KEY)||''
-    };
-    const snapshot=[calMeta,...taskSnapshot];
+    const snapshot=buildCloudSnapshot();
     const updated_at=new Date().toISOString();
     updateSyncStatus('저장 중…');
     const {error}=await cloudClient.from('todo_lists').upsert({user_id:cloudUser.id,tasks:snapshot,updated_at},{onConflict:'user_id'});
@@ -2949,7 +3016,7 @@ async function saveCloud(){
 }
 function closeCloudRealtime(){if(cloudRealtimeChannel&&cloudClient)cloudClient.removeChannel(cloudRealtimeChannel);cloudRealtimeChannel=null;cloudRealtimeReady=false}
 function subscribeCloudRealtime(user){if(!cloudClient||!user||!cloudReady)return;closeCloudRealtime();cloudRealtimeChannel=cloudClient.channel('todo-list-sync:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'todo_lists',filter:'user_id=eq.'+user.id},()=>refreshCloudTasks(user.id,true,true)).subscribe(status=>{if(status==='SUBSCRIBED'){cloudRealtimeReady=true;updateSyncStatus('실시간 동기화됨')}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){cloudRealtimeReady=false;updateSyncStatus('동기화 확인 중…');setTimeout(()=>{if(cloudUser&&cloudReady&&!cloudRealtimeReady)subscribeCloudRealtime(cloudUser)},5000)}})}
-function scheduleCloudSync(){if(!cloudClient||!cloudUser||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;saveCloud()},450)}
+function scheduleCloudSync(){if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))scheduleDriveSync();if(!cloudClient||!cloudUser||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;saveCloud()},450)}
 async function loadCloudTasks(user){
   cloudReady=false;
   updateAccountButton();
@@ -3061,6 +3128,182 @@ function requestGoogleDirectToken(promptMode='consent'){
     };
     client.requestAccessToken({prompt:promptMode});
   });
+}
+function initGdriveClient(){
+  if(gdriveClient||!window.google?.accounts?.oauth2)return gdriveClient;
+  gdriveClient=window.google.accounts.oauth2.initTokenClient({
+    client_id:GOOGLE_OAUTH_CLIENT_ID,
+    scope:'https://www.googleapis.com/auth/drive.appdata',
+    callback:()=>{},
+    error_callback:err=>{
+      if(typeof gdriveReject==='function'){
+        const rej=gdriveReject;gdriveReject=null;
+        rej(new Error(err?.message||err?.type||'Google Drive 인증에 실패했어요.'));
+      }
+    }
+  });
+  return gdriveClient;
+}
+function requestGdriveToken(promptMode='consent'){
+  return new Promise((resolve,reject)=>{
+    const client=initGdriveClient();
+    if(!client){reject(new Error('Google 로그인 라이브러리를 아직 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));return}
+    let settled=false;
+    const timeoutMs=promptMode===''?10000:60000;
+    const timer=setTimeout(()=>{
+      if(settled)return;
+      settled=true;gdriveReject=null;
+      reject(new Error('Google Drive 인증 시간이 초과되었어요.'));
+    },timeoutMs);
+    gdriveReject=err=>{
+      if(settled)return;
+      settled=true;clearTimeout(timer);
+      reject(err);
+    };
+    client.callback=resp=>{
+      if(settled)return;
+      settled=true;clearTimeout(timer);gdriveReject=null;
+      if(resp.error){reject(new Error(resp.error_description||resp.error||'Google Drive 연결에 실패했어요.'));return}
+      gdriveAccessToken=resp.access_token;
+      gdriveTokenExpires=Date.now()+Math.max(0,(Number(resp.expires_in)||3600)-60)*1000;
+      try{localStorage.setItem(GDRIVE_TOKEN_KEY,JSON.stringify({token:gdriveAccessToken,expires:gdriveTokenExpires}))}catch(_){}
+      resolve(gdriveAccessToken);
+    };
+    client.requestAccessToken({prompt:promptMode});
+  });
+}
+async function ensureGdriveToken(manual=false){
+  if(gdriveAccessToken&&Date.now()<gdriveTokenExpires)return true;
+  if(manual){await requestGdriveToken('consent');return true}
+  if(localStorage.getItem(GDRIVE_TOKEN_KEY)&&Date.now()-gdriveSilentTriedAt>120000){
+    gdriveSilentTriedAt=Date.now();
+    try{await requestGdriveToken('');return true}catch(_){return false}
+  }
+  return false;
+}
+async function findDriveSyncFile(){
+  const res=await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27harutodo-sync.json%27&fields=files(id,modifiedTime)&pageSize=1',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
+  if(res.status===401){gdriveAccessToken='';gdriveTokenExpires=0;localStorage.removeItem(GDRIVE_TOKEN_KEY);throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.')}
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error?.message||('Google Drive 오류 ('+res.status+')'));
+  const f=(data.files||[])[0];
+  if(f&&f.id){
+    gdriveFileId=f.id;
+    try{localStorage.setItem(GDRIVE_FILE_ID_KEY,gdriveFileId)}catch(_){}
+  }
+  return f||null;
+}
+async function saveDriveCloud(){
+  if(gdriveSyncBusy){gdriveSaveQueued=true;return false}
+  if(!(await ensureGdriveToken(false)))return false;
+  gdriveSyncBusy=true;
+  try{
+    if(!gdriveFileId){
+      const existing=await findDriveSyncFile();
+      if(existing&&existing.id)gdriveFileId=existing.id;
+    }
+    const updated_at=new Date().toISOString();
+    const payload=JSON.stringify({updated_at,snapshot:buildCloudSnapshot()});
+    let res;
+    if(gdriveFileId){
+      res=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(gdriveFileId)+'?uploadType=media&fields=id,modifiedTime',{
+        method:'PATCH',
+        headers:{Authorization:'Bearer '+gdriveAccessToken,'Content-Type':'application/json'},
+        body:payload
+      });
+      if(res.status===404){gdriveFileId='';localStorage.removeItem(GDRIVE_FILE_ID_KEY);}
+    }
+    if(!gdriveFileId){
+      const boundary='haruDriveBoundary'+Date.now();
+      const meta=JSON.stringify({name:'harutodo-sync.json',parents:['appDataFolder'],mimeType:'application/json'});
+      const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+payload+'\r\n--'+boundary+'--';
+      res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime',{
+        method:'POST',
+        headers:{Authorization:'Bearer '+gdriveAccessToken,'Content-Type':'multipart/related; boundary='+boundary},
+        body
+      });
+    }
+    if(res.status===401){gdriveAccessToken='';gdriveTokenExpires=0;localStorage.removeItem(GDRIVE_TOKEN_KEY);return false}
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error?.message||('Google Drive 저장 오류 ('+res.status+')'));
+    if(data.id){gdriveFileId=data.id;try{localStorage.setItem(GDRIVE_FILE_ID_KEY,gdriveFileId)}catch(_){}}
+    gdriveLastUpdatedAt=Date.parse(data.modifiedTime||updated_at)||Date.now();
+    try{localStorage.setItem(GDRIVE_UPDATED_KEY,String(gdriveLastUpdatedAt))}catch(_){}
+    if(!cloudUser)updateSyncStatus('Drive 동기화됨');
+    return true;
+  }catch(_){
+    return false;
+  }finally{
+    gdriveSyncBusy=false;
+    if(gdriveSaveQueued){gdriveSaveQueued=false;setTimeout(saveDriveCloud,300)}
+  }
+}
+function scheduleDriveSync(){
+  clearTimeout(gdriveSaveTimer);
+  gdriveSaveTimer=setTimeout(()=>{gdriveSaveTimer=null;saveDriveCloud()},800);
+}
+async function refreshDriveCloud(manual=false){
+  if(gdriveSyncBusy||isUserTyping())return false;
+  try{
+    if(!(await ensureGdriveToken(manual)))return false;
+  }catch(err){
+    if(manual)showNotice(err.message||'Google Drive 연결에 실패했어요.');
+    return false;
+  }
+  gdriveSyncBusy=true;
+  try{
+    const file=await findDriveSyncFile();
+    if(!file){
+      gdriveSyncBusy=false;
+      await saveDriveCloud();
+      if(manual)showNotice('Google Drive에 현재 데이터를 저장했어요.');
+      return true;
+    }
+    const remoteStamp=Date.parse(file.modifiedTime)||0;
+    if(!manual&&remoteStamp<=gdriveLastUpdatedAt){return true}
+    const dlRes=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
+    if(dlRes.status===401){gdriveAccessToken='';gdriveTokenExpires=0;localStorage.removeItem(GDRIVE_TOKEN_KEY);throw new Error('Google Drive 인증이 만료되었어요.')}
+    const parsed=await dlRes.json().catch(()=>null);
+    if(parsed&&Array.isArray(parsed.snapshot)){
+      const changed=applyCloudSnapshotData(parsed.snapshot);
+      gdriveLastUpdatedAt=Math.max(remoteStamp,Date.parse(parsed.updated_at||'')||0);
+      try{localStorage.setItem(GDRIVE_UPDATED_KEY,String(gdriveLastUpdatedAt))}catch(_){}
+      if(!cloudUser)updateSyncStatus('Drive 동기화됨');
+      if(changed)requestBackgroundRender();
+    }
+    if(manual)showNotice('Google Drive 전체 동기화를 완료했어요.');
+    return true;
+  }catch(err){
+    if(manual)showNotice(err.message||'Google Drive 동기화에 실패했어요.');
+    return false;
+  }finally{
+    gdriveSyncBusy=false;
+  }
+}
+function openDriveSyncModal(){
+  const back=document.createElement('div');
+  back.className='modal-back';
+  const isOk=Boolean(gdriveAccessToken&&Date.now()<gdriveTokenExpires);
+  back.innerHTML='<div class="modal account-modal"><h2>Google Drive 전체 동기화</h2><p>Supabase가 차단된 사내망에서도 Google Drive 앱 전용 숨김 폴더(appDataFolder)를 통해 <b>프로젝트(아웃라이너)·우선순위·태그·목록·시간</b>까지 스마트폰과 동일하게 동기화합니다.</p><div class="auth-error" role="status">'+(isOk?'Google Drive 연결됨':'Google Drive에 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gd-close>닫기</button><button class="cancel" type="button" data-gd-sync>지금 동기화</button><button class="save" type="button" data-gd-connect>'+(isOk?'다시 연결':'Drive 연결')+'</button></div></div>';
+  document.body.appendChild(back);
+  back.onclick=e=>{if(e.target===back)back.remove()};
+  back.querySelector('[data-gd-close]').onclick=()=>back.remove();
+  const err=back.querySelector('.auth-error');
+  back.querySelector('[data-gd-connect]').onclick=async()=>{
+    err.textContent='Google Drive 연결 중…';
+    try{
+      await requestGdriveToken('consent');
+      err.textContent='동기화 중…';
+      await refreshDriveCloud(true);
+      err.textContent='연결 및 동기화 완료';
+      back.querySelector('[data-gd-connect]').textContent='다시 연결';
+    }catch(e){err.textContent=e.message||'Google Drive 연결에 실패했어요.'}
+  };
+  back.querySelector('[data-gd-sync]').onclick=async()=>{
+    err.textContent='동기화 중…';
+    const ok=await refreshDriveCloud(true);
+    if(ok)err.textContent='동기화 완료';
+  };
 }
 function googleModal(){const back=document.createElement('div');back.className='modal-back';back.innerHTML='<div class="modal account-modal"><h2>Google Tasks 양방향 동기화</h2><p>앱에서 바꾼 내용은 바로 전송하고, Google Tasks에서 바꾼 내용은 앱이 열려 있을 때 약 15초마다 확인합니다. PC와 스마트폰에서 하루 계정에 로그인하거나, 사내망 등에서는 하루 계정 없이 Google 계정으로 직접 연결할 수 있습니다.</p><div class="auth-error" role="status">'+(GOOGLE_OAUTH_CLIENT_ID.startsWith('PASTE_')?'Google OAuth 클라이언트 ID 설정이 필요합니다.':googleAccessToken?'Google Tasks 연결됨'+(googleDirectMode?' (직접 연결)':''):'Google 계정을 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gclose>닫기</button><button class="cancel" type="button" data-gsync>지금 동기화</button><button class="save" type="button" data-gconnect>'+(googleAccessToken?'다시 연결':'Google 계정 연결')+'</button></div></div>';document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector('[data-gclose]').onclick=()=>back.remove();back.querySelector('[data-gconnect]').onclick=()=>connectGoogleTasks(back);back.querySelector('[data-gsync]').onclick=()=>syncGoogleTasks(true)}
 async function renewGoogleAccessToken(){if(googleRefreshPromise)return googleRefreshPromise;googleRefreshPromise=(async()=>{if(cloudClient&&cloudUser){try{const {data,error}=await cloudClient.functions.invoke('google-tasks-oauth',{body:{action:'refresh'}});if(!error&&data?.access_token){googleAccessToken=data.access_token;googleTokenExpires=Date.now()+Math.max(0,(Number(data.expires_in)||3600)-60)*1000;googleDirectMode=false;startGoogleSyncTimer();return true}if(error){const status=error.context?.status;if(status===404||status===401){googleAccessToken='';googleTokenExpires=0;if(!googleDirectMode)return false}}}catch(_){}}if(googleDirectMode||localStorage.getItem(GOOGLE_DIRECT_TOKEN_KEY)){try{await requestGoogleDirectToken('');return true}catch(_){googleAccessToken='';googleTokenExpires=0;return false}}return false})().finally(()=>{googleRefreshPromise=null});return googleRefreshPromise}
@@ -3511,9 +3754,10 @@ function openSettingsModal(){
   const isGcalOk=Boolean(gcalAccessToken&&Date.now()<gcalTokenExpires);
   const gcalSub=isGcalOk?('실시간 연결됨 · '+calendarEvents.length+'개 일정'):(calendarEvents.length?('저장된 일정 '+calendarEvents.length+'개 (재연결 필요)'):'연결 안 됨');
   const gtaskSub=googleAccessToken?'연결됨':'연결 안 됨';
+  const gdriveSub=(gdriveAccessToken&&Date.now()<gdriveTokenExpires)?'연결됨 (전체 데이터)':(localStorage.getItem(GDRIVE_TOKEN_KEY)?'재연결 필요':'연결 안 됨');
   const cloudSub=cloudUser?(cloudUser.email+' (연결됨)'):'로그인 안 됨 (기기 내 저장)';
   const presets=[[0.85,'작게'],[0.92,'조금 작게'],[1,'기본'],[1.1,'조금 크게'],[1.2,'크게']];
-  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">클라우드 · Google Tasks · 캘린더 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📅 Google 캘린더</div><div class="settings-item-sub">'+esc(gcalSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gcal>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">✓ Google Tasks</div><div class="settings-item-sub">'+esc(gtaskSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gtask>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">☁️ 기기 동기화</div><div class="settings-item-sub">'+esc(cloudSub)+'</div></div><button type="button" class="settings-item-btn" data-set-cloud>'+(cloudUser?'계정':'로그인')+'</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">클라우드 · Drive · Google Tasks · 캘린더</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📅 Google 캘린더</div><div class="settings-item-sub">'+esc(gcalSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gcal>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">✓ Google Tasks</div><div class="settings-item-sub">'+esc(gtaskSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gtask>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🗂️ Google Drive 전체 동기화</div><div class="settings-item-sub">'+esc(gdriveSub)+'</div></div><button type="button" class="settings-item-btn" data-set-gdrive>설정</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">☁️ 기기 동기화</div><div class="settings-item-sub">'+esc(cloudSub)+'</div></div><button type="button" class="settings-item-btn" data-set-cloud>'+(cloudUser?'계정':'로그인')+'</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -3526,6 +3770,7 @@ function openSettingsModal(){
   };
   back.querySelector('[data-set-gcal]').onclick=()=>{back.remove();googleCalendarModal()};
   back.querySelector('[data-set-gtask]').onclick=()=>{back.remove();googleModal()};
+  back.querySelector('[data-set-gdrive]').onclick=()=>{back.remove();openDriveSyncModal()};
   back.querySelector('[data-set-cloud]').onclick=()=>{back.remove();openAccount()};
   back.querySelectorAll('[data-theme-val]').forEach(btn=>{
     btn.onclick=()=>{
@@ -3622,6 +3867,9 @@ async function triggerManualFullSync(){
   if(cloudUser&&cloudReady){
     await refreshCloudTasks(cloudUser.id,false,true);
   }
+  if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)){
+    await refreshDriveCloud(false);
+  }
   if(googleAccessToken){
     await syncGoogleTasks(false);
   }
@@ -3644,10 +3892,10 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{const ae=document.acti
 window.visualViewport?.addEventListener('resize',()=>{syncKbClass();positionKbQuickBar()});
 window.visualViewport?.addEventListener('scroll',positionKbQuickBar);
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openQuickSearchModal()}});
-setInterval(pollCloud,5000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
+setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v132')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v133')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
