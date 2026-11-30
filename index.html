@@ -1076,14 +1076,8 @@ const GCAL_EVENT_COLORS={
 async function fetchGoogleCalendarApi(manual=false){
   if(gcalSyncBusy)return false;
   if(!gcalAccessToken||Date.now()>=gcalTokenExpires){
-    if(manual){
-      await requestGcalToken('consent');
-    }else if((gcalCalendars.length>0||localStorage.getItem(GCAL_TOKEN_KEY))&&Date.now()-gcalSilentTriedAt>120000){
-      gcalSilentTriedAt=Date.now();
-      try{await requestGcalToken('')}catch(_){return false}
-    }else{
-      return false;
-    }
+    if(!manual)return false;
+    await requestGcalToken('consent');
   }
   gcalSyncBusy=true;
   try{
@@ -3388,10 +3382,6 @@ function requestGdriveToken(promptMode='consent'){
 async function ensureGdriveToken(manual=false){
   if(gdriveAccessToken&&Date.now()<gdriveTokenExpires)return true;
   if(manual){await requestGdriveToken('consent');return true}
-  if(localStorage.getItem(GDRIVE_TOKEN_KEY)&&Date.now()-gdriveSilentTriedAt>120000){
-    gdriveSilentTriedAt=Date.now();
-    try{await requestGdriveToken('');return true}catch(_){return false}
-  }
   return false;
 }
 async function findDriveSyncFile(){
@@ -3524,7 +3514,7 @@ function openDriveSyncModal(){
   };
 }
 function googleModal(){const back=document.createElement('div');back.className='modal-back';back.innerHTML='<div class="modal account-modal"><h2>Google Tasks 양방향 동기화</h2><p>앱에서 바꾼 내용은 바로 전송하고, Google Tasks에서 바꾼 내용은 앱이 열려 있을 때 약 15초마다 확인합니다. PC와 스마트폰에서 하루 계정에 로그인하거나, 사내망 등에서는 하루 계정 없이 Google 계정으로 직접 연결할 수 있습니다.</p><div class="auth-error" role="status">'+(GOOGLE_OAUTH_CLIENT_ID.startsWith('PASTE_')?'Google OAuth 클라이언트 ID 설정이 필요합니다.':googleAccessToken?'Google Tasks 연결됨'+(googleDirectMode?' (직접 연결)':''):'Google 계정을 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gclose>닫기</button><button class="cancel" type="button" data-gsync>지금 동기화</button><button class="save" type="button" data-gconnect>'+(googleAccessToken?'다시 연결':'Google 계정 연결')+'</button></div></div>';document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector('[data-gclose]').onclick=()=>back.remove();back.querySelector('[data-gconnect]').onclick=()=>connectGoogleTasks(back);back.querySelector('[data-gsync]').onclick=()=>syncGoogleTasks(true)}
-async function renewGoogleAccessToken(){if(googleRefreshPromise)return googleRefreshPromise;googleRefreshPromise=(async()=>{if(cloudClient&&cloudUser){try{const {data,error}=await cloudClient.functions.invoke('google-tasks-oauth',{body:{action:'refresh'}});if(!error&&data?.access_token){googleAccessToken=data.access_token;googleTokenExpires=Date.now()+Math.max(0,(Number(data.expires_in)||3600)-60)*1000;googleDirectMode=false;startGoogleSyncTimer();return true}if(error){const status=error.context?.status;if(status===404||status===401){googleAccessToken='';googleTokenExpires=0;if(!googleDirectMode)return false}}}catch(_){}}if(googleDirectMode||localStorage.getItem(GOOGLE_DIRECT_TOKEN_KEY)){try{await requestGoogleDirectToken('');return true}catch(_){googleAccessToken='';googleTokenExpires=0;return false}}return false})().finally(()=>{googleRefreshPromise=null});return googleRefreshPromise}
+async function renewGoogleAccessToken(){if(googleRefreshPromise)return googleRefreshPromise;googleRefreshPromise=(async()=>{if(cloudClient&&cloudUser){try{const {data,error}=await cloudClient.functions.invoke('google-tasks-oauth',{body:{action:'refresh'}});if(!error&&data?.access_token){googleAccessToken=data.access_token;googleTokenExpires=Date.now()+Math.max(0,(Number(data.expires_in)||3600)-60)*1000;googleDirectMode=false;startGoogleSyncTimer();return true}if(error){const status=error.context?.status;if(status===404||status===401){googleAccessToken='';googleTokenExpires=0;if(!googleDirectMode)return false}}}catch(_){}}return false})().finally(()=>{googleRefreshPromise=null});return googleRefreshPromise}
 function startGoogleSyncTimer(){if(!googleSyncTimer)googleSyncTimer=setInterval(()=>{if(!document.hidden&&!isUserTyping())syncGoogleTasks(false)},15000)}
 async function connectGoogleTasks(back){const err=back.querySelector('.auth-error');if(cloudClient&&cloudUser){err.textContent='저장된 Google 연결을 확인하고 있어요…';try{if(await renewGoogleAccessToken()){err.textContent='Google Tasks 동기화 중…';const ok=await syncGoogleTasks(true);if(ok){err.textContent='연결 및 동기화 완료';back.querySelector('[data-gconnect]').textContent='다시 연결'}return}err.textContent='Google 계정 연결 화면을 여는 중…';const {data,error}=await cloudClient.functions.invoke('google-tasks-oauth',{body:{action:'start'}});if(!error&&data?.authorization_url){location.assign(data.authorization_url);return}}catch(_){}}err.textContent='Google 계정으로 직접 연결하는 중…';try{await requestGoogleDirectToken('consent');err.textContent='Google Tasks 동기화 중…';const ok=await syncGoogleTasks(true);if(ok){err.textContent='Google 직접 연결 및 동기화 완료';back.querySelector('[data-gconnect]').textContent='다시 연결'}}catch(error){err.textContent=error.message||'Google 연결에 실패했어요.'}}
 
@@ -4113,7 +4103,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initCloud();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v138')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v139')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
