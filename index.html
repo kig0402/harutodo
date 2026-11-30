@@ -439,7 +439,7 @@ let activeListId=null,activeTagId=null,untaggedSessionIds=null,activeProjectId=n
 function saveProjects(){
   lastLocalProjectsEditAt=Date.now();
   try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
-  if(cloudUser&&cloudReady)scheduleCloudSync();
+  if(fbUser&&fbReady)scheduleFirebaseSync();
 }
 function createOutlineNode(text='',depth=0,type='node',taskId=''){
   return {id:'n_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:String(text||''),depth:Math.max(0,Number(depth)||0),collapsed:false,type:type==='task'?'task':'node',taskId:String(taskId||'')};
@@ -1042,7 +1042,7 @@ function saveParsedCalendarEvents(allEv){
     seen.add(k);return true;
   }).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99')).slice(0,1500);
   try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
-  if(cloudUser&&cloudReady&&JSON.stringify(calendarEvents)!==prevCalFp)saveCloud();
+  if(fbUser&&fbReady&&JSON.stringify(calendarEvents)!==prevCalFp)scheduleFirebaseSync();
   render();
   return calendarEvents.length;
 }
@@ -3260,7 +3260,7 @@ function applyCloudSnapshotData(rawList){
       undatedOrder=calMeta.undatedOrder;
       try{localStorage.setItem(UNDATED_ORDER_KEY,JSON.stringify(undatedOrder))}catch(_){}
     }
-    if(Array.isArray(calMeta.projects)&&!cloudSaving&&!cloudTimer&&(Date.now()-lastLocalProjectsEditAt>6000)){
+    if(Array.isArray(calMeta.projects)&&!cloudSaving&&!cloudTimer&&!fbSaving&&!fbTimer&&(Date.now()-lastLocalProjectsEditAt>6000)){
       if(JSON.stringify(projects||[])!==JSON.stringify(calMeta.projects))calChanged=true;
       projects=calMeta.projects;
       try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
@@ -4329,7 +4329,7 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
       undatedOrder=calMeta.undatedOrder;
       try{localStorage.setItem(UNDATED_ORDER_KEY,JSON.stringify(undatedOrder))}catch(_){}
     }
-    if(Array.isArray(calMeta.projects)&&!cloudSaving&&!cloudTimer&&(Date.now()-lastLocalProjectsEditAt>6000)){
+    if(Array.isArray(calMeta.projects)&&!cloudSaving&&!cloudTimer&&!fbSaving&&!fbTimer&&(Date.now()-lastLocalProjectsEditAt>6000)){
       if(JSON.stringify(projects||[])!==JSON.stringify(calMeta.projects))calChanged=true;
       projects=calMeta.projects;
       try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
@@ -4383,7 +4383,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);setInterval(()=>{if(!document.hidden&&(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY)))refreshDriveCloud(false)},15000);window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(!isUserTyping()){pollCloud(true);if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);if(googleAccessToken)syncGoogleTasks(false);refreshCalendarEvents(false)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');if(googleDirectMode&&googleAccessToken){startGoogleSyncTimer();syncGoogleTasks(false)}if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))refreshDriveCloud(false);refreshCalendarEvents(false);setInterval(()=>refreshCalendarEvents(false),5*60*1000);
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v154')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v155')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
