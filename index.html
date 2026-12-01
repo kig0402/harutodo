@@ -2058,9 +2058,8 @@ function getMonthWeekCount(y,m){
   return Math.ceil((firstDay+daysInMonth)/7);
 }
 function getCalCellMaxLines(){
-  if(window.innerWidth<=680)return 2;
-  if(window.innerHeight>=760)return 4;
-  if(window.innerHeight>=640)return 3;
+  if(window.innerHeight>=700)return 4;
+  if(window.innerHeight>=620)return 3;
   return 2;
 }
 function buildCalWeekRowHtml(weekStartDate,activeYm,todayStr,tasksByDate,eventsByDate){
@@ -4721,7 +4720,7 @@ let lastCalMaxLines=getCalCellMaxLines(),calResizeTimer=null;
 window.addEventListener('resize',()=>{if(view!=='calendar')return;clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor(cp.clientHeight/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v179')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v180')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
