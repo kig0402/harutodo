@@ -254,5 +254,17 @@ class MainActivity : AppCompatActivity() {
                 .putInt("today_badge_count", count)
                 .apply()
         }
+
+        @JavascriptInterface
+        fun syncWidget(widgetJson: String) {
+            applicationContext.getSharedPreferences(
+                HaruAgendaWidgetProvider.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+                .edit()
+                .putString(HaruAgendaWidgetProvider.KEY_WIDGET_JSON, widgetJson)
+                .apply()
+            HaruAgendaWidgetProvider.refreshAll(applicationContext)
+        }
     }
 }

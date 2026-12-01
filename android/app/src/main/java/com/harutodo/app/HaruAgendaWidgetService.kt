@@ -1,0 +1,108 @@
+package com.harutodo.app
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.widget.RemoteViews
+import android.widget.RemoteViewsService
+import org.json.JSONObject
+
+class HaruAgendaWidgetService : RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
+        return AgendaRemoteViewsFactory(applicationContext)
+    }
+
+    private data class AgendaItem(
+        val kind: String,
+        val dateLabel: String,
+        val time: String,
+        val title: String,
+        val color: String,
+        val starred: Boolean,
+        val overdue: Boolean
+    )
+
+    private class AgendaRemoteViewsFactory(
+        private val context: Context
+    ) : RemoteViewsFactory {
+
+        private val items = mutableListOf<AgendaItem>()
+
+        override fun onCreate() {
+            loadItems()
+        }
+
+        override fun onDataSetChanged() {
+            loadItems()
+        }
+
+        override fun onDestroy() {
+            items.clear()
+        }
+
+        private fun loadItems() {
+            items.clear()
+            val raw = context.getSharedPreferences(
+                HaruAgendaWidgetProvider.PREFS_NAME,
+                Context.MODE_PRIVATE
+            ).getString(HaruAgendaWidgetProvider.KEY_WIDGET_JSON, "") ?: ""
+            if (raw.isEmpty()) return
+            try {
+                val arr = JSONObject(raw).optJSONArray("items") ?: return
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    items.add(
+                        AgendaItem(
+                            kind = o.optString("kind", "task"),
+                            dateLabel = o.optString("dateLabel", ""),
+                            time = o.optString("time", ""),
+                            title = o.optString("title", ""),
+                            color = o.optString("color", "#456B54"),
+                            starred = o.optBoolean("starred", false),
+                            overdue = o.optBoolean("overdue", false)
+                        )
+                    )
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        override fun getCount(): Int = items.size
+
+        override fun getViewAt(position: Int): RemoteViews {
+            val rv = RemoteViews(context.packageName, R.layout.widget_agenda_item)
+            if (position < 0 || position >= items.size) return rv
+            val item = items[position]
+
+            rv.setTextViewText(R.id.item_date, item.dateLabel)
+            rv.setTextColor(
+                R.id.item_date,
+                when {
+                    item.overdue -> Color.parseColor("#E5484D")
+                    item.dateLabel == "오늘" -> Color.parseColor("#456B54")
+                    else -> Color.parseColor("#6B7280")
+                }
+            )
+
+            val prefix = if (item.kind == "event") "●" else "☐"
+            rv.setTextViewText(R.id.item_kind, prefix)
+            val parsedColor = try {
+                Color.parseColor(item.color)
+            } catch (_: Exception) {
+                if (item.kind == "event") Color.parseColor("#1B68E4") else Color.parseColor("#456B54")
+            }
+            rv.setTextColor(R.id.item_kind, parsedColor)
+
+            val displayTitle = if (item.starred) "★ ${item.title}" else item.title
+            rv.setTextViewText(R.id.item_title, displayTitle)
+            rv.setTextViewText(R.id.item_time, item.time)
+            rv.setOnClickFillInIntent(R.id.widget_item_row, Intent())
+            return rv
+        }
+
+        override fun getLoadingView(): RemoteViews? = null
+        override fun getViewTypeCount(): Int = 1
+        override fun getItemId(position: Int): Long = position.toLong()
+        override fun hasStableIds(): Boolean = true
+    }
+}
