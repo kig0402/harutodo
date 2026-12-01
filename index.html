@@ -4403,11 +4403,18 @@ function openSettingsModal(){
   const expBtn=back.querySelector('[data-set-export]');
   if(expBtn)expBtn.onclick=()=>{
     try{
-      const payload={version:167,exportedAt:new Date().toISOString(),tasks,calendarEvents,projects,userTags,googleTaskLists,listIcons,listOrder,undatedOrder};
-      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      const payload={version:177,exportedAt:new Date().toISOString(),tasks,calendarEvents,projects,userTags,googleTaskLists,listIcons,listOrder,undatedOrder};
+      const jsonStr=JSON.stringify(payload,null,2);
+      const fileName='haru-backup-'+dayKey(new Date())+'.json';
+      if(window.HaruNative&&typeof window.HaruNative.saveBackupFile==='function'){
+        const ok=window.HaruNative.saveBackupFile(fileName,jsonStr);
+        showNotice(ok?('내 파일 → 다운로드 폴더에 저장했어요 ('+fileName+')'):'백업 파일 저장에 실패했어요.');
+        return;
+      }
+      const blob=new Blob([jsonStr],{type:'application/json'});
       const url=URL.createObjectURL(blob);
       const a=document.createElement('a');
-      a.href=url;a.download='haru-backup-'+dayKey(new Date())+'.json';
+      a.href=url;a.download=fileName;
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
       showNotice('전체 데이터를 JSON 파일로 백업했어요.');
@@ -4712,7 +4719,7 @@ let lastCalMaxLines=getCalCellMaxLines(),calResizeTimer=null;
 window.addEventListener('resize',()=>{if(view!=='calendar')return;clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor(cp.clientHeight/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v176')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v177')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
