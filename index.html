@@ -2492,6 +2492,8 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
   const t=tasks.find(x=>x.id===id);
   if(!t)return;
   if(!Array.isArray(t.tags))t.tags=[];
+  if(!Array.isArray(t.subtasks))t.subtasks=[];
+  if(!Array.isArray(t.attachments))t.attachments=[];
   let listEditOpen=false,priorityEditOpen=false,projectEditOpen=false;
   const back=document.createElement('div');
   back.className='modal-back task-info-back';
@@ -2516,7 +2518,7 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
     chips.push('<span class="task-info-chip" data-info-priority-edit title="눌러서 우선순위 변경">'+flagSvg(t.priority,14)+' 우선순위 · '+esc(priorityLabel(t.priority))+'</span>');
     const curProj=projects.find(p=>Array.isArray(p.nodes)&&p.nodes.some(n=>n.type==='task'&&n.taskId===t.id));
     chips.push('<span class="task-info-chip" data-info-proj-edit title="눌러서 프로젝트로 이동">📁 '+(curProj?esc(curProj.title):'프로젝트에 넣기')+'</span>');
-    if(t.isNote)chips.push('<span class="task-info-chip" style="background:#fef3c7;color:#a16207">📝 노트</span>');
+    chips.push('<span class="task-info-chip" data-info-toggle-note style="'+(t.isNote?'background:#fef3c7;color:#a16207':'')+'" title="눌러서 노트/할 일 변환">'+(t.isNote?'📝 노트 (해제)':'📝 노트로 변환')+'</span>');
     let listSectionHtml='';
     if(listEditOpen){
       const listBtns=availLists.map(lst=>{
@@ -2543,8 +2545,15 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
       listSectionHtml='<div class="info-tag-picker-wrap"><div class="tag-picker">'+projBtns+'</div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="toggle-done-btn" data-info-proj-done>닫기</button></div></div>';
     }
     const descHtml=t.description?'<div class="task-info-desc" data-tap-edit="description">'+esc(t.description)+'</div>':'<div class="task-info-desc empty-desc" data-tap-edit="description">설명 추가…</div>';
-    const subsHtml=renderSubtasksPreview(t,true);
-    const attsHtml=renderAttachmentsPreview(t);
+    const subsEditorHtml=t.subtasks.length
+      ?'<div class="subtask-editor-list">'+t.subtasks.map(s=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-info-sub-tog="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-info-sub-inp="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="subtask-del-btn" data-info-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
+      :'';
+    const attsEditorHtml=t.attachments.length
+      ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
+          const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button><span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
+        }).join('')+'</div>'
+      :'';
     const tagsChipsHtml=renderTagChips(t.tags);
     let tagsSectionHtml='';
     if(tagEditOpen){
@@ -2558,10 +2567,101 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
       tagsSectionHtml='<div class="info-tags-row"><button type="button" class="info-tag-add-btn" data-info-tag-edit>+ 태그 추가</button></div>';
     }
 
-    back.innerHTML='<div class="modal task-info-modal" role="dialog" aria-modal="true"><div class="task-info-head"><button type="button" class="info-star-btn'+(t.starred?' active':'')+'" data-info-star aria-label="중요 별표">'+starSvg+'</button><div class="task-info-title'+(t.done?' done':'')+'" data-tap-edit="title">'+esc(t.title)+'</div></div><div class="task-info-meta">'+chips.join('')+'</div>'+listSectionHtml+tagsSectionHtml+descHtml+(subsHtml?'<div style="margin-bottom:10px">'+subsHtml+'</div>':'')+(attsHtml?'<div style="margin-bottom:10px">'+attsHtml+'</div>':'')+'<div class="actions"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+    back.innerHTML='<div class="modal task-info-modal" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><div class="task-info-head"><button type="button" class="info-star-btn'+(t.starred?' active':'')+'" data-info-star aria-label="중요 별표">'+starSvg+'</button><div class="task-info-title'+(t.done?' done':'')+'" data-tap-edit="title">'+esc(t.title)+'</div></div><div class="task-info-meta">'+chips.join('')+'</div>'+listSectionHtml+tagsSectionHtml+descHtml
+      +'<div class="expand-section"><div class="expand-sec-title">하위 할 일 (체크리스트)</div>'+subsEditorHtml+'<div class="group-quick-add" style="margin-bottom:0"><input type="search" id="infoSubInput" placeholder="세부 할 일 입력…" autocomplete="off"><button type="button" id="infoSubAddBtn">추가</button></div></div>'
+      +'<div class="expand-section"><div class="expand-sec-title">첨부파일 (사진 · 문서)</div>'+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'
+      +'<div class="actions"><button class="cancel" type="button" data-close>닫기</button></div></div>';
 
     back.onclick=e=>{if(e.target===back)back.remove()};
     back.querySelector('[data-close]').onclick=()=>back.remove();
+    const noteTogBtn=back.querySelector('[data-info-toggle-note]');
+    if(noteTogBtn)noteTogBtn.onclick=()=>{
+      t.isNote=!t.isNote;
+      if(t.isNote)t.done=false;
+      t.localUpdated=new Date().toISOString();
+      persist();
+      if(fbUser&&fbReady)scheduleFirebaseSync();
+      render();
+      renderInfoBody();
+    };
+    back.querySelectorAll('[data-info-sub-tog]').forEach(btn=>{
+      btn.onclick=()=>{
+        const sub=t.subtasks.find(s=>s.id===btn.dataset.infoSubTog);
+        if(!sub)return;
+        sub.done=!sub.done;
+        t.localUpdated=new Date().toISOString();
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        render();
+        renderInfoBody();
+      };
+    });
+    back.querySelectorAll('[data-info-sub-del]').forEach(btn=>{
+      btn.onclick=()=>{
+        t.subtasks=t.subtasks.filter(s=>s.id!==btn.dataset.infoSubDel);
+        t.localUpdated=new Date().toISOString();
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        render();
+        renderInfoBody();
+      };
+    });
+    back.querySelectorAll('[data-info-sub-inp]').forEach(inp=>{
+      const saveSub=()=>{
+        const sub=t.subtasks.find(s=>s.id===inp.dataset.infoSubInp);
+        const val=inp.value.trim();
+        if(!sub||!val||val===sub.title)return;
+        sub.title=val;
+        t.localUpdated=new Date().toISOString();
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        render();
+      };
+      inp.onchange=saveSub;
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveSub();inp.blur()}};
+    });
+    const infoSubInp=back.querySelector('#infoSubInput');
+    const infoSubAdd=back.querySelector('#infoSubAddBtn');
+    const submitInfoSub=()=>{
+      const val=infoSubInp.value.trim();
+      if(!val)return;
+      t.subtasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:val,done:false});
+      t.localUpdated=new Date().toISOString();
+      persist();
+      if(fbUser&&fbReady)scheduleFirebaseSync();
+      render();
+      renderInfoBody();
+      back.querySelector('#infoSubInput')?.focus();
+    };
+    if(infoSubAdd)infoSubAdd.onclick=submitInfoSub;
+    if(infoSubInp)infoSubInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitInfoSub()}};
+    back.querySelectorAll('[data-info-att-open]').forEach(btn=>{
+      btn.onclick=()=>{
+        const att=t.attachments.find(a=>a.id===btn.dataset.infoAttOpen);
+        if(att)openTaskAttachment(att);
+      };
+    });
+    back.querySelectorAll('[data-info-att-del]').forEach(btn=>{
+      btn.onclick=async()=>{
+        const att=t.attachments.find(a=>a.id===btn.dataset.infoAttDel);
+        t.attachments=t.attachments.filter(a=>a.id!==btn.dataset.infoAttDel);
+        if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
+          try{firebase.storage().ref(att.path).delete().catch(()=>{})}catch(_){}
+        }
+        t.localUpdated=new Date().toISOString();
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        render();
+        renderInfoBody();
+      };
+    });
+    const infoAttInp=back.querySelector('#infoAttFileInput');
+    const infoAttBtn=back.querySelector('#infoAttPickBtn');
+    if(infoAttInp)infoAttInp.onchange=async()=>{
+      if(!infoAttInp.files?.length)return;
+      if(infoAttBtn){infoAttBtn.style.pointerEvents='none';infoAttBtn.style.opacity='.6';infoAttBtn.textContent='⏳ 업로드 중…'}
+      await uploadTaskAttachments(t,infoAttInp.files,()=>renderInfoBody());
+    };
     back.querySelector('[data-info-star]').onclick=()=>{
       t.starred=!t.starred;
       t.localUpdated=new Date().toISOString();
@@ -4874,7 +4974,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor(cp.clientHeight/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v188')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v189')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
