@@ -461,8 +461,9 @@ html.xmas-theme .deco-corner-deco,html.winter2-theme .deco-corner-deco,html.snoo
 .deco-corner-mobile{display:none}
 .deco-corner-mobile img{width:100%;height:auto;display:block;object-fit:contain;border-radius:14px}
 html.xmas-theme .deco-corner-mobile img,html.winter2-theme .deco-corner-mobile img{-webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 56%,transparent 100%);mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 56%,transparent 100%)}
-.settings-select{width:auto;min-width:126px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:650;cursor:pointer;flex:none}
-html.dark .settings-select{background:#141a24;border-color:#2e3a4d;color:var(--ink)}
+.modal .settings-select{width:auto!important;min-width:112px;max-width:134px;padding:6px 10px;margin:0;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:650;cursor:pointer;flex:none}
+html.dark .modal .settings-select{background:#141a24;border-color:#2e3a4d;color:var(--ink)}
+.settings-item-info{flex:1;min-width:0}
 @media(max-width:680px){
   .deco-top-banner,.deco-side-art,.deco-corner-pc{display:none!important}
   html.xmas-theme .deco-corner-mobile,html.winter2-theme .deco-corner-mobile,html.snoopy-theme .deco-corner-mobile{display:block}
@@ -4981,7 +4982,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor(cp.clientHeight/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v191')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v192')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
