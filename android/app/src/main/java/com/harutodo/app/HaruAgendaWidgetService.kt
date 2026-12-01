@@ -79,8 +79,8 @@ class HaruAgendaWidgetService : RemoteViewsService() {
                 R.id.item_date,
                 when {
                     item.overdue -> Color.parseColor("#E5484D")
-                    item.dateLabel == "오늘" -> Color.parseColor("#456B54")
-                    else -> Color.parseColor("#6B7280")
+                    item.dateLabel == "오늘" -> Color.parseColor("#1B68E4")
+                    else -> Color.parseColor("#6E7781")
                 }
             )
 
@@ -89,9 +89,9 @@ class HaruAgendaWidgetService : RemoteViewsService() {
             val parsedColor = try {
                 Color.parseColor(item.color)
             } catch (_: Exception) {
-                if (item.kind == "event") Color.parseColor("#1B68E4") else Color.parseColor("#456B54")
+                if (item.kind == "event") Color.parseColor("#1B68E4") else Color.parseColor("#8C959F")
             }
-            rv.setTextColor(R.id.item_kind, parsedColor)
+            rv.setTextColor(R.id.item_kind, if (item.kind == "event") parsedColor else (if (item.overdue) Color.parseColor("#E5484D") else Color.parseColor("#8C959F")))
 
             val displayTitle = if (item.starred) "★ ${item.title}" else item.title
             rv.setTextViewText(R.id.item_title, displayTitle)

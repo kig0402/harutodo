@@ -5,47 +5,50 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="7dp"
-    android:paddingBottom="7dp">
-
-    <TextView
-        android:id="@+id/item_date"
-        android:layout_width="52dp"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="오늘"
-        android:textColor="#456B54"
-        android:textSize="11.5sp"
-        android:textStyle="bold" />
+    android:paddingTop="9dp"
+    android:paddingBottom="9dp">
 
     <TextView
         android:id="@+id/item_kind"
-        android:layout_width="wrap_content"
+        android:layout_width="22dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
-        android:text="●"
+        android:gravity="center"
+        android:text="☐"
         android:textColor="#1B68E4"
-        android:textSize="11sp" />
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/item_date"
+        android:layout_width="58dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="오늘"
+        android:textColor="#1B68E4"
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/item_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
         android:text="할 일 제목"
-        android:textColor="#242620"
-        android:textSize="13.5sp" />
+        android:textColor="#1F2328"
+        android:textSize="15.5sp" />
 
     <TextView
         android:id="@+id/item_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
+        android:layout_marginStart="8dp"
         android:text="09:30"
-        android:textColor="#7D8377"
-        android:textSize="11.5sp" />
+        android:textColor="#6E7781"
+        android:textSize="13sp" />
 
 </LinearLayout>
