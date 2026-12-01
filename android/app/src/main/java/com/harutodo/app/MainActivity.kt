@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
 
         createNotificationChannel()
         requestNotificationPermissionIfNeeded()
+        HaruBackgroundSyncWorker.schedulePeriodic(applicationContext)
 
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.WHITE)
@@ -265,6 +266,36 @@ class MainActivity : AppCompatActivity() {
                 .putString(HaruAgendaWidgetProvider.KEY_WIDGET_JSON, widgetJson)
                 .apply()
             HaruAgendaWidgetProvider.refreshAll(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun saveFirebaseSyncConfig(configJson: String) {
+            try {
+                val obj = org.json.JSONObject(configJson)
+                applicationContext.getSharedPreferences(
+                    HaruBackgroundSyncWorker.PREFS_SYNC,
+                    Context.MODE_PRIVATE
+                )
+                    .edit()
+                    .putString("uid", obj.optString("uid", ""))
+                    .putString("refreshToken", obj.optString("refreshToken", ""))
+                    .putString("apiKey", obj.optString("apiKey", ""))
+                    .putString("projectId", obj.optString("projectId", ""))
+                    .apply()
+                HaruBackgroundSyncWorker.schedulePeriodic(applicationContext)
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun clearFirebaseSyncConfig() {
+            applicationContext.getSharedPreferences(
+                HaruBackgroundSyncWorker.PREFS_SYNC,
+                Context.MODE_PRIVATE
+            )
+                .edit()
+                .clear()
+                .apply()
         }
     }
 }

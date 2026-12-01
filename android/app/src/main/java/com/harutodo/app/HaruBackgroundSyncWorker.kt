@@ -1,0 +1,276 @@
+package com.harutodo.app
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+class HaruBackgroundSyncWorker(
+    appContext: Context,
+    workerParams: WorkerParameters
+) : Worker(appContext, workerParams) {
+
+    override fun doWork(): Result {
+        val prefs = applicationContext.getSharedPreferences(PREFS_SYNC, Context.MODE_PRIVATE)
+        val uid = prefs.getString("uid", "") ?: ""
+        val refreshToken = prefs.getString("refreshToken", "") ?: ""
+        val apiKey = prefs.getString("apiKey", "") ?: ""
+        val projectId = prefs.getString("projectId", "") ?: ""
+        if (uid.isEmpty() || refreshToken.isEmpty() || apiKey.isEmpty() || projectId.isEmpty()) {
+            return Result.success()
+        }
+
+        val idToken = exchangeRefreshToken(apiKey, refreshToken) ?: return Result.retry()
+        val docJson = fetchFirestoreDoc(projectId, uid, idToken) ?: return Result.retry()
+
+        val fields = docJson.optJSONObject("fields") ?: return Result.success()
+        val remoteUpdated = fields.optJSONObject("updated_at")?.optString("stringValue", "") ?: ""
+        val lastBgUpdated = prefs.getString("lastBgUpdated", "") ?: ""
+        if (remoteUpdated.isNotEmpty() && remoteUpdated == lastBgUpdated) {
+            return Result.success()
+        }
+
+        val snapshotStr = fields.optJSONObject("snapshotJson")?.optString("stringValue", "") ?: ""
+        if (snapshotStr.isEmpty()) return Result.success()
+
+        val arr = try {
+            JSONArray(snapshotStr)
+        } catch (_: Exception) {
+            return Result.success()
+        }
+
+        val calEvents = mutableListOf<JSONObject>()
+        val tasksList = mutableListOf<JSONObject>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optString("__meta") == "haru_calendar_v1") {
+                val evArr = obj.optJSONArray("calendarEvents")
+                if (evArr != null) {
+                    for (j in 0 until evArr.length()) {
+                        evArr.optJSONObject(j)?.let { calEvents.add(it) }
+                    }
+                }
+            } else if (obj.has("title")) {
+                tasksList.add(obj)
+            }
+        }
+
+        val df = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA)
+        val cal = Calendar.getInstance()
+        val todayStr = df.format(cal.time)
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        val tomorrowStr = df.format(cal.time)
+        cal.add(Calendar.DAY_OF_YEAR, 5)
+        val endStr = df.format(cal.time)
+        val wdNames = arrayOf("일", "월", "화", "수", "목", "금", "토")
+
+        fun dateLabelFor(ds: String): String {
+            if (ds.isEmpty()) return ""
+            if (ds < todayStr) return "지남"
+            if (ds == todayStr) return "오늘"
+            if (ds == tomorrowStr) return "내일"
+            return try {
+                val d = df.parse(ds) ?: return ds
+                val c = Calendar.getInstance().apply { time = d }
+                "${c.get(Calendar.MONTH) + 1}/${c.get(Calendar.DAY_OF_MONTH)}(${wdNames[c.get(Calendar.DAY_OF_WEEK) - 1]})"
+            } catch (_: Exception) {
+                ds
+            }
+        }
+
+        val alarmsArr = JSONArray()
+        val widgetItems = mutableListOf<JSONObject>()
+        var todayCount = 0
+
+        for (t in tasksList) {
+            val done = t.optBoolean("done", false)
+            val isNote = t.optBoolean("isNote", false)
+            val date = t.optString("date", "")
+            val time = t.optString("time", "")
+            val title = t.optString("title", "")
+            val id = t.optString("id", "")
+            val starred = t.optBoolean("starred", false)
+
+            if (!done && date.isNotEmpty() && time.isNotEmpty()) {
+                alarmsArr.put(JSONObject().apply {
+                    put("id", id)
+                    put("title", title)
+                    put("date", date)
+                    put("time", time)
+                })
+            }
+            if (!done && !isNote && date.isNotEmpty() && date <= todayStr) {
+                todayCount++
+            }
+            if (!done && !isNote && date.isNotEmpty() && date <= endStr) {
+                widgetItems.add(JSONObject().apply {
+                    put("kind", "task")
+                    put("date", date)
+                    put("dateLabel", dateLabelFor(date))
+                    put("time", time)
+                    put("title", title)
+                    put("color", if (date < todayStr) "#e5484d" else "#1b68e4")
+                    put("starred", starred)
+                    put("overdue", date < todayStr)
+                })
+            }
+        }
+
+        for (ev in calEvents) {
+            val isHoliday = ev.optBoolean("isHoliday", false)
+            val isAllDay = ev.optBoolean("isAllDay", false)
+            val date = ev.optString("date", "")
+            val time = ev.optString("time", "")
+            val title = ev.optString("title", "")
+            val id = ev.optString("id", "")
+            val repeat = ev.optString("repeat", "")
+            val color = ev.optString("color", "#1b68e4")
+
+            if (!isHoliday && !isAllDay && date.isNotEmpty() && time.isNotEmpty() && repeat.isEmpty()) {
+                alarmsArr.put(JSONObject().apply {
+                    put("id", "ev_${id}_$date")
+                    put("title", "📅 $title")
+                    put("date", date)
+                    put("time", time)
+                })
+            }
+            if (date in todayStr..endStr && repeat.isEmpty()) {
+                widgetItems.add(JSONObject().apply {
+                    put("kind", "event")
+                    put("date", date)
+                    put("dateLabel", dateLabelFor(date))
+                    put("time", if (isAllDay) "종일" else time)
+                    put("title", title)
+                    put("color", color)
+                    put("starred", false)
+                    put("overdue", false)
+                })
+            }
+        }
+
+        widgetItems.sortWith { a, b ->
+            val da = a.optString("date", "9999-99-99")
+            val db = b.optString("date", "9999-99-99")
+            val dc = da.compareTo(db)
+            if (dc != 0) return@sortWith dc
+            val taRaw = a.optString("time", "")
+            val tbRaw = b.optString("time", "")
+            val ka = a.optString("kind", "task")
+            val kb = b.optString("kind", "task")
+            val ta = if (taRaw.isNotEmpty() && taRaw != "종일") taRaw else if (ka == "event") "00:00" else "99:99"
+            val tb = if (tbRaw.isNotEmpty() && tbRaw != "종일") tbRaw else if (kb == "event") "00:00" else "99:99"
+            val tc = ta.compareTo(tb)
+            if (tc != 0) return@sortWith tc
+            (if (ka == "event") 0 else 1) - (if (kb == "event") 0 else 1)
+        }
+
+        val limitedArr = JSONArray()
+        for (i in 0 until minOf(50, widgetItems.size)) {
+            limitedArr.put(widgetItems[i])
+        }
+        val widgetPayload = JSONObject().apply {
+            put("updatedAt", System.currentTimeMillis())
+            put("todayStr", todayStr)
+            put("todayCount", todayCount)
+            put("items", limitedArr)
+        }
+
+        AlarmScheduler.syncAlarms(applicationContext, alarmsArr.toString())
+        applicationContext.getSharedPreferences("haru_alarms_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("today_badge_count", todayCount)
+            .apply()
+
+        applicationContext.getSharedPreferences(
+            HaruAgendaWidgetProvider.PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+            .edit()
+            .putString(HaruAgendaWidgetProvider.KEY_WIDGET_JSON, widgetPayload.toString())
+            .apply()
+        HaruAgendaWidgetProvider.refreshAll(applicationContext)
+
+        if (remoteUpdated.isNotEmpty()) {
+            prefs.edit().putString("lastBgUpdated", remoteUpdated).apply()
+        }
+        return Result.success()
+    }
+
+    private fun exchangeRefreshToken(apiKey: String, refreshToken: String): String? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val url = URL("https://securetoken.googleapis.com/v1/token?key=${URLEncoder.encode(apiKey, "UTF-8")}")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 10000
+                readTimeout = 10000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            }
+            val body = "grant_type=refresh_token&refresh_token=${URLEncoder.encode(refreshToken, "UTF-8")}"
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
+            if (conn.responseCode !in 200..299) return null
+            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            JSONObject(text).optString("id_token", "").ifEmpty { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun fetchFirestoreDoc(projectId: String, uid: String, idToken: String): JSONObject? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val url = URL("https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/haru_users/$uid")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10000
+                readTimeout = 10000
+                setRequestProperty("Authorization", "Bearer $idToken")
+            }
+            if (conn.responseCode !in 200..299) return null
+            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            JSONObject(text)
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    companion object {
+        const val PREFS_SYNC = "haru_sync_prefs"
+        private const val WORK_NAME = "haru_periodic_bg_sync"
+
+        fun schedulePeriodic(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val req = PeriodicWorkRequestBuilder<HaruBackgroundSyncWorker>(
+                15, TimeUnit.MINUTES
+            )
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                req
+            )
+        }
+    }
+}

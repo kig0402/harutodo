@@ -4562,10 +4562,12 @@ function initFirebase(attempt=0){
       if(fbUnsub){try{fbUnsub()}catch(_){}fbUnsub=null;}
       if(!user){
         fbUser=null;fbReady=false;fbLastUpdatedAt=0;fbLastSnapshotJson='';
+        try{if(window.HaruNative&&typeof window.HaruNative.clearFirebaseSyncConfig==='function')window.HaruNative.clearFirebaseSyncConfig()}catch(_){}
         updateAccountButton();
         return;
       }
       fbUser=user;fbReady=false;
+      try{if(window.HaruNative&&typeof window.HaruNative.saveFirebaseSyncConfig==='function')window.HaruNative.saveFirebaseSyncConfig(JSON.stringify({uid:user.uid,refreshToken:user.refreshToken||'',apiKey:FIREBASE_CONFIG.apiKey,projectId:FIREBASE_CONFIG.projectId}))}catch(_){}
       updateAccountButton();
       await refreshFirebaseCloud(true);
       fbReady=true;
@@ -4710,7 +4712,7 @@ let lastCalMaxLines=getCalCellMaxLines(),calResizeTimer=null;
 window.addEventListener('resize',()=>{if(view!=='calendar')return;clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor(cp.clientHeight/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v173')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v174')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
