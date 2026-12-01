@@ -428,21 +428,24 @@ html.dark .search-done-toggle.active{background:rgba(45,127,249,.22);border-colo
 /* Seasonal & Character Deco Themes (Christmas / Peanuts Snoopy) */
 .deco-ambient-layer{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;display:none}
 html.xmas-theme .deco-ambient-layer{display:block}
-.snoopy-bg-wall{display:none;position:fixed;inset:0;pointer-events:none;z-index:3;background:url('./assets/snoopy-meadow.jpg') center bottom/cover no-repeat;filter:blur(1.5px);opacity:.15}
-html.dark .snoopy-bg-wall{opacity:.08}
-html.snoopy-theme .snoopy-bg-wall{display:block}
+.snoopy-bg-wall{display:none;position:fixed;inset:0;pointer-events:none;z-index:3;filter:blur(1.6px);opacity:.15}
+html.snoopy-theme .snoopy-bg-wall{display:block;background:url('./assets/snoopy-meadow.jpg') center bottom/cover no-repeat}
+html.xmas-theme .snoopy-bg-wall{display:block;background:url('./assets/xmas-village-bg.jpg') center center/cover no-repeat;opacity:.16}
+html.dark .snoopy-bg-wall{opacity:.09}
+html.dark.xmas-theme .snoopy-bg-wall{opacity:.12}
 .xmas-flake{position:absolute;top:-16px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(226,238,252,.7) 65%,transparent 100%);box-shadow:0 0 4px rgba(148,163,184,.35);filter:blur(.7px);animation:xmasFall linear infinite}
 html.dark .xmas-flake{background:radial-gradient(circle,rgba(255,255,255,.9) 0%,rgba(203,213,225,.45) 70%,transparent 100%);box-shadow:none}
-@media(max-width:680px){.xmas-flake{filter:blur(1.1px);opacity:.65!important}.snoopy-bg-wall{opacity:.17}}
+@media(max-width:680px){.xmas-flake{filter:blur(1.1px);opacity:.65!important}.snoopy-bg-wall{opacity:.17}html.xmas-theme .snoopy-bg-wall{opacity:.18}}
 @keyframes xmasFall{0%{transform:translate3d(0,-10px,0)}50%{transform:translate3d(var(--sway,18px),52vh,0)}100%{transform:translate3d(calc(var(--sway,18px) * -0.4),106vh,0)}}
 .deco-side-art{display:none;margin:auto 0 10px;padding:4px 0 0;text-align:center;pointer-events:none}
 html.xmas-theme .deco-side-art,html.snoopy-theme .deco-side-art{display:block}
 .deco-side-art svg,.deco-side-art img{width:100%;max-width:172px;height:auto;max-height:172px;display:block;margin:0 auto;object-fit:contain}
+html.xmas-theme .deco-side-art img{border-radius:14px;-webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.98) 62%,transparent 100%);mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.98) 62%,transparent 100%)}
 .main{position:relative}
 .top{position:relative;z-index:2}
-.deco-top-banner{display:none;position:absolute;top:0;left:0;right:0;height:82px;pointer-events:none;z-index:1;overflow:hidden;border-radius:0 0 18px 18px;opacity:.55}
-html.dark .deco-top-banner{opacity:.85}
-html.snoopy-theme .deco-top-banner{opacity:.52;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.95) 35%,transparent 100%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.95) 35%,transparent 100%)}
+.deco-top-banner{display:none;position:absolute;top:0;left:0;right:0;height:82px;pointer-events:none;z-index:1;overflow:hidden;border-radius:0 0 18px 18px;opacity:.55;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.95) 35%,transparent 100%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.95) 35%,transparent 100%)}
+html.dark .deco-top-banner{opacity:.38}
+html.snoopy-theme .deco-top-banner{opacity:.52}
 html.dark.snoopy-theme .deco-top-banner{opacity:.28}
 html.xmas-theme .deco-top-banner,html.snoopy-theme .deco-top-banner{display:block}
 .deco-top-banner svg,.deco-top-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 18%}
@@ -450,16 +453,17 @@ html.xmas-theme .deco-top-banner,html.snoopy-theme .deco-top-banner{display:bloc
 html.xmas-theme .deco-top-curtain{display:block}
 .deco-top-curtain svg{width:100%;height:100%;display:block}
 @media(max-width:680px){.deco-top-curtain{height:34px;opacity:.88}}
-.deco-corner-deco{display:none;position:fixed;right:18px;bottom:14px;width:142px;pointer-events:none;z-index:4;opacity:.92;transition:opacity .2s}
+.deco-corner-deco{display:none;position:fixed;right:18px;bottom:14px;width:154px;pointer-events:none;z-index:4;opacity:.92;transition:opacity .2s}
 html.snoopy-theme .deco-corner-deco{width:168px;right:16px;bottom:12px}
 html.xmas-theme .deco-corner-deco,html.snoopy-theme .deco-corner-deco{display:block}
 .deco-corner-pc img{width:100%;height:auto;display:block;border-radius:16px;-webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 56%,transparent 100%);mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 56%,transparent 100%)}
 .deco-corner-mobile{display:none}
-.deco-corner-mobile img{width:100%;height:auto;display:block;object-fit:contain}
+.deco-corner-mobile img{width:100%;height:auto;display:block;object-fit:contain;border-radius:14px}
+html.xmas-theme .deco-corner-mobile img{-webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 56%,transparent 100%);mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 56%,transparent 100%)}
 @media(max-width:680px){
   .deco-top-banner,.deco-side-art,.deco-corner-pc{display:none!important}
   html.xmas-theme .deco-corner-mobile,html.snoopy-theme .deco-corner-mobile{display:block}
-  .deco-corner-deco,html.snoopy-theme .deco-corner-deco{right:8px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:96px;opacity:.88}
+  .deco-corner-deco,html.snoopy-theme .deco-corner-deco{right:8px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:98px;opacity:.88}
 }
 </style>
 </head>
@@ -588,7 +592,13 @@ function getDecoSvgs(){
     cornerPc:'<img src="./assets/snoopy-walk.jpg" alt="">',
     cornerMobile:'<img src="./assets/snoopy-doghouse.png" alt="">'
   };
-  if(decoTheme==='xmas')return {topBanner:XMAS_TOP_BANNER_SVG,topCurtain:XMAS_TOP_CURTAIN_SVG,sideArt:XMAS_TREE_SVG,cornerPc:XMAS_SANTA_RUDOLPH_SVG,cornerMobile:XMAS_MOBILE_CORNER_SVG};
+  if(decoTheme==='xmas')return {
+    topBanner:'<img src="./assets/xmas-top-sky.jpg" alt="">',
+    topCurtain:XMAS_TOP_CURTAIN_SVG,
+    sideArt:'<img src="./assets/xmas-side-house.jpg" alt="">',
+    cornerPc:'<img src="./assets/xmas-corner-cottages.jpg" alt="">',
+    cornerMobile:'<img src="./assets/xmas-corner-cottages.jpg" alt="">'
+  };
   return {topBanner:'',topCurtain:'',sideArt:'',cornerPc:'',cornerMobile:''};
 }
 const KR_HOLIDAYS_KEY='haru-kr-holidays-v1';
@@ -4864,7 +4874,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor(cp.clientHeight/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v187')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v188')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
