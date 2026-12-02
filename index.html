@@ -1996,7 +1996,7 @@ function row(t,opts={}){
   const tagsHtml=renderTagChips(t.tags,true);
   const attsHtml=renderAttachmentsPreview(t);
   const completeBgHtml=t.isNote?'':'<div class="task-swipe-complete-bg">'+(t.done?'↩ 미완료':'✓ 완료')+'</div>';
-  const actionsHtml=t.done?'':'<div class="task-swipe-actions"><button type="button" class="swipe-btn swipe-btn-postpone" data-swipe-postpone="'+esc(t.id)+'"><span>연기</span></button><button type="button" class="swipe-btn swipe-btn-expand" data-swipe-expand="'+esc(t.id)+'"><span>확장</span></button></div>';
+  const actionsHtml=t.done?'':'<div class="task-swipe-actions"><button type="button" class="swipe-btn swipe-btn-postpone" data-swipe-postpone="'+esc(t.id)+'"><span>📅 연기</span></button></div>';
   const starHtml=t.starred?'<span class="title-star" aria-label="중요">'+THINGS_ICONS.today(14)+'</span>':'';
   const flagHtml=t.priority?'<span class="title-flag" aria-label="우선순위 '+esc(priorityLabel(t.priority))+'">'+flagSvg(t.priority,13)+'</span>':'';
   const availLists=googleTaskLists.length?googleTaskLists:[{id:'__default__',title:'기본 목록',isDefault:true}];
@@ -3387,11 +3387,13 @@ function attachTaskDragEvents(task,onMovedCallback){
         if(isSwipingTask){
           if(ev.cancelable)ev.preventDefault();
           const maxRight=isNoteCard?0:105;
-          const minLeft=isDoneCard?0:-150;
+          const minLeft=isDoneCard?0:-105;
           const nextX=Math.max(minLeft,Math.min(maxRight,baseOffset+dx));
           task.style.transform='translateX('+nextX+'px)';
           const cBg=wrap.querySelector('.task-swipe-complete-bg');
           if(cBg)cBg.style.opacity=(!isNoteCard&&nextX>0)?String(Math.min(1,nextX/68)):'0';
+          const aBg=wrap.querySelector('.task-swipe-actions');
+          if(aBg)aBg.style.opacity=(!isDoneCard&&nextX<0)?String(Math.min(1,Math.abs(nextX)/60)):'0';
         }
         return;
       }
@@ -3488,9 +3490,10 @@ function attachTaskDragEvents(task,onMovedCallback){
           task.style.transform='';
           wrap.classList.remove('swipe-open');
           handleToggleWithAnimation(taskId,task.querySelector('.check')||task,onMovedCallback);
-        }else if(finalX<=-52){
-          task.style.transform='translateX(-136px)';
-          wrap.classList.add('swipe-open');
+        }else if(!isDoneCard&&finalX<=-60){
+          task.style.transform='';
+          wrap.classList.remove('swipe-open');
+          openPostponeModal(taskId,onMovedCallback);
         }else{
           task.style.transform='';
           wrap.classList.remove('swipe-open');
@@ -5026,7 +5029,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v198')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v199')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
