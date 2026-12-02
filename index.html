@@ -2377,7 +2377,7 @@ function listsView(){
     const done=all.filter(t=>t.done).sort(completedSortCmp);
     const listIdForForm=(curList.id==='__default__'||curList.isAll)?'':curList.id;
     const curIcon=getListIcon(curList);
-    const eyebrowTxt=curList.isAll?'모든 할 일':'Google Tasks 목록';
+    const eyebrowTxt=curList.isAll?'모든 할 일':'';
     const listProjects=curList.isAll?projects:projects.filter(p=>(p.listId||'')===listIdForForm||(curList.isDefault&&!p.listId));
     const projCardsHtml=listProjects.map(p=>{
       const cnt=Array.isArray(p.nodes)?p.nodes.length:0;
@@ -2385,7 +2385,7 @@ function listsView(){
     }).join('');
     const projSectionHtml='<div class="bar" style="margin:10px 2px 8px"><span>📁 프로젝트 <small>'+listProjects.length+'개</small></span><button type="button" class="toggle-done-btn" data-create-project="'+esc(listIdForForm)+'">+ 프로젝트 만들기</button></div>'
       +(projCardsHtml?'<div class="list" style="margin-bottom:10px">'+projCardsHtml+'</div>':'');
-    detailInner='<div class="outline-top-bar"><button type="button" class="list-back-btn" style="margin-bottom:0" data-list-back>← 목록으로</button>'+(curList.isAll?'':'<button type="button" class="toggle-done-btn" data-rename-list="'+esc(curList.id)+'">이름 변경</button>')+'</div><div class="heading"><div><p class="eyebrow">'+eyebrowTxt+'</p><h1><button type="button" class="list-folder-ico" data-pick-list-icon="'+esc(curList.id)+'" data-pick-list-title="'+esc(curList.title)+'" title="아이콘 변경" style="border:0;margin-right:2px">'+curIcon+'</button>'+esc(curList.title)+'</h1></div><div class="score"><b>'+open.length+'개</b><br>할 일</div></div>'+composer('',listIdForForm)+projSectionHtml+'<div class="bar" style="margin:8px 2px 8px"><span>할 일 <small>'+open.length+'개</small></span>'+renderSortBtn()+'</div><div class="list undated-sortable-list">'+(open.length?open.map(t=>row(t,{showDate:true})).join(''):empty('이 목록에 할 일이 없어요.'))+'</div><div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+(hideCompletedTasks?'':'<div class="list">'+(done.length?done.map(t=>row(t,{showDate:true})).join(''):empty('완료된 할 일이 없어요.'))+'</div>');
+    detailInner='<div class="outline-top-bar"><button type="button" class="list-back-btn" style="margin-bottom:0" data-list-back>← 목록으로</button>'+(curList.isAll?'':'<button type="button" class="toggle-done-btn" data-rename-list="'+esc(curList.id)+'">이름 변경</button>')+'</div><div class="heading"><div>'+(eyebrowTxt?'<p class="eyebrow">'+eyebrowTxt+'</p>':'')+'<h1><button type="button" class="list-folder-ico" data-pick-list-icon="'+esc(curList.id)+'" data-pick-list-title="'+esc(curList.title)+'" title="아이콘 변경" style="border:0;margin-right:2px">'+curIcon+'</button>'+esc(curList.title)+'</h1></div><div class="score"><b>'+open.length+'개</b><br>할 일</div></div>'+composer('',listIdForForm)+projSectionHtml+'<div class="bar" style="margin:8px 2px 8px"><span>할 일 <small>'+open.length+'개</small></span>'+renderSortBtn()+'</div><div class="list undated-sortable-list">'+(open.length?open.map(t=>row(t,{showDate:true})).join(''):empty('이 목록에 할 일이 없어요.'))+'</div><div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+(hideCompletedTasks?'':'<div class="list">'+(done.length?done.map(t=>row(t,{showDate:true})).join(''):empty('완료된 할 일이 없어요.'))+'</div>');
   }
   const canReorder=displayLists.length>1;
   const reordering=canReorder&&listReorderMode;
@@ -2411,7 +2411,7 @@ function listsView(){
   }).join('');
   const topProjSection=reordering?'':('<div class="bar" style="margin:6px 2px 8px"><span>📁 프로젝트 <small>'+projects.length+'개</small></span><button type="button" class="toggle-done-btn" data-create-project="">+ 프로젝트 만들기</button></div>'+(topProjCardsHtml?'<div class="list" style="margin-bottom:14px">'+topProjCardsHtml+'</div>':''));
   const reorderBar=canReorder?'<div class="list-reorder-bar"><span class="list-reorder-hint">'+(reordering?'≡ 를 끌거나 ↑↓ 버튼으로 순서를 바꾸세요':'할 일 목록')+'</span><button type="button" class="toggle-done-btn'+(reordering?' active':'')+'" data-toggle-list-reorder>'+(reordering?'✓ 순서 완료':'↕ 순서 변경')+'</button></div>':'';
-  const masterInner='<div class="heading"><div><p class="eyebrow">Google Tasks</p><h1><span class="heading-ico">'+THINGS_ICONS.lists(22)+'</span>목록</h1></div><div class="score"><b>'+displayLists.length+'개</b><br>목록</div></div>'+composer()+topProjSection+reorderBar+'<div class="list-folders-grid">'+cardsHtml+'</div>';
+  const masterInner='<div class="heading"><div><h1><span class="heading-ico">'+THINGS_ICONS.lists(22)+'</span>목록</h1></div><div class="score"><b>'+displayLists.length+'개</b><br>목록</div></div>'+composer()+topProjSection+reorderBar+'<div class="list-folders-grid">'+cardsHtml+'</div>';
   if(pcSplit){
     return '<section class="view lists-view pc-split-view '+(view==='lists'?'active':'')+'"'+(curProj?' data-outliner-project="'+esc(curProj.id)+'"':'')+'><div class="pc-master-pane">'+masterInner+'</div><div class="pc-detail-pane">'+detailInner+'</div></section>';
   }
@@ -4765,13 +4765,21 @@ function openSettingsModal(){
   if(cleanBtn)cleanBtn.onclick=()=>{
     const cnt=tasks.filter(t=>t.done).length;
     if(!cnt)return;
-    if(!confirm('완료된 할 일 '+cnt+'개를 모두 정리(삭제)할까요?\n(필요하다면 먼저 데이터 백업을 권장해요.)'))return;
-    tasks=tasks.filter(t=>!t.done);
-    persist();
-    if(fbUser&&fbReady)scheduleFirebaseSync();
-    back.remove();
-    render();
-    showNotice('완료된 할 일 '+cnt+'개를 정리했어요.');
+    const cBack=document.createElement('div');
+    cBack.className='modal-back';
+    cBack.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>완료된 할 일 정리</h2><p>완료된 할 일 <b>'+cnt+'개</b>를 모두 삭제하시겠어요?<br><span style="font-size:12.5px;color:var(--muted)">삭제한 항목은 복구할 수 없어요. (필요 시 먼저 JSON 백업을 권장해요.)</span></p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-cleanup>삭제</button></div></div>';
+    document.body.appendChild(cBack);
+    cBack.onclick=e=>{if(e.target===cBack)cBack.remove()};
+    cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
+    cBack.querySelector('[data-confirm-cleanup]').onclick=()=>{
+      tasks=tasks.filter(t=>!t.done);
+      persist();
+      if(fbUser&&fbReady)scheduleFirebaseSync();
+      cBack.remove();
+      back.remove();
+      render();
+      showNotice('완료된 할 일 '+cnt+'개를 정리했어요.');
+    };
   };
   const gdriveBtn=back.querySelector('[data-set-gdrive]');if(gdriveBtn)gdriveBtn.onclick=()=>{back.remove();openDriveSyncModal()};
   back.querySelectorAll('[data-theme-val]').forEach(btn=>{
@@ -5029,7 +5037,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v199')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v200')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
