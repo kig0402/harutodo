@@ -97,8 +97,9 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .outline-top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .outline-top-actions{display:flex;align-items:center;gap:6px}
 .outline-tree{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-bottom:8px}
-.view[data-outliner-project]{padding-bottom:96px}
-@media(max-width:680px){.view[data-outliner-project]{padding-bottom:132px}}
+.view[data-outliner-project]{padding-bottom:0}
+.view[data-outliner-project]:not(.pc-split-view) .tab-scroll-area{padding-bottom:64px}
+@media(max-width:680px){.view[data-outliner-project]:not(.pc-split-view) .tab-scroll-area{padding-bottom:68px}}
 .outline-row{display:flex;align-items:flex-start;gap:6px;min-height:38px;padding:5px 8px 5px 4px;border-radius:9px;position:relative;transition:background .12s;width:100%;box-sizing:border-box}
 .outline-row.active{background:#f2f6ff}
 .outline-guides{display:inline-flex;align-items:stretch;align-self:stretch;flex:none}
@@ -5075,7 +5076,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v206')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v207')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
