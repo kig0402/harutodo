@@ -1171,21 +1171,26 @@ function sortWithUndatedOrder(list){
       const pd=priorityRank(b.priority)-priorityRank(a.priority);
       if(pd!==0)return pd;
     }
+    const ia=pos.has(a.id)?pos.get(a.id):999999;
+    const ib=pos.has(b.id)?pos.get(b.id):999999;
+    if(ia!==ib)return ia-ib;
     const ad=a.date||'',bd=b.date||'';
     if(ad&&bd)return ad.localeCompare(bd)||(a.time||'99:99').localeCompare(b.time||'99:99');
     if(ad&&!bd)return -1;
     if(!ad&&bd)return 1;
-    const ia=pos.has(a.id)?pos.get(a.id):999999;
-    const ib=pos.has(b.id)?pos.get(b.id):999999;
-    if(ia!==ib)return ia-ib;
     return (b.createdAt||0)-(a.createdAt||0);
   });
 }
 function sortWithPriorityIfEnabled(list,defaultCmp){
-  if(!sortByPriority)return list.slice().sort(defaultCmp);
+  const pos=new Map((undatedOrder||[]).map((id,i)=>[id,i]));
   return list.slice().sort((a,b)=>{
-    const pd=priorityRank(b.priority)-priorityRank(a.priority);
-    if(pd!==0)return pd;
+    if(sortByPriority){
+      const pd=priorityRank(b.priority)-priorityRank(a.priority);
+      if(pd!==0)return pd;
+    }
+    const ia=pos.has(a.id)?pos.get(a.id):999999;
+    const ib=pos.has(b.id)?pos.get(b.id):999999;
+    if(ia!==ib)return ia-ib;
     return defaultCmp(a,b);
   });
 }
@@ -1193,7 +1198,7 @@ function reorderUndatedTasks(fromId,toId,insertAfter,visibleIds){
   if(!fromId||!toId||fromId===toId)return;
   const fromTask=tasks.find(t=>t.id===fromId);
   const toTask=tasks.find(t=>t.id===toId);
-  if(!fromTask||!toTask||fromTask.date||toTask.date)return;
+  if(!fromTask||!toTask)return;
   const order=Array.isArray(undatedOrder)?undatedOrder.slice():[];
   const seen=new Set(order);
   for(const id of (visibleIds||[])){
@@ -2016,7 +2021,7 @@ const THINGS_ICONS={
   search:(s=16)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   note:(s=18)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>'
 };
-function timeSection(title,hint,secKey,arr,ico=''){return '<div class="time-section" data-time-section="'+secKey+'"><div class="time-section-bar"><span class="sec-title">'+(ico||'')+title+' <small>'+hint+'</small></span><b>'+arr.length+'개</b></div><div class="time-dropzone list" data-section="'+secKey+'">'+(arr.length?arr.map(row).join(''):'<div class="section-empty">'+title+' 할 일을 여기에 드래그해 옮길 수 있어요</div>')+'</div></div>'}
+function timeSection(title,hint,secKey,arr,ico=''){return '<div class="time-section" data-time-section="'+secKey+'"><div class="time-section-bar"><span class="sec-title">'+(ico||'')+title+' <small>'+hint+'</small></span><b>'+arr.length+'개</b></div><div class="time-dropzone list undated-sortable-list" data-section="'+secKey+'">'+(arr.length?arr.map(row).join(''):'<div class="section-empty">'+title+' 할 일을 여기에 드래그해 옮길 수 있어요</div>')+'</div></div>'}
 function hexToRgba(hex,alpha){
   const m=String(hex||'').match(/^#?([0-9a-f]{6})$/i);
   if(!m)return '';
@@ -2067,8 +2072,8 @@ function todayView(){
     tasks.filter(t=>!t.done&&t.starred),
     (a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99')||(a.time||'99:99').localeCompare(b.time||'99:99')
   );
-  const starredBlock='<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+THINGS_ICONS.today(15)+'별표 할 일 <small>중요 표시</small></span><b>'+starredTasks.length+'개</b></div><div class="list">'+(starredTasks.length?starredTasks.map(t=>row(t,{showDate:true})).join(''):'<div class="section-empty">별표 표시한 중요 할 일이 여기에 모여요</div>')+'</div></div>';
-  return '<section class="view '+(view==='today'?'active':'')+'"><div class="heading"><div><p class="eyebrow">'+fmt(now,{month:'long',day:'numeric',weekday:'long'})+'</p><h1><span class="heading-ico">'+THINGS_ICONS.today(22)+'</span>오늘의 할 일</h1><p class="sub">작은 한 걸음이 좋은 하루를 만들어요.</p></div><div class="score"><b>'+done.length+' / '+all.length+'</b><br>완료</div></div>'+composer(dayKey(now))+evBlock+'<div class="bar"><span>할 일 <small>'+daytimeTasks.length+'개</small></span>'+renderSortBtn()+'</div><div class="time-dropzone list" data-section="daytime">'+(daytimeTasks.length?daytimeTasks.map(row).join(''):'<div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div>')+'</div>'+timeSection('저녁','18:00 이후','evening',eveningTasks,THINGS_ICONS.evening(15))+starredBlock+'<div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+(hideCompletedTasks?'':'<div class="list">'+(done.length?done.map(row).join(''):empty('완료된 할 일이 없어요.'))+'</div>')+'</section>';
+  const starredBlock='<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+THINGS_ICONS.today(15)+'별표 할 일 <small>중요 표시</small></span><b>'+starredTasks.length+'개</b></div><div class="list undated-sortable-list">'+(starredTasks.length?starredTasks.map(t=>row(t,{showDate:true})).join(''):'<div class="section-empty">별표 표시한 중요 할 일이 여기에 모여요</div>')+'</div></div>';
+  return '<section class="view '+(view==='today'?'active':'')+'"><div class="heading"><div><p class="eyebrow">'+fmt(now,{month:'long',day:'numeric',weekday:'long'})+'</p><h1><span class="heading-ico">'+THINGS_ICONS.today(22)+'</span>오늘의 할 일</h1><p class="sub">작은 한 걸음이 좋은 하루를 만들어요.</p></div><div class="score"><b>'+done.length+' / '+all.length+'</b><br>완료</div></div>'+composer(dayKey(now))+evBlock+'<div class="bar"><span>할 일 <small>'+daytimeTasks.length+'개</small></span>'+renderSortBtn()+'</div><div class="time-dropzone list undated-sortable-list" data-section="daytime">'+(daytimeTasks.length?daytimeTasks.map(row).join(''):'<div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div>')+'</div>'+timeSection('저녁','18:00 이후','evening',eveningTasks,THINGS_ICONS.evening(15))+starredBlock+'<div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+(hideCompletedTasks?'':'<div class="list">'+(done.length?done.map(row).join(''):empty('완료된 할 일이 없어요.'))+'</div>')+'</section>';
 }
 function nextView(){
   const today=new Date();today.setHours(0,0,0,0);
@@ -2137,7 +2142,7 @@ function nextView(){
     }
   }else{
     const listHtml=selectedTasks.length?selectedTasks.map(t=>row(t,{showDate:showDateFlag})).join(''):(selectedEvents.length?'':empty('예정된 할 일이 없어요.'));
-    scrollContentHtml='<div class="list forecast-list">'+listHtml+'</div>';
+    scrollContentHtml='<div class="list forecast-list undated-sortable-list">'+listHtml+'</div>';
   }
 
   return '<section class="view next-view '+(view==='next'?'active':'')+'"><div class="heading"><div><p class="eyebrow">Forecast</p><h1><span class="heading-ico">'+THINGS_ICONS.next(22)+'</span>예정</h1></div><div class="score"><b>'+totalScheduled+'개</b><br>예정</div></div><div class="forecast-strip">'+cells.join('')+'</div>'+composer(composerDefaultDate)+'<div class="forecast-detail-head"><span class="forecast-detail-title">'+esc(detailTitle)+'</span><div class="forecast-detail-right">'+renderSortBtn()+'<span class="forecast-detail-count">'+selectedTasks.length+'개</span></div></div><div class="forecast-scroll-area">'+evHtml+scrollContentHtml+'</div></section>';
@@ -2565,7 +2570,7 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
     }
     const descHtml=t.description?'<div class="task-info-desc" data-tap-edit="description">'+esc(t.description)+'</div>':'<div class="task-info-desc empty-desc" data-tap-edit="description">설명 추가…</div>';
     const subsEditorHtml=t.subtasks.length
-      ?'<div class="subtask-editor-list">'+t.subtasks.map(s=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-info-sub-tog="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-info-sub-inp="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="subtask-del-btn" data-info-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
+      ?'<div class="subtask-editor-list">'+t.subtasks.map((s,idx)=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-info-sub-tog="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-info-sub-inp="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="list-move-btn" style="width:24px;height:24px;font-size:12px" data-info-sub-up="'+esc(s.id)+'"'+(idx===0?' disabled':'')+' aria-label="위로 이동">↑</button><button type="button" class="list-move-btn" style="width:24px;height:24px;font-size:12px" data-info-sub-down="'+esc(s.id)+'"'+(idx===t.subtasks.length-1?' disabled':'')+' aria-label="아래로 이동">↓</button><button type="button" class="subtask-del-btn" data-info-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
       :'';
     const attsEditorHtml=t.attachments.length
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
@@ -2624,6 +2629,21 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
         const sub=t.subtasks.find(s=>s.id===btn.dataset.infoSubTog);
         if(!sub)return;
         sub.done=!sub.done;
+        t.localUpdated=new Date().toISOString();
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        render();
+        renderInfoBody();
+      };
+    });
+    back.querySelectorAll('[data-info-sub-up],[data-info-sub-down]').forEach(btn=>{
+      btn.onclick=()=>{
+        const sid=btn.dataset.infoSubUp||btn.dataset.infoSubDown;
+        const dir=btn.dataset.infoSubUp?-1:1;
+        const idx=t.subtasks.findIndex(s=>s.id===sid);
+        const next=idx+dir;
+        if(idx<0||next<0||next>=t.subtasks.length)return;
+        [t.subtasks[idx],t.subtasks[next]]=[t.subtasks[next],t.subtasks[idx]];
         t.localUpdated=new Date().toISOString();
         persist();
         if(fbUser&&fbReady)scheduleFirebaseSync();
@@ -3246,7 +3266,7 @@ function attachTaskDragEvents(task,onMovedCallback){
   const taskId=task.dataset.taskId;
   if(!taskId)return;
   const srcSortableList=task.closest('.undated-sortable-list');
-  const isUndatedSortable=Boolean(srcSortableList&&!task.dataset.taskDate&&!task.classList.contains('completed'));
+  const isUndatedSortable=Boolean(srcSortableList&&!task.classList.contains('completed'));
 
   task.ondragstart=e=>{
     e.dataTransfer.setData('text/plain',taskId);
@@ -3288,7 +3308,7 @@ function attachTaskDragEvents(task,onMovedCallback){
       const r=task.getBoundingClientRect();
       const after=e.clientY>(r.top+r.height/2);
       const fromId=draggingUndatedTaskId;
-      const visibleIds=[...srcSortableList.querySelectorAll('.task[data-task-id]')].filter(el=>!el.dataset.taskDate&&!el.classList.contains('completed')).map(el=>el.dataset.taskId);
+      const visibleIds=[...srcSortableList.querySelectorAll('.task[data-task-id]')].filter(el=>!el.classList.contains('completed')).map(el=>el.dataset.taskId);
       draggingUndatedTaskId='';
       draggingUndatedListEl=null;
       srcSortableList.querySelectorAll('.task-drop-above,.task-drop-below').forEach(el=>el.classList.remove('task-drop-above','task-drop-below'));
@@ -3492,14 +3512,14 @@ function attachTaskDragEvents(task,onMovedCallback){
         const targetTimeSec=elUnder?elUnder.closest('.time-dropzone[data-section]'):null;
         const targetForecastCell=elUnder?elUnder.closest('.forecast-cell[data-forecast-date]'):null;
         const rawSortTask=(isUndatedSortable&&elUnder)?elUnder.closest('.undated-sortable-list .task[data-task-id]'):null;
-        const targetSortTask=(rawSortTask&&srcSortableList&&srcSortableList.contains(rawSortTask)&&!rawSortTask.dataset.taskDate&&!rawSortTask.classList.contains('completed')&&rawSortTask!==task)?rawSortTask:null;
+        const targetSortTask=(rawSortTask&&srcSortableList&&srcSortableList.contains(rawSortTask)&&!rawSortTask.classList.contains('completed')&&rawSortTask!==task)?rawSortTask:null;
 
         if(targetForecastCell&&targetForecastCell.dataset.forecastDate){
           confirmMoveTaskToDate(taskId,targetForecastCell.dataset.forecastDate,onMovedCallback);
         }else if(targetSortTask&&targetSortTask.dataset.taskId){
           const r=targetSortTask.getBoundingClientRect();
           const after=lastClientY>(r.top+r.height/2);
-          const visibleIds=[...srcSortableList.querySelectorAll('.task[data-task-id]')].filter(el=>!el.dataset.taskDate&&!el.classList.contains('completed')).map(el=>el.dataset.taskId);
+          const visibleIds=[...srcSortableList.querySelectorAll('.task[data-task-id]')].filter(el=>!el.classList.contains('completed')).map(el=>el.dataset.taskId);
           reorderUndatedTasks(taskId,targetSortTask.dataset.taskId,after,visibleIds);
         }else if(targetCell&&targetCell.dataset.day){
           const targetDate=targetCell.dataset.day;
@@ -3604,6 +3624,7 @@ function setupDragAndDrop(){
       }
     };
   });
+  document.querySelectorAll('.undated-sortable-list .task[data-task-id]').forEach(t=>{if(!t.ondragstart)attachTaskDragEvents(t)});
 }
 function bindRowActionButtons(rootEl,onAfter=null){
   if(!rootEl)return;
@@ -5005,7 +5026,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v197')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v198')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
