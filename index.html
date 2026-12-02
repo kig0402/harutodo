@@ -2510,7 +2510,7 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
   if(!Array.isArray(t.tags))t.tags=[];
   if(!Array.isArray(t.subtasks))t.subtasks=[];
   if(!Array.isArray(t.attachments))t.attachments=[];
-  let listEditOpen=false,priorityEditOpen=false,projectEditOpen=false,subBoxOpen=Array.isArray(t.subtasks)&&t.subtasks.length>0,attBoxOpen=false;
+  let listEditOpen=false,priorityEditOpen=false,projectEditOpen=false,descBoxOpen=Boolean(t.description&&t.description.trim()),subBoxOpen=Array.isArray(t.subtasks)&&t.subtasks.length>0,attBoxOpen=false;
   const back=document.createElement('div');
   back.className='modal-back task-info-back';
   document.body.appendChild(back);
@@ -2535,6 +2535,7 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
     const curProj=projects.find(p=>Array.isArray(p.nodes)&&p.nodes.some(n=>n.type==='task'&&n.taskId===t.id));
     chips.push('<span class="task-info-chip" data-info-proj-edit title="눌러서 프로젝트로 이동">📁 '+(curProj?esc(curProj.title):'프로젝트에 넣기')+'</span>');
     chips.push('<span class="task-info-chip" data-info-toggle-note style="'+(t.isNote?'background:#fef3c7;color:#a16207':'')+'" title="눌러서 노트/할 일 변환">'+(t.isNote?'📝 노트 (해제)':'📝 노트로 변환')+'</span>');
+    chips.push('<span class="task-info-chip" data-info-desc-toggle-box style="'+(descBoxOpen?'background:#eef4ff;color:#1f6feb':'')+'" title="설명 열기/닫기">📄 설명</span>');
     chips.push('<span class="task-info-chip" data-info-sub-toggle-box style="'+(subBoxOpen?'background:#eef4ff;color:#1f6feb':'')+'" title="하위 할 일 열기/닫기">☑ 하위할일'+(t.subtasks.length?' ('+t.subtasks.length+')':'')+'</span>');
     chips.push('<span class="task-info-chip" data-info-att-toggle-box style="'+(attBoxOpen?'background:#eef4ff;color:#1f6feb':'')+'" title="첨부파일 열기/닫기">📎 첨부'+(t.attachments.length?' ('+t.attachments.length+')':'')+'</span>');
     let listSectionHtml='';
@@ -2585,13 +2586,25 @@ function render(){const prevMasterTop=document.querySelector('.view.active .pc-m
       tagsSectionHtml='<div class="info-tags-row"><button type="button" class="info-tag-add-btn" data-info-tag-edit>+ 태그 추가</button></div>';
     }
 
-    back.innerHTML='<div class="modal task-info-modal" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><div class="task-info-head"><button type="button" class="info-star-btn'+(t.starred?' active':'')+'" data-info-star aria-label="중요 별표">'+starSvg+'</button><div class="task-info-title'+(t.done?' done':'')+'" data-tap-edit="title">'+esc(t.title)+'</div></div><div class="task-info-meta">'+chips.join('')+'</div>'+listSectionHtml+tagsSectionHtml+descHtml
+    back.innerHTML='<div class="modal task-info-modal" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><div class="task-info-head"><button type="button" class="info-star-btn'+(t.starred?' active':'')+'" data-info-star aria-label="중요 별표">'+starSvg+'</button><div class="task-info-title'+(t.done?' done':'')+'" data-tap-edit="title">'+esc(t.title)+'</div></div><div class="task-info-meta">'+chips.join('')+'</div>'+listSectionHtml+tagsSectionHtml+(descBoxOpen?descHtml:'')
       +(subBoxOpen?('<div class="expand-section"><div class="expand-sec-title">하위 할 일 (체크리스트)</div>'+subsEditorHtml+'<div class="group-quick-add" style="margin-bottom:0"><input type="search" id="infoSubInput" placeholder="세부 할 일 입력…" autocomplete="off"><button type="button" id="infoSubAddBtn">추가</button></div></div>'):'')
       +(attBoxOpen?('<div class="expand-section"><div class="expand-sec-title">첨부파일 (사진 · 문서)</div>'+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'):'')
       +'<div class="actions"><button class="cancel" type="button" data-close>닫기</button></div></div>';
 
     back.onclick=e=>{if(e.target===back)back.remove()};
     back.querySelector('[data-close]').onclick=()=>back.remove();
+    const descBoxBtn=back.querySelector('[data-info-desc-toggle-box]');
+    if(descBoxBtn)descBoxBtn.onclick=()=>{
+      const hasDesc=Boolean(t.description&&t.description.trim());
+      if(!hasDesc&&!descBoxOpen){
+        descBoxOpen=true;
+        renderInfoBody();
+        back.querySelector('[data-tap-edit="description"]')?.click();
+      }else{
+        descBoxOpen=!descBoxOpen;
+        renderInfoBody();
+      }
+    };
     const subBoxBtn=back.querySelector('[data-info-sub-toggle-box]');
     if(subBoxBtn)subBoxBtn.onclick=()=>{subBoxOpen=!subBoxOpen;renderInfoBody()};
     const attBoxBtn=back.querySelector('[data-info-att-toggle-box]');
@@ -4992,7 +5005,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v196')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v197')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
