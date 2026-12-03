@@ -492,8 +492,10 @@ const ICAL_URL_KEY='haru-ical-url-v1';
 const ICAL_URL_2_KEY='haru-ical-url-2-v1';
 let hideCompletedTasks=localStorage.getItem('haru-hide-done-v1')==='true';
 const ICAL_CACHE_KEY='haru-ical-events-cache-v1';
-let calendarEvents=[];
+const CAL_DELETED_KEY='haru-cal-deleted-v1';
+let calendarEvents=[],calDeletedIds=[];
 try{calendarEvents=JSON.parse(localStorage.getItem(ICAL_CACHE_KEY)||'[]')}catch(_){calendarEvents=[]}
+try{calDeletedIds=JSON.parse(localStorage.getItem(CAL_DELETED_KEY)||'[]');if(!Array.isArray(calDeletedIds))calDeletedIds=[]}catch(_){calDeletedIds=[]}
 
 let now=new Date();now.setHours(0,0,0,0);
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -1710,8 +1712,11 @@ async function createGoogleCalendarEvent({calendarId,title,date,isAllDay,startTi
     repeat:rep,
     lunarMonth:lp?lp.month:0,
     lunarDay:lp?lp.day:0,
-    color:calType==='work'?CAL_WORK_COLOR:CAL_PERSONAL_COLOR
+    color:calType==='work'?CAL_WORK_COLOR:CAL_PERSONAL_COLOR,
+    updatedAt:new Date().toISOString()
   };
+  calDeletedIds=calDeletedIds.filter(x=>x!==ev.id);
+  try{localStorage.setItem(CAL_DELETED_KEY,JSON.stringify(calDeletedIds))}catch(_){}
   try{localStorage.setItem(LAST_CAL_TYPE_KEY,calType)}catch(_){}
   saveParsedCalendarEvents([...calendarEvents,ev],true);
   return ev;
@@ -1744,13 +1749,19 @@ async function updateGoogleCalendarEvent({calendarId,eventId,title,date,isAllDay
     isAllDay:Boolean(isAllDay),
     repeat:rep,
     lunarMonth:lp?lp.month:0,
-    lunarDay:lp?lp.day:0
+    lunarDay:lp?lp.day:0,
+    updatedAt:new Date().toISOString()
   }:ev);
   saveParsedCalendarEvents(nextEvents,true);
   return true;
 }
 
 async function deleteGoogleCalendarEvent({calendarId,eventId}){
+  if(eventId&&!calDeletedIds.includes(eventId)){
+    calDeletedIds.push(eventId);
+    if(calDeletedIds.length>200)calDeletedIds=calDeletedIds.slice(-200);
+    try{localStorage.setItem(CAL_DELETED_KEY,JSON.stringify(calDeletedIds))}catch(_){}
+  }
   const nextEvents=calendarEvents.filter(ev=>ev.id!==eventId);
   saveParsedCalendarEvents(nextEvents,true);
   return true;
@@ -3893,11 +3904,30 @@ function mergeCloudTasks(cloudTasks){
   }
   return merged;
 }
+function mergeCalendarEvents(localEvs,cloudEvs,deletedSet){
+  const del=deletedSet||new Set(calDeletedIds||[]);
+  const byKey=new Map();
+  const keyOf=e=>e?.id?('id:'+e.id):((e?.date||'')+'|'+(e?.time||'')+'|'+(e?.title||''));
+  const put=(ev,preferNewer)=>{
+    if(!ev||!ev.date)return;
+    if(ev.id&&del.has(ev.id))return;
+    const k=keyOf(ev);
+    const prev=byKey.get(k);
+    if(!prev){byKey.set(k,ev);return}
+    const pt=prev.updatedAt?Date.parse(prev.updatedAt):0;
+    const nt=ev.updatedAt?Date.parse(ev.updatedAt):0;
+    if(nt>pt||(nt===pt&&preferNewer))byKey.set(k,ev);
+  };
+  for(const e of (Array.isArray(localEvs)?localEvs:[]))put(e,false);
+  for(const e of (Array.isArray(cloudEvs)?cloudEvs:[]))put(e,true);
+  return [...byKey.values()].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
+}
 function buildCloudSnapshot(){
   const taskSnapshot=JSON.parse(JSON.stringify(tasks));
   const calMeta={
     __meta:'haru_calendar_v1',
     calendarEvents:calendarEvents||[],
+    deletedEventIds:calDeletedIds||[],
     gcalCalendars:gcalCalendars||[],
     gcalSelectedIds:gcalSelectedIds,
     userTags:userTags||[],
@@ -3920,8 +3950,13 @@ function applyCloudSnapshotData(rawList){
   try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
   let calChanged=false;
   if(calMeta){
+    if(Array.isArray(calMeta.deletedEventIds)){
+      const mergedDel=[...new Set([...(calDeletedIds||[]),...calMeta.deletedEventIds])].slice(-200);
+      calDeletedIds=mergedDel;
+      try{localStorage.setItem(CAL_DELETED_KEY,JSON.stringify(calDeletedIds))}catch(_){}
+    }
     if(Array.isArray(calMeta.calendarEvents)&&Date.now()-gcalLastFetchedAt>90000){
-      calendarEvents=calMeta.calendarEvents;
+      calendarEvents=mergeCalendarEvents(calendarEvents,calMeta.calendarEvents,new Set(calDeletedIds||[]));
       try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
       if(JSON.stringify(calendarEvents)!==prevCalFp)calChanged=true;
     }
@@ -4992,13 +5027,17 @@ async function refreshFirebaseCloud(forceRender=false){
       const raw=rawStr?JSON.parse(rawStr):null;
       if(raw){
         const stamp=Date.parse(d.updated_at||'')||0;
-        const {tasks:fbTasks}=extractCloudData(raw);
+        const {tasks:fbTasks,calMeta:fbCalMeta}=extractCloudData(raw);
         if(fbTasks.length===0&&hadLocalData&&tasks.length){
           await saveFirebase();
         }else if(forceRender||(rawStr&&rawStr!==fbLastSnapshotJson)||stamp>fbLastUpdatedAt){
           const changed=applyCloudSnapshotData(raw);
           fbLastUpdatedAt=stamp||Date.now();
           fbLastSnapshotJson=rawStr;
+          const cloudCalFp=JSON.stringify(fbCalMeta?.calendarEvents||[]);
+          if(JSON.stringify(calendarEvents||[])!==cloudCalFp){
+            if(fbReady)await saveFirebase();
+          }
           if(forceRender)render();
           else if(changed)requestBackgroundRender();
         }
@@ -5178,7 +5217,11 @@ function ensurePwaInstallButton(){const actions=document.querySelector('.top-act
 try{applyFontScale(fontScale);render();syncNativeAlarms();setInterval(reminders,15000);reminders()}catch(error){document.getElementById('app').innerHTML='<main style="max-width:560px;margin:12vh auto;padding:24px;font:16px system-ui;color:#242620"><h1>화면을 불러오지 못했어요</h1><p>새로고침해 주세요. 문제가 계속되면 브라우저를 최신 버전으로 업데이트해 주세요.</p><button onclick="location.reload()" style="padding:12px 18px;background:#456b54;color:white;border:0;border-radius:8px">새로고침</button></main>';console.error(error)}
 async function triggerManualFullSync(){
   if(fbUser&&fbReady){
-    await refreshFirebaseCloud(true);
+    if(fbTimer){clearTimeout(fbTimer);fbTimer=null;await saveFirebase()}
+    const ok=await refreshFirebaseCloud(true);
+    showNotice(ok?('동기화를 완료했어요. (할 일 '+tasks.length+'개 · 일정 '+calendarEvents.length+'개)'):'동기화에 실패했어요. 네트워크를 확인해 주세요.');
+  }else if(fbUser&&!fbReady){
+    showNotice('Firebase 연결 중입니다. 잠시 후 다시 눌러 주세요.');
   }else{
     showNotice('설정에서 Firebase 계정에 로그인하면 PC·스마트폰 간 실시간 동기화됩니다.');
   }
