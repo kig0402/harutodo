@@ -4906,7 +4906,7 @@ function openSettingsModal(){
   const gcalSub=isGcalOk?('실시간 연결됨 · '+calendarEvents.length+'개 일정'):(calendarEvents.length?('저장된 일정 '+calendarEvents.length+'개 (재연결 필요)'):'연결 안 됨');
   const gtaskSub=googleAccessToken?'연결됨':'연결 안 됨';
   const gdriveSub=(gdriveAccessToken&&Date.now()<gdriveTokenExpires)?'연결됨 (전체 데이터)':(localStorage.getItem(GDRIVE_TOKEN_KEY)?'재연결 필요':'연결 안 됨');
-  const fbSub=fbUser?(fbUser.email+' (실시간 연결됨)'):'로그인 안 됨 (사내망 가능)';
+  const fbSub=fbUser?(fbUser.email+(fbLastError?' (오류: '+fbLastError+')':(fbPendingSync?' (대기 중)':' (실시간 연결됨)'))):'로그인 안 됨 (사내망 가능)';
   const doneCount=tasks.filter(t=>t.done).length;
   const presets=[[0.85,'작게'],[0.92,'조금<br>작게'],[1,'기본'],[1.1,'조금<br>크게'],[1.2,'크게']];
   back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🧹 완료된 할 일 정리</div><div class="settings-item-sub">현재 완료됨 '+doneCount+'개</div></div><button type="button" class="settings-item-btn" data-set-cleanup-done'+(doneCount?'':' disabled')+'>정리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
@@ -5036,6 +5036,10 @@ async function saveFirebase(){
         return item;
       });
       snapshotJson=JSON.stringify(snapshotObj);
+      if(snapshotJson.length>980000){
+        snapshotObj=snapshotObj.map(item=>(item&&!item.__meta&&Array.isArray(item.attachments))?{...item,attachments:item.attachments.map(a=>a?.dataUrl?{...a,dataUrl:''}:a)}:item);
+        snapshotJson=JSON.stringify(snapshotObj);
+      }
     }
     await fbDb.collection('haru_users').doc(fbUser.uid).set({snapshotJson,updated_at,email:fbUser.email||''},{merge:true});
     fbLastError='';
@@ -5069,7 +5073,8 @@ async function refreshFirebaseCloud(forceRender=false){
   if(!forceRender&&(fbSaving||fbTimer))return false;
   const hadPending=fbPendingSync;
   try{
-    const doc=await fbDb.collection('haru_users').doc(fbUser.uid).get();
+    const docRef=fbDb.collection('haru_users').doc(fbUser.uid);
+    const doc=await docRef.get({source:'server'}).catch(()=>docRef.get());
     if(doc.exists){
       const d=doc.data()||{};
       const rawStr=typeof d.snapshotJson==='string'?d.snapshotJson:(Array.isArray(d.snapshot)?JSON.stringify(d.snapshot):'');
@@ -5150,12 +5155,10 @@ function initFirebase(attempt=0){
         updateAccountButton();
         return;
       }
-      fbUser=user;fbReady=false;
+      fbUser=user;fbReady=true;
       try{if(window.HaruNative&&typeof window.HaruNative.saveFirebaseSyncConfig==='function')window.HaruNative.saveFirebaseSyncConfig(JSON.stringify({uid:user.uid,refreshToken:user.refreshToken||'',apiKey:FIREBASE_CONFIG.apiKey,projectId:FIREBASE_CONFIG.projectId}))}catch(_){}
       updateAccountButton();
       await refreshFirebaseCloud(true);
-      fbReady=true;
-      updateAccountButton();
       subscribeFirebaseRealtime();
       if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);
     });
@@ -5301,7 +5304,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v229')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v230')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
