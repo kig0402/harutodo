@@ -3903,7 +3903,7 @@ function mergeCloudTasks(cloudTasks){
   }
   for(const [id,l] of localMap){
     const lTime=l.localUpdated?Date.parse(l.localUpdated):(l.createdAt||0);
-    if(Date.now()-lTime<60000||cloudSaving||cloudTimer){
+    if(Date.now()-lTime<60000||fbSaving||fbTimer||fbPendingSync||cloudSaving||cloudTimer){
       merged.push(l);
     }
   }
@@ -4998,6 +4998,7 @@ function openSettingsModal(){
     };
   });
 }
+let fbLastError='';
 async function saveFirebase(){
   if(!fbDb||!fbUser||!fbReady)return false;
   if(!navigator.onLine){setFbPendingSync(true);updateSyncStatus('오프라인 대기 중');return false}
@@ -5005,8 +5006,19 @@ async function saveFirebase(){
   fbSaving=true;
   try{
     const updated_at=new Date().toISOString();
-    const snapshotJson=JSON.stringify(buildCloudSnapshot());
+    let snapshotObj=buildCloudSnapshot();
+    let snapshotJson=JSON.stringify(snapshotObj);
+    if(snapshotJson.length>950000){
+      snapshotObj=snapshotObj.map(item=>{
+        if(item&&!item.__meta&&Array.isArray(item.attachments)){
+          return {...item,attachments:item.attachments.map(a=>a?.dataUrl&&a.dataUrl.length>50000?{...a,dataUrl:''}:a)};
+        }
+        return item;
+      });
+      snapshotJson=JSON.stringify(snapshotObj);
+    }
     await fbDb.collection('haru_users').doc(fbUser.uid).set({snapshotJson,updated_at,email:fbUser.email||''},{merge:true});
+    fbLastError='';
     fbLastUpdatedAt=Date.parse(updated_at)||Date.now();
     fbLastSnapshotJson=snapshotJson;
     setFbPendingSync(false);
@@ -5014,8 +5026,9 @@ async function saveFirebase(){
     return true;
   }catch(e){
     console.error('Firebase save error:',e);
+    fbLastError=String(e?.code||e?.message||'error');
     setFbPendingSync(true);
-    updateSyncStatus('동기화 대기 중 (재연결 시 자동 반영)');
+    updateSyncStatus('동기화 오류 ('+fbLastError+')');
     return false;
   }finally{
     fbSaving=false;
@@ -5051,7 +5064,7 @@ async function refreshFirebaseCloud(forceRender=false){
           fbLastUpdatedAt=stamp||Date.now();
           fbLastSnapshotJson=rawStr;
           const cloudCalFp=JSON.stringify(fbCalMeta?.calendarEvents||[]);
-          if(hadPending||JSON.stringify(calendarEvents||[])!==cloudCalFp){
+          if(hadPending||taskFingerprint(tasks)!==taskFingerprint(fbTasks)||JSON.stringify(calendarEvents||[])!==cloudCalFp){
             if(fbReady)await saveFirebase();
           }
           if(forceRender)render();
@@ -5263,12 +5276,12 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{const ae=document.acti
 window.visualViewport?.addEventListener('resize',()=>{syncKbClass();positionKbQuickBar()});
 window.visualViewport?.addEventListener('scroll',positionKbQuickBar);
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openQuickSearchModal()}});
-setInterval(pollCloud,5000);window.addEventListener('online',()=>{flushPendingFirebaseSync(true);if(!isUserTyping())pollCloud(true)});window.addEventListener('offline',()=>{if(fbUser)updateSyncStatus('오프라인 대기 중')});window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);if(!isUserTyping()){pollCloud(true)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);if(!isUserTyping()){pollCloud(true)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');
+setInterval(pollCloud,5000);window.addEventListener('online',()=>{flushPendingFirebaseSync(true);if(!isUserTyping())pollCloud(true)});window.addEventListener('offline',()=>{if(fbUser)updateSyncStatus('오프라인 대기 중')});window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);if(!isUserTyping()){pollCloud(true)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false)});window.addEventListener('pagehide',()=>{if(fbTimer&&fbUser&&fbReady&&navigator.onLine){clearTimeout(fbTimer);fbTimer=null;saveFirebase()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);if(!isUserTyping()){pollCloud(true)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');
 let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),calResizeTimer=null;
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v227')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v228')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
