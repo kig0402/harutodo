@@ -493,9 +493,20 @@ const ICAL_URL_2_KEY='haru-ical-url-2-v1';
 let hideCompletedTasks=localStorage.getItem('haru-hide-done-v1')==='true';
 const ICAL_CACHE_KEY='haru-ical-events-cache-v1';
 const CAL_DELETED_KEY='haru-cal-deleted-v1';
-let calendarEvents=[],calDeletedIds=[];
+const TASK_DELETED_KEY='haru-task-deleted-v1';
+let calendarEvents=[],calDeletedIds=[],taskDeletedIds=[];
 try{calendarEvents=JSON.parse(localStorage.getItem(ICAL_CACHE_KEY)||'[]')}catch(_){calendarEvents=[]}
 try{calDeletedIds=JSON.parse(localStorage.getItem(CAL_DELETED_KEY)||'[]');if(!Array.isArray(calDeletedIds))calDeletedIds=[]}catch(_){calDeletedIds=[]}
+try{taskDeletedIds=JSON.parse(localStorage.getItem(TASK_DELETED_KEY)||'[]');if(!Array.isArray(taskDeletedIds))taskDeletedIds=[]}catch(_){taskDeletedIds=[]}
+function markTasksDeleted(ids){
+  const arr=Array.isArray(ids)?ids:[ids];
+  let changed=false;
+  for(const id of arr){if(id&&!taskDeletedIds.includes(id)){taskDeletedIds.push(id);changed=true}}
+  if(changed){
+    if(taskDeletedIds.length>400)taskDeletedIds=taskDeletedIds.slice(-400);
+    try{localStorage.setItem(TASK_DELETED_KEY,JSON.stringify(taskDeletedIds))}catch(_){}
+  }
+}
 
 let now=new Date();now.setHours(0,0,0,0);
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -2041,7 +2052,7 @@ function repeatLabel(t){
   if(isRecurringTask(t))return '↻ 반복';
   return '';
 }
-function confirmDeleteTask(id,onDeleted){const t=tasks.find(x=>x.id===id);if(!t)return;const back=document.createElement("div");back.className="modal-back";back.innerHTML="<div class=\"modal confirm-modal\" role=\"dialog\" aria-modal=\"true\"><h2>할 일 삭제</h2><p>“<b>"+esc(t.title)+"</b>” 할 일을 정말 삭제하시겠어요?</p><div class=\"actions\"><button class=\"cancel\" type=\"button\" data-cancel>취소</button><button class=\"danger\" type=\"button\" data-confirm-delete>삭제</button></div></div>";document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector("[data-cancel]").onclick=()=>back.remove();back.querySelector("[data-confirm-delete]").onclick=()=>{if(t.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}if(fbUser&&window.firebase?.storage&&Array.isArray(t.attachments)&&t.attachments.length){t.attachments.forEach(a=>{if(a.path&&!String(a.path).startsWith('local:')){try{firebase.storage().ref(a.path).delete().catch(()=>{})}catch(_){}}})}tasks=tasks.filter(x=>x.id!==id);persist();if(fbUser&&fbReady)scheduleFirebaseSync();back.remove();if(onDeleted)onDeleted();else render()};}
+function confirmDeleteTask(id,onDeleted){const t=tasks.find(x=>x.id===id);if(!t)return;const back=document.createElement("div");back.className="modal-back";back.innerHTML="<div class=\"modal confirm-modal\" role=\"dialog\" aria-modal=\"true\"><h2>할 일 삭제</h2><p>“<b>"+esc(t.title)+"</b>” 할 일을 정말 삭제하시겠어요?</p><div class=\"actions\"><button class=\"cancel\" type=\"button\" data-cancel>취소</button><button class=\"danger\" type=\"button\" data-confirm-delete>삭제</button></div></div>";document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector("[data-cancel]").onclick=()=>back.remove();back.querySelector("[data-confirm-delete]").onclick=()=>{if(t.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}if(fbUser&&window.firebase?.storage&&Array.isArray(t.attachments)&&t.attachments.length){t.attachments.forEach(a=>{if(a.path&&!String(a.path).startsWith('local:')){try{firebase.storage().ref(a.path).delete().catch(()=>{})}catch(_){}}})}markTasksDeleted(id);tasks=tasks.filter(x=>x.id!==id);persist();if(fbUser&&fbReady)scheduleFirebaseSync();back.remove();if(onDeleted)onDeleted();else render()};}
 function formatCompletedLabel(iso){
   if(!iso)return '';
   const d=new Date(iso);
@@ -3884,9 +3895,11 @@ function extractCloudData(rawList){
   return {tasks:normalizeTasks(cloudTasks),calMeta:foundCalMeta};
 }
 function mergeCloudTasks(cloudTasks){
+  const delSet=new Set(taskDeletedIds||[]);
   const localMap=new Map(tasks.map(t=>[t.id,t]));
   const merged=[];
   for(const c of cloudTasks){
+    if(delSet.has(c.id)){localMap.delete(c.id);continue}
     const l=localMap.get(c.id);
     if(!l){
       merged.push(c);
@@ -3902,6 +3915,7 @@ function mergeCloudTasks(cloudTasks){
     }
   }
   for(const [id,l] of localMap){
+    if(delSet.has(id))continue;
     const lTime=l.localUpdated?Date.parse(l.localUpdated):(l.createdAt||0);
     if(Date.now()-lTime<60000||fbSaving||fbTimer||fbPendingSync||cloudSaving||cloudTimer){
       merged.push(l);
@@ -3933,6 +3947,7 @@ function buildCloudSnapshot(){
     __meta:'haru_calendar_v1',
     calendarEvents:calendarEvents||[],
     deletedEventIds:calDeletedIds||[],
+    deletedTaskIds:taskDeletedIds||[],
     gcalCalendars:gcalCalendars||[],
     gcalSelectedIds:gcalSelectedIds,
     userTags:userTags||[],
@@ -3950,6 +3965,10 @@ function applyCloudSnapshotData(rawList){
   const prevFp=taskFingerprint(tasks);
   const prevCalFp=JSON.stringify(calendarEvents||[]);
   const {tasks:cloudTasks,calMeta}=extractCloudData(rawList);
+  if(calMeta&&Array.isArray(calMeta.deletedTaskIds)){
+    taskDeletedIds=[...new Set([...(taskDeletedIds||[]),...calMeta.deletedTaskIds])].slice(-400);
+    try{localStorage.setItem(TASK_DELETED_KEY,JSON.stringify(taskDeletedIds))}catch(_){}
+  }
   tasks=mergeCloudTasks(cloudTasks);
   syncNativeAlarms();
   try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
@@ -4969,6 +4988,7 @@ function openSettingsModal(){
     cBack.onclick=e=>{if(e.target===cBack)cBack.remove()};
     cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
     cBack.querySelector('[data-confirm-cleanup]').onclick=()=>{
+      markTasksDeleted(tasks.filter(t=>t.done).map(t=>t.id));
       tasks=tasks.filter(t=>!t.done);
       persist();
       if(fbUser&&fbReady)scheduleFirebaseSync();
@@ -5281,7 +5301,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v228')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v229')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
