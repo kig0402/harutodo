@@ -44,28 +44,38 @@ class HaruBackgroundSyncWorker(
             return Result.success()
         }
 
-        val snapshotStr = fields.optJSONObject("snapshotJson")?.optString("stringValue", "") ?: ""
-        if (snapshotStr.isEmpty()) return Result.success()
-
-        val arr = try {
-            JSONArray(snapshotStr)
-        } catch (_: Exception) {
-            return Result.success()
-        }
+        val schemaVersion = fields.optJSONObject("schemaVersion")
+            ?.optString("integerValue", "")
+            ?.toIntOrNull() ?: 1
 
         val calEvents = mutableListOf<JSONObject>()
         val tasksList = mutableListOf<JSONObject>()
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            if (obj.optString("__meta") == "haru_calendar_v1") {
-                val evArr = obj.optJSONArray("calendarEvents")
-                if (evArr != null) {
-                    for (j in 0 until evArr.length()) {
-                        evArr.optJSONObject(j)?.let { calEvents.add(it) }
+
+        if (schemaVersion == 2) {
+            tasksList.addAll(fetchFirestoreSubcollectionPayloads(projectId, uid, "tasks", idToken))
+            calEvents.addAll(fetchFirestoreSubcollectionPayloads(projectId, uid, "events", idToken))
+        } else {
+            val snapshotStr = fields.optJSONObject("snapshotJson")?.optString("stringValue", "") ?: ""
+            if (snapshotStr.isEmpty()) return Result.success()
+
+            val arr = try {
+                JSONArray(snapshotStr)
+            } catch (_: Exception) {
+                return Result.success()
+            }
+
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (obj.optString("__meta") == "haru_calendar_v1") {
+                    val evArr = obj.optJSONArray("calendarEvents")
+                    if (evArr != null) {
+                        for (j in 0 until evArr.length()) {
+                            evArr.optJSONObject(j)?.let { calEvents.add(it) }
+                        }
                     }
+                } else if (obj.has("title")) {
+                    tasksList.add(obj)
                 }
-            } else if (obj.has("title")) {
-                tasksList.add(obj)
             }
         }
 
@@ -278,6 +288,57 @@ class HaruBackgroundSyncWorker(
         } finally {
             conn?.disconnect()
         }
+    }
+
+    private fun fetchFirestoreSubcollectionPayloads(
+        projectId: String,
+        uid: String,
+        subcol: String,
+        idToken: String
+    ): List<JSONObject> {
+        val out = mutableListOf<JSONObject>()
+        var pageToken = ""
+        var guard = 0
+        while (guard < 20) {
+            guard++
+            var conn: HttpURLConnection? = null
+            try {
+                val base = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/haru_users/$uid/$subcol?pageSize=300"
+                val urlStr = if (pageToken.isNotEmpty()) "$base&pageToken=${URLEncoder.encode(pageToken, "UTF-8")}" else base
+                val url = URL(urlStr)
+                conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    setRequestProperty("Authorization", "Bearer $idToken")
+                }
+                if (conn.responseCode !in 200..299) break
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val json = JSONObject(text)
+                val docs = json.optJSONArray("documents")
+                if (docs != null) {
+                    for (i in 0 until docs.length()) {
+                        val doc = docs.optJSONObject(i) ?: continue
+                        val payload = doc.optJSONObject("fields")
+                            ?.optJSONObject("payload")
+                            ?.optString("stringValue", "") ?: ""
+                        if (payload.isNotEmpty()) {
+                            try {
+                                out.add(JSONObject(payload))
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+                }
+                pageToken = json.optString("nextPageToken", "")
+                if (pageToken.isEmpty()) break
+            } catch (_: Exception) {
+                break
+            } finally {
+                conn?.disconnect()
+            }
+        }
+        return out
     }
 
     private fun fetchFirestoreDoc(projectId: String, uid: String, idToken: String): JSONObject? {
