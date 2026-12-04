@@ -571,9 +571,10 @@ html.xmas-theme .deco-top-curtain,html.winter2-theme .deco-top-curtain,html.xmas
   html.snoopy-theme .deco-bottom-strip,html.xmas-theme .deco-bottom-strip,html.winter2-theme .deco-bottom-strip,html.xmas3-theme .deco-bottom-strip{display:block;position:fixed;left:10px;bottom:calc(66px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:21}
   html.snoopy-theme .deco-bottom-strip{left:12px;width:196px}
   html.xmas3-theme .deco-bottom-strip{width:min(260px,calc(100vw - 88px))}
-  html.xmas-theme .deco-bottom-strip,html.winter2-theme .deco-bottom-strip{left:0;right:0;width:100%;height:76px;overflow:hidden;z-index:21}
+  html.xmas-theme .deco-bottom-strip,html.winter2-theme .deco-bottom-strip{left:0;right:0;width:100%;height:92px;overflow:hidden;z-index:21}
   .deco-bottom-strip img{width:100%;height:auto;display:block}
-  html.xmas-theme .deco-bottom-strip img,html.winter2-theme .deco-bottom-strip img{height:100%;object-fit:cover;object-position:center bottom;border-radius:0;opacity:.92;-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.96) 58%,transparent 100%);mask-image:linear-gradient(to top,rgba(0,0,0,.96) 58%,transparent 100%)}
+  html.xmas-theme .deco-bottom-strip img,html.winter2-theme .deco-bottom-strip img{height:100%;object-fit:cover;object-position:center bottom;border-radius:0;opacity:.34;-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.22) 66%,transparent 100%);mask-image:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.22) 66%,transparent 100%)}
+  html.dark.xmas-theme .deco-bottom-strip img,html.dark.winter2-theme .deco-bottom-strip img{opacity:.26}
   body.kb-open .deco-bottom-strip{display:none!important}
 }
 .mobile-add-fab{display:none}
@@ -6206,7 +6207,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v257')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v258')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
