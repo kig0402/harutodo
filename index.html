@@ -419,7 +419,7 @@ html.dark .cal-filter-pill.active.lunar{background:rgba(45,127,249,.22);border-c
 html.dark .cal-view-switch-btn{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
 html.dark .cal-view-switch-btn.active{background:rgba(45,127,249,.22);border-color:#4b93ff;color:#8bb8fc}
 html.dark .cal-week-style-btn{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
-@media(max-width:680px){.cal-head{gap:4px}.cal-month-title-btn{font-size:16px;padding:3px 4px;margin-left:-4px}.cal-head-toggles{display:flex;gap:2.5px}.cal-controls{display:none}.cal-filter-pill{height:23px;padding:0 5px;font-size:10px;gap:2.5px}.cal-dot{width:5.5px;height:5.5px}.cal-view-switch-btn{height:23px;padding:0 7px;font-size:10.5px}.cal-week-style-btn{display:inline-flex;align-items:center;justify-content:center;height:23px;padding:0 6px;font-size:10.5px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:750;white-space:nowrap;cursor:pointer;flex:none}}
+@media(max-width:680px){.cal-head{gap:2px;flex-wrap:nowrap}.cal-head .spacer{min-width:0}.cal-month-title-btn{font-size:14.5px;padding:2px 2px;margin-left:-2px;gap:2px;letter-spacing:-.4px}.cal-head-toggles{display:flex;gap:2px}.cal-controls{display:none}.cal-filter-pill{height:22px;padding:0 4.5px;font-size:9.5px;gap:2px}.cal-dot{width:5px;height:5px}.cal-view-switch-btn{height:22px;padding:0 5.5px;font-size:10px}.cal-week-style-btn{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 5.5px;font-size:10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:750;white-space:nowrap;cursor:pointer;flex:none}}
 .cal-week-wrap{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .cal-week-pager{flex:1;min-height:0;overflow:hidden;width:100%;display:flex;flex-direction:column;position:relative;touch-action:pan-y}
 .cal-week-track{display:flex;flex-direction:row;width:300%;flex:1;min-height:0;height:100%;transform:translate3d(-33.333333%,0,0);will-change:transform}
@@ -6160,7 +6160,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v250')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v251')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
