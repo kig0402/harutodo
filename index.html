@@ -1607,7 +1607,14 @@ function saveParsedCalendarEvents(allEv,forceSync=false){
   }).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
   try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
   syncNativeAlarms();
-  if(forceSync||JSON.stringify(calendarEvents)!==prevCalFp)scheduleFirebaseSync();
+  syncNativeWidget();
+  if(forceSync||JSON.stringify(calendarEvents)!==prevCalFp){
+    scheduleCloudSync();
+    if(forceSync&&fbDb&&fbUser&&fbReady&&navigator.onLine){
+      if(fbTimer){clearTimeout(fbTimer);fbTimer=null}
+      saveFirebase();
+    }
+  }
   render();
   return calendarEvents.length;
 }
@@ -4241,7 +4248,7 @@ function mergeCloudTasks(cloudTasks){
 function mergeCalendarEvents(localEvs,cloudEvs,deletedSet){
   const del=deletedSet||new Set(calDeletedIds||[]);
   const byKey=new Map();
-  const keyOf=e=>e?.id?('id:'+e.id):((e?.date||'')+'|'+(e?.time||'')+'|'+(e?.title||''));
+  const keyOf=e=>e?.id?('id:'+e.id):((e?.date||'')+'|'+(e?.endDate||'')+'|'+(e?.time||'')+'|'+(e?.title||''));
   const put=(ev,preferNewer)=>{
     if(!ev||!ev.date)return;
     if(ev.id&&del.has(ev.id))return;
@@ -4294,10 +4301,10 @@ function applyCloudSnapshotData(rawList){
       calDeletedIds=mergedDel;
       try{localStorage.setItem(CAL_DELETED_KEY,JSON.stringify(calDeletedIds))}catch(_){}
     }
-    if(Array.isArray(calMeta.calendarEvents)&&Date.now()-gcalLastFetchedAt>90000){
+    if(Array.isArray(calMeta.calendarEvents)){
       calendarEvents=mergeCalendarEvents(calendarEvents,calMeta.calendarEvents,new Set(calDeletedIds||[]));
       try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
-      if(JSON.stringify(calendarEvents)!==prevCalFp)calChanged=true;
+      if(JSON.stringify(calendarEvents)!==prevCalFp){calChanged=true;syncNativeWidget()}
     }
     if(Array.isArray(calMeta.gcalCalendars)&&calMeta.gcalCalendars.length){
       gcalCalendars=calMeta.gcalCalendars;
@@ -5444,7 +5451,7 @@ function subscribeFirebaseRealtime(){
   if(!fbDb||!fbUser)return;
   fbUnsub=fbDb.collection('haru_users').doc(fbUser.uid).onSnapshot(doc=>{
     if(!doc.exists||doc.metadata?.hasPendingWrites)return;
-    if(fbSaving||fbTimer)return;
+    if(fbSaving||fbTimer){setTimeout(()=>refreshFirebaseCloud(false),800);return}
     const d=doc.data()||{};
     const rawStr=typeof d.snapshotJson==='string'?d.snapshotJson:(Array.isArray(d.snapshot)?JSON.stringify(d.snapshot):'');
     if(!rawStr||rawStr===fbLastSnapshotJson)return;
@@ -5546,10 +5553,10 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
   try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
   let calChanged=false;
   if(calMeta){
-    if(Array.isArray(calMeta.calendarEvents)&&Date.now()-gcalLastFetchedAt>90000){
-      calendarEvents=calMeta.calendarEvents;
+    if(Array.isArray(calMeta.calendarEvents)){
+      calendarEvents=mergeCalendarEvents(calendarEvents,calMeta.calendarEvents,new Set(calDeletedIds||[]));
       try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
-      if(JSON.stringify(calendarEvents)!==prevCalFp)calChanged=true;
+      if(JSON.stringify(calendarEvents)!==prevCalFp){calChanged=true;syncNativeWidget()}
     }
     if(Array.isArray(calMeta.gcalCalendars)&&calMeta.gcalCalendars.length){
       gcalCalendars=calMeta.gcalCalendars;
@@ -5623,7 +5630,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v243')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v244')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
