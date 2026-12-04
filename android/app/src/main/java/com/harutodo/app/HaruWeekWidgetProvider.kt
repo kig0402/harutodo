@@ -137,7 +137,7 @@ class HaruWeekWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(BODY_IDS[i], Color.parseColor("#C4C9D1"))
                 } else {
                     val lines = mutableListOf<String>()
-                    val maxLines = 2
+                    val maxLines = if (i < 5) 3 else 2
                     for (idx in 0 until minOf(maxLines, dayItems.size)) {
                         val item = dayItems[idx]
                         val kind = item.optString("kind", "task")
