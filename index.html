@@ -42,8 +42,8 @@ body[data-view="calendar"].cal-side-collapsed .side{overflow:hidden;padding:0;bo
 .cal-week-row{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:var(--cal-row-h,105px);flex:none;--cal-span-top:34px;--cal-span-h:20px;--cal-span-step:22px}
 .cal-week-row.has-lunar{--cal-span-top:46px}
 .cal-span-layer{position:absolute;left:0;right:0;top:var(--cal-span-top,34px);pointer-events:none;z-index:2}
-.cal-span-bar{position:absolute;height:var(--cal-span-h,20px);line-height:var(--cal-span-h,20px);padding:0 7px;border-radius:5px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:pointer;box-sizing:border-box;box-shadow:0 1px 2px rgba(15,23,42,.12);transition:filter .12s}
-.cal-span-bar:hover{filter:brightness(1.07)}
+.cal-span-bar{position:absolute;height:var(--cal-span-h,20px);line-height:var(--cal-span-h,20px);padding:0 6px;border-radius:4px;font-size:12.5px;font-weight:650;background:#eef4ff;color:#1b68e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:pointer;box-sizing:border-box;transition:filter .12s}
+.cal-span-bar:hover{filter:brightness(.96)}
 .cal-span-bar.cont-left{border-top-left-radius:0;border-bottom-left-radius:0}
 .cal-span-bar.cont-right{border-top-right-radius:0;border-bottom-right-radius:0}
 .cal-span-spacer{flex:none;width:100%;pointer-events:none}
@@ -2515,14 +2515,14 @@ function buildCalWeekRowHtml(weekStartDate,activeYm,todayStr,tasksByDate,eventsB
       for(let c=item.startCol;c<=item.endCol;c++){
         if(item.lane+1>colUsedLanes[c])colUsedLanes[c]=item.lane+1;
       }
-      const bg=getEventDisplayColor(item.ev)||'#2d7ff9';
+      const pillCss=eventPillStyle(item.ev);
       const padL=item.contLeft?0:2;
       const padR=item.contRight?0:2;
       const leftExpr='calc('+(item.startCol*100/7).toFixed(4)+'% + '+padL+'px)';
       const widthExpr='calc('+(item.span*100/7).toFixed(4)+'% - '+(padL+padR)+'px)';
       const topExpr='calc('+item.lane+' * var(--cal-span-step,22px))';
       const evAttr=item.ev.id?(' data-cal-ev-id="'+esc(item.ev.id)+'"'):'';
-      spanBarsHtml+='<div class="cal-span-bar'+(item.contLeft?' cont-left':'')+(item.contRight?' cont-right':'')+'"'+evAttr+' style="left:'+leftExpr+';width:'+widthExpr+';top:'+topExpr+';background:'+esc(bg)+'" title="'+esc(item.ev.title+' ('+formatEventRangeLabel(item.ev)+')')+'">'+esc(item.ev.title)+'</div>';
+      spanBarsHtml+='<div class="cal-span-bar'+(item.contLeft?' cont-left':'')+(item.contRight?' cont-right':'')+'"'+evAttr+' style="left:'+leftExpr+';width:'+widthExpr+';top:'+topExpr+';'+pillCss+'" title="'+esc(item.ev.title+' ('+formatEventRangeLabel(item.ev)+')')+'">'+esc(item.ev.title)+'</div>';
     }else{
       for(let c=item.startCol;c<=item.endCol;c++)hiddenMultiByCol[c]++;
     }
@@ -5623,7 +5623,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v242')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v243')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
