@@ -178,6 +178,50 @@ class HaruBackgroundSyncWorker(
             (if (ka == "event") 0 else 1) - (if (kb == "event") 0 else 1)
         }
 
+        val mondayCal = (Calendar.getInstance().apply {
+            val dow = get(Calendar.DAY_OF_WEEK)
+            val offset = if (dow == Calendar.SUNDAY) -6 else (Calendar.MONDAY - dow)
+            add(Calendar.DAY_OF_MONTH, offset)
+        })
+        val sundayCal = (mondayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 6) }
+        val weekRange = "${mondayCal.get(Calendar.MONTH) + 1}/${mondayCal.get(Calendar.DAY_OF_MONTH)} ~ ${sundayCal.get(Calendar.MONTH) + 1}/${sundayCal.get(Calendar.DAY_OF_MONTH)}"
+        val wdArr = arrayOf("일", "월", "화", "수", "목", "금", "토")
+        val weekDaysArr = JSONArray()
+        for (i in 0 until 7) {
+            val c = (mondayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, i) }
+            val dStr = df.format(c.time)
+            val dItems = JSONArray()
+            for (ev in calEvents) {
+                if (ev.optString("date", "") == dStr && ev.optString("repeat", "").isEmpty()) {
+                    dItems.put(JSONObject().apply {
+                        put("kind", "event")
+                        put("time", if (ev.optBoolean("isAllDay", false)) "" else ev.optString("time", ""))
+                        put("title", ev.optString("title", ""))
+                        put("color", ev.optString("color", "#1b68e4"))
+                    })
+                }
+            }
+            for (t in tasksList) {
+                if (!t.optBoolean("done", false) && !t.optBoolean("isNote", false) && t.optString("date", "") == dStr) {
+                    dItems.put(JSONObject().apply {
+                        put("kind", "task")
+                        put("time", t.optString("time", ""))
+                        put("title", t.optString("title", ""))
+                        put("color", if (dStr < todayStr) "#e5484d" else "#1b68e4")
+                    })
+                }
+            }
+            weekDaysArr.put(JSONObject().apply {
+                put("date", dStr)
+                put("dayNum", c.get(Calendar.DAY_OF_MONTH))
+                put("wdLabel", wdArr[c.get(Calendar.DAY_OF_WEEK) - 1])
+                put("isToday", dStr == todayStr)
+                put("isSat", c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY)
+                put("isSun", c.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
+                put("items", dItems)
+            })
+        }
+
         val limitedArr = JSONArray()
         for (i in 0 until minOf(50, widgetItems.size)) {
             limitedArr.put(widgetItems[i])
@@ -186,6 +230,8 @@ class HaruBackgroundSyncWorker(
             put("updatedAt", System.currentTimeMillis())
             put("todayStr", todayStr)
             put("todayCount", todayCount)
+            put("weekRange", weekRange)
+            put("weekDays", weekDaysArr)
             put("items", limitedArr)
         }
 
@@ -203,6 +249,7 @@ class HaruBackgroundSyncWorker(
             .putString(HaruAgendaWidgetProvider.KEY_WIDGET_JSON, widgetPayload.toString())
             .apply()
         HaruAgendaWidgetProvider.refreshAll(applicationContext)
+        HaruWeekWidgetProvider.refreshAll(applicationContext)
 
         if (remoteUpdated.isNotEmpty()) {
             prefs.edit().putString("lastBgUpdated", remoteUpdated).apply()

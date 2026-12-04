@@ -269,6 +269,7 @@ class MainActivity : AppCompatActivity() {
                 .putString(HaruAgendaWidgetProvider.KEY_WIDGET_JSON, widgetJson)
                 .apply()
             HaruAgendaWidgetProvider.refreshAll(applicationContext)
+            HaruWeekWidgetProvider.refreshAll(applicationContext)
         }
 
         @JavascriptInterface

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_agenda_desc">하루 오늘 및 다가오는 할 일·일정 아젠다 목록</string>
+    <string name="widget_week_desc">하루 이번 주(월~일) 주간 할 일·일정 위젯</string>
 </resources>
