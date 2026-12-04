@@ -473,8 +473,8 @@ html.dark .cal-week-minical{background:#101620}
 .cal-week-minical-title{font-size:11px;font-weight:800;color:var(--ink);text-align:center;margin-bottom:3px;flex:none}
 .cal-week-minical-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;flex:1;align-content:center;text-align:center}
 .cal-week-minical-wd{font-size:9px;font-weight:700;color:var(--muted);padding-bottom:1px}
-.cal-week-minical-wd:nth-child(6){color:#2d7ff9}
-.cal-week-minical-wd:nth-child(7){color:#e5484d}
+.cal-week-minical-wd:nth-child(1){color:#e5484d}
+.cal-week-minical-wd:nth-child(7){color:#2d7ff9}
 .cal-week-minical-d{font-size:10px;font-weight:600;line-height:1.5;border-radius:4px;color:var(--ink);cursor:pointer}
 .cal-week-minical-d.sun{color:#e5484d}
 .cal-week-minical-d.sat{color:#2d7ff9}
@@ -2468,8 +2468,8 @@ function buildWeekDayCellHtml(d,todayStr,tasksByDate,eventsByDate,extraFooterHtm
 function buildWeekMiniCalHtml(refDate,weekStartKey,weekEndKey,todayStr){
   const y=refDate.getFullYear(),m=refDate.getMonth();
   const first=new Date(y,m,1);
-  let cur=moveDay(first,-((first.getDay()+6)%7));
-  let cells=['월','화','수','목','금','토','일'].map(w=>'<div class="cal-week-minical-wd">'+w+'</div>').join('');
+  let cur=moveDay(first,-first.getDay());
+  let cells=['일','월','화','수','목','금','토'].map(w=>'<div class="cal-week-minical-wd">'+w+'</div>').join('');
   for(let i=0;i<42;i++){
     const k=dayKey(cur),wd=cur.getDay();
     const isOther=cur.getMonth()!==m;
@@ -5497,7 +5497,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v239')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v240')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
