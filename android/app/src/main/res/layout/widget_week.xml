@@ -24,7 +24,7 @@
             android:layout_weight="1"
             android:text="📅 이번 주"
             android:textColor="#1C1E21"
-            android:textSize="16.5sp"
+            android:textSize="17.5sp"
             android:textStyle="bold" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:paddingBottom="3dp"
             android:text=""
             android:textColor="#1B68E4"
-            android:textSize="12.5sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -67,7 +67,7 @@
                 android:singleLine="true"
                 android:text="월"
                 android:textColor="#1C1E21"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -81,7 +81,7 @@
                 android:paddingTop="2dp"
                 android:text=""
                 android:textColor="#374151"
-                android:textSize="12sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
@@ -108,7 +108,7 @@
                 android:singleLine="true"
                 android:text="목"
                 android:textColor="#1C1E21"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -122,7 +122,7 @@
                 android:paddingTop="2dp"
                 android:text=""
                 android:textColor="#374151"
-                android:textSize="12sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -157,7 +157,7 @@
                 android:singleLine="true"
                 android:text="화"
                 android:textColor="#1C1E21"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -171,7 +171,7 @@
                 android:paddingTop="2dp"
                 android:text=""
                 android:textColor="#374151"
-                android:textSize="12sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
@@ -198,7 +198,7 @@
                 android:singleLine="true"
                 android:text="금"
                 android:textColor="#1C1E21"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -212,7 +212,7 @@
                 android:paddingTop="2dp"
                 android:text=""
                 android:textColor="#374151"
-                android:textSize="12sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -247,7 +247,7 @@
                 android:singleLine="true"
                 android:text="수"
                 android:textColor="#1C1E21"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -261,7 +261,7 @@
                 android:paddingTop="2dp"
                 android:text=""
                 android:textColor="#374151"
-                android:textSize="12sp" />
+                android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
@@ -294,7 +294,7 @@
                     android:singleLine="true"
                     android:text="토"
                     android:textColor="#2D7FF9"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -308,7 +308,7 @@
                     android:paddingTop="1dp"
                     android:text=""
                     android:textColor="#374151"
-                    android:textSize="11.5sp" />
+                    android:textSize="14.5sp" />
             </LinearLayout>
 
             <ImageView
@@ -335,7 +335,7 @@
                     android:singleLine="true"
                     android:text="일"
                     android:textColor="#E5484D"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -349,7 +349,7 @@
                     android:paddingTop="1dp"
                     android:text=""
                     android:textColor="#374151"
-                    android:textSize="11.5sp" />
+                    android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
