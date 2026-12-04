@@ -2184,7 +2184,18 @@ function repeatLabel(t){
   if(isRecurringTask(t))return '↻ 반복';
   return '';
 }
-function confirmDeleteTask(id,onDeleted){const t=tasks.find(x=>x.id===id);if(!t)return;const back=document.createElement("div");back.className="modal-back";back.innerHTML="<div class=\"modal confirm-modal\" role=\"dialog\" aria-modal=\"true\"><h2>할 일 삭제</h2><p>“<b>"+esc(t.title)+"</b>” 할 일을 정말 삭제하시겠어요?</p><div class=\"actions\"><button class=\"cancel\" type=\"button\" data-cancel>취소</button><button class=\"danger\" type=\"button\" data-confirm-delete>삭제</button></div></div>";document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector("[data-cancel]").onclick=()=>back.remove();back.querySelector("[data-confirm-delete]").onclick=()=>{if(t.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}if(fbUser&&window.firebase?.storage&&Array.isArray(t.attachments)&&t.attachments.length){t.attachments.forEach(a=>{if(a.path&&!String(a.path).startsWith('local:')){try{firebase.storage().ref(a.path).delete().catch(()=>{})}catch(_){}}})}markTasksDeleted(id);tasks=tasks.filter(x=>x.id!==id);persist();if(fbUser&&fbReady)scheduleFirebaseSync();back.remove();if(onDeleted)onDeleted();else render()};}
+function nextLocalUpdated(prevIso){
+  const prevMs=prevIso?Date.parse(prevIso):0;
+  const nextMs=Math.max(Date.now(),(Number.isFinite(prevMs)?prevMs:0)+1000);
+  return new Date(nextMs).toISOString();
+}
+function flushFirebaseNow(){
+  if(fbDb&&fbUser&&fbReady&&navigator.onLine){
+    if(fbTimer){clearTimeout(fbTimer);fbTimer=null}
+    saveFirebase();
+  }
+}
+function confirmDeleteTask(id,onDeleted){const t=tasks.find(x=>x.id===id);if(!t)return;const back=document.createElement("div");back.className="modal-back";back.innerHTML="<div class=\"modal confirm-modal\" role=\"dialog\" aria-modal=\"true\"><h2>할 일 삭제</h2><p>“<b>"+esc(t.title)+"</b>” 할 일을 정말 삭제하시겠어요?</p><div class=\"actions\"><button class=\"cancel\" type=\"button\" data-cancel>취소</button><button class=\"danger\" type=\"button\" data-confirm-delete>삭제</button></div></div>";document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector("[data-cancel]").onclick=()=>back.remove();back.querySelector("[data-confirm-delete]").onclick=()=>{if(t.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}if(fbUser&&window.firebase?.storage&&Array.isArray(t.attachments)&&t.attachments.length){t.attachments.forEach(a=>{if(a.path&&!String(a.path).startsWith('local:')){try{firebase.storage().ref(a.path).delete().catch(()=>{})}catch(_){}}})}markTasksDeleted(id);tasks=tasks.filter(x=>x.id!==id);persist();flushFirebaseNow();back.remove();if(onDeleted)onDeleted();else render()};}
 function formatCompletedLabel(iso){
   if(!iso)return '';
   const d=new Date(iso);
@@ -2196,7 +2207,7 @@ function completedSortCmp(a,b){
   const tb=Date.parse(b.completedAt||b.localUpdated||'')||(b.date?Date.parse(b.date+'T'+(b.time||'00:00')+':00'):0)||(b.createdAt||0);
   return tb-ta;
 }
-function toggleTask(id){const t=tasks.find(x=>x.id===id);if(!t)return;const wasDone=t.done;t.done=!wasDone;t.completedAt=t.done?new Date().toISOString():'';t.localUpdated=new Date().toISOString();if(!wasDone&&t.repeat){const nextDate=getNextRepeatDate(t.date,t.repeat);if(nextDate){const alreadyHasNext=tasks.some(x=>!x.done&&x.title===t.title&&x.date===nextDate);if(!alreadyHasNext){const nextTask={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.title,description:t.description||'',date:nextDate,time:t.time||'',repeat:t.repeat,starred:Boolean(t.starred),priority:normalizePriority(t.priority),googleListId:t.googleListId||'',tags:Array.isArray(t.tags)?[...t.tags]:[],done:false,completedAt:'',notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(nextTask);const repName=repeatLabel(t).replace(/^↻\s*/,'')||'다음 반복';showNotice('↻ '+repName+' 완료: 다음 일정('+nextDate+')이 등록되었어요.')}}}persist();if(googleAccessToken&&!isUserTyping())syncGoogleTasks(false)}
+function toggleTask(id){const t=tasks.find(x=>x.id===id);if(!t)return;const wasDone=t.done;t.done=!wasDone;t.completedAt=t.done?new Date().toISOString():'';t.localUpdated=nextLocalUpdated(t.localUpdated);if(!wasDone&&t.repeat){const nextDate=getNextRepeatDate(t.date,t.repeat);if(nextDate){const alreadyHasNext=tasks.some(x=>!x.done&&x.title===t.title&&x.date===nextDate);if(!alreadyHasNext){const nextTask={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.title,description:t.description||'',date:nextDate,time:t.time||'',repeat:t.repeat,starred:Boolean(t.starred),priority:normalizePriority(t.priority),googleListId:t.googleListId||'',tags:Array.isArray(t.tags)?[...t.tags]:[],done:false,completedAt:'',notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(nextTask);const repName=repeatLabel(t).replace(/^↻\s*/,'')||'다음 반복';showNotice('↻ '+repName+' 완료: 다음 일정('+nextDate+')이 등록되었어요.')}}}persist();flushFirebaseNow();if(googleAccessToken&&!isUserTyping())syncGoogleTasks(false)}
 function renderTagChips(tagIds,inline=false){
   if(!Array.isArray(tagIds)||!tagIds.length)return '';
   const chips=tagIds.map(id=>userTags.find(x=>x.id===id||x.name===id)).filter(Boolean);
@@ -4216,14 +4227,14 @@ function extractCloudData(rawList){
   }
   return {tasks:normalizeTasks(cloudTasks),calMeta:foundCalMeta};
 }
-function mergeCloudTasks(cloudTasks){
+function mergeCloudTasks(cloudTasks,preferCloud=false){
   const delSet=new Set(taskDeletedIds||[]);
   const localMap=new Map(tasks.map(t=>[t.id,t]));
   const merged=[];
   for(const c of cloudTasks){
     if(delSet.has(c.id)){localMap.delete(c.id);continue}
     const l=localMap.get(c.id);
-    if(!l){
+    if(!l||preferCloud){
       merged.push(c);
     }else{
       const lTime=l.localUpdated?Date.parse(l.localUpdated):0;
@@ -4233,13 +4244,12 @@ function mergeCloudTasks(cloudTasks){
       }else{
         merged.push(c);
       }
-      localMap.delete(c.id);
     }
+    localMap.delete(c.id);
   }
   for(const [id,l] of localMap){
     if(delSet.has(id))continue;
-    const lTime=l.localUpdated?Date.parse(l.localUpdated):(l.createdAt||0);
-    if(Date.now()-lTime<60000||fbSaving||fbTimer||fbPendingSync||cloudSaving||cloudTimer){
+    if(!preferCloud&&(fbSaving||fbTimer||fbPendingSync||cloudSaving||cloudTimer)){
       merged.push(l);
     }
   }
@@ -4283,7 +4293,7 @@ function buildCloudSnapshot(){
   };
   return [calMeta,...taskSnapshot];
 }
-function applyCloudSnapshotData(rawList){
+function applyCloudSnapshotData(rawList,preferCloud=false){
   const prevFp=taskFingerprint(tasks);
   const prevCalFp=JSON.stringify(calendarEvents||[]);
   const {tasks:cloudTasks,calMeta}=extractCloudData(rawList);
@@ -4291,7 +4301,8 @@ function applyCloudSnapshotData(rawList){
     taskDeletedIds=[...new Set([...(taskDeletedIds||[]),...calMeta.deletedTaskIds])].slice(-400);
     try{localStorage.setItem(TASK_DELETED_KEY,JSON.stringify(taskDeletedIds))}catch(_){}
   }
-  tasks=mergeCloudTasks(cloudTasks);
+  const authoritative=preferCloud||(!fbPendingSync&&!fbSaving&&!fbTimer&&!cloudSaving&&!cloudTimer);
+  tasks=mergeCloudTasks(cloudTasks,authoritative);
   syncNativeAlarms();
   try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
   let calChanged=false;
@@ -5352,9 +5363,10 @@ async function saveFirebase(){
   fbSaving=true;
   try{
     const updated_at=new Date().toISOString();
+    const utf8Bytes=s=>typeof TextEncoder!=='undefined'?new TextEncoder().encode(s).length:s.length*2;
     let snapshotObj=buildCloudSnapshot();
     let snapshotJson=JSON.stringify(snapshotObj);
-    if(snapshotJson.length>950000){
+    if(utf8Bytes(snapshotJson)>920000){
       snapshotObj=snapshotObj.map(item=>{
         if(item&&!item.__meta&&Array.isArray(item.attachments)){
           return {...item,attachments:item.attachments.map(a=>a?.dataUrl&&a.dataUrl.length>50000?{...a,dataUrl:''}:a)};
@@ -5362,7 +5374,7 @@ async function saveFirebase(){
         return item;
       });
       snapshotJson=JSON.stringify(snapshotObj);
-      if(snapshotJson.length>980000){
+      if(utf8Bytes(snapshotJson)>960000){
         snapshotObj=snapshotObj.map(item=>(item&&!item.__meta&&Array.isArray(item.attachments))?{...item,attachments:item.attachments.map(a=>a?.dataUrl?{...a,dataUrl:''}:a)}:item);
         snapshotJson=JSON.stringify(snapshotObj);
       }
@@ -5379,6 +5391,7 @@ async function saveFirebase(){
     fbLastError=String(e?.code||e?.message||'error');
     setFbPendingSync(true);
     updateSyncStatus('동기화 오류 ('+fbLastError+')');
+    showNotice('동기화 저장 오류: '+fbLastError);
     return false;
   }finally{
     fbSaving=false;
@@ -5602,7 +5615,7 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
   if(prevFp!==nextFp||calChanged)requestBackgroundRender();
   if(googleAccessToken&&!isUserTyping())syncGoogleTasks(false);
 }
-async function pollCloud(force=false){if(isUserTyping())return;if(fbUser&&fbReady&&(force||(!document.hidden&&Date.now()-fbLastPollAt>=10000))){fbLastPollAt=Date.now();await refreshFirebaseCloud(false)}if(cloudClient&&cloudUser&&cloudReady)await refreshCloudTasks(cloudUser.id,false,force)}document.addEventListener("click",e=>{if(e.target.closest("[data-google]"))googleModal()},true);document.addEventListener("click",e=>{const b=e.target.closest("[data-delete]");if(b){const t=tasks.find(x=>x.id===b.dataset.delete);if(t?.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}}const toggle=e.target.closest("[data-toggle]");if(toggle)setTimeout(()=>{const id=toggle.dataset.toggle,t=tasks.find(x=>x.id===id);if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);document.addEventListener("submit",e=>{if(e.target.matches("[data-form]"))setTimeout(()=>{const t=tasks[0];if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);let deferredPwaInstallPrompt=null;
+async function pollCloud(force=false){if(isUserTyping())return;if(fbUser&&fbReady&&(force||(!document.hidden&&Date.now()-fbLastPollAt>=10000))){fbLastPollAt=Date.now();await refreshFirebaseCloud(false)}if(cloudClient&&cloudUser&&cloudReady)await refreshCloudTasks(cloudUser.id,false,force)}document.addEventListener("click",e=>{if(e.target.closest("[data-google]"))googleModal()},true);document.addEventListener("click",e=>{const b=e.target.closest("[data-delete]");if(b){const t=tasks.find(x=>x.id===b.dataset.delete);if(t?.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}}},true);document.addEventListener("submit",e=>{if(e.target.matches("[data-form]"))setTimeout(()=>{const t=tasks[0];if(t){t.localUpdated=new Date().toISOString();persist();if(googleAccessToken)syncGoogleTasks(false)}},0)},true);let deferredPwaInstallPrompt=null;
 const isPwaStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredPwaInstallPrompt=event;const button=document.querySelector('[data-pwa-install]');if(button)button.hidden=false});
 window.addEventListener('appinstalled',()=>{deferredPwaInstallPrompt=null;const button=document.querySelector('[data-pwa-install]');if(button)button.hidden=true;showNotice('하루 앱을 설치했습니다.')});
@@ -5630,7 +5643,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v244')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v245')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
