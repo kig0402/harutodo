@@ -128,7 +128,7 @@ class HaruWeekWidgetProvider : AppWidgetProvider() {
                 views.setInt(
                     ROW_IDS[i],
                     "setBackgroundResource",
-                    if (isToday) R.drawable.widget_week_today_bg else android.R.color.transparent
+                    if (isToday) R.drawable.widget_week_today_bg else 0
                 )
 
                 val dayItems = itemsByDate[dKey].orEmpty()
