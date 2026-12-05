@@ -1,13 +1,18 @@
+window.HaruStats=(()=>{'use strict';
 const DELETED_STATS_KEY='haru-deleted-stats-v1';
 let deletedStatsLog={};
+let getCtx=()=>({tasks:[],now:new Date(),dayKey:d=>'',moveDay:(d,n)=>d,esc:s=>String(s||'')});
 try{const raw=JSON.parse(localStorage.getItem(DELETED_STATS_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))deletedStatsLog=raw}catch(_){deletedStatsLog={}}
+function init(fn){if(typeof fn==='function')getCtx=fn}
 function getTaskCreatedDayKey(t){
+  const {now,dayKey}=getCtx();
   const ms=Number(t?.createdAt);
   if(Number.isFinite(ms)&&ms>0)return dayKey(new Date(ms));
   if(t?.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date))return t.date;
   return dayKey(now);
 }
 function getTaskCompletedDayKey(t){
+  const {dayKey}=getCtx();
   if(!t||!t.done)return '';
   const raw=t.completedAt||t.localUpdated||'';
   if(raw){
@@ -55,6 +60,7 @@ function mergeDeletedStatsLog(remoteLog){
   if(changed)saveDeletedStatsLog();
 }
 function buildTaskStatsByDay(){
+  const {tasks}=getCtx();
   const map=new Map();
   const add=(k,dc,dd)=>{
     if(!k)return;
@@ -65,13 +71,14 @@ function buildTaskStatsByDay(){
   for(const [k,v] of Object.entries(deletedStatsLog||{})){
     if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v)add(k,Number(v.c)||0,Number(v.d)||0);
   }
-  for(const t of tasks){
+  for(const t of (tasks||[])){
     add(getTaskCreatedDayKey(t),1,0);
     if(t.done)add(getTaskCompletedDayKey(t),0,1);
   }
   return map;
 }
 function buildStatsBuckets(mode,byDay){
+  const {now,dayKey,moveDay}=getCtx();
   const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const buckets=[];
   if(mode==='daily'){
@@ -121,6 +128,7 @@ function buildStatsBuckets(mode,byDay){
   return buckets;
 }
 function buildStatsSvgChart(buckets){
+  const {esc}=getCtx();
   const W=460,H=248,padL=40,padR=22,padT=30,padB=38;
   const plotW=W-padL-padR,plotH=H-padT-padB;
   const maxVal=Math.max(4,...buckets.map(b=>Math.max(b.c,b.d)));
@@ -152,6 +160,7 @@ function buildStatsSvgChart(buckets){
     +dotsHtml+'</svg>';
 }
 function openStatsModal(){
+  const {now,dayKey,moveDay,esc}=getCtx();
   document.querySelector('.stats-modal-back')?.remove();
   const byDay=buildTaskStatsByDay();
   const todayStr=dayKey(now);
@@ -209,3 +218,5 @@ function openStatsModal(){
   document.body.appendChild(back);
   renderModal();
 }
+return {init,getDeletedStatsLog:()=>deletedStatsLog,recordDeletedTasksStats,mergeDeletedStatsLog,openStatsModal};
+})();
