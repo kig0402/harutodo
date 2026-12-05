@@ -1,0 +1,211 @@
+const DELETED_STATS_KEY='haru-deleted-stats-v1';
+let deletedStatsLog={};
+try{const raw=JSON.parse(localStorage.getItem(DELETED_STATS_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))deletedStatsLog=raw}catch(_){deletedStatsLog={}}
+function getTaskCreatedDayKey(t){
+  const ms=Number(t?.createdAt);
+  if(Number.isFinite(ms)&&ms>0)return dayKey(new Date(ms));
+  if(t?.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date))return t.date;
+  return dayKey(now);
+}
+function getTaskCompletedDayKey(t){
+  if(!t||!t.done)return '';
+  const raw=t.completedAt||t.localUpdated||'';
+  if(raw){
+    const ms=typeof raw==='number'?raw:Date.parse(raw);
+    if(Number.isFinite(ms)&&ms>0)return dayKey(new Date(ms));
+  }
+  if(t.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date))return t.date;
+  return getTaskCreatedDayKey(t);
+}
+function saveDeletedStatsLog(){
+  try{localStorage.setItem(DELETED_STATS_KEY,JSON.stringify(deletedStatsLog))}catch(_){}
+}
+function recordDeletedTasksStats(removedList){
+  if(!Array.isArray(removedList)||!removedList.length)return;
+  for(const t of removedList){
+    if(!t)continue;
+    const ck=getTaskCreatedDayKey(t);
+    if(ck){
+      if(!deletedStatsLog[ck])deletedStatsLog[ck]={c:0,d:0};
+      deletedStatsLog[ck].c=(Number(deletedStatsLog[ck].c)||0)+1;
+    }
+    if(t.done){
+      const dk=getTaskCompletedDayKey(t);
+      if(dk){
+        if(!deletedStatsLog[dk])deletedStatsLog[dk]={c:0,d:0};
+        deletedStatsLog[dk].d=(Number(deletedStatsLog[dk].d)||0)+1;
+      }
+    }
+  }
+  saveDeletedStatsLog();
+}
+function mergeDeletedStatsLog(remoteLog){
+  if(!remoteLog||typeof remoteLog!=='object'||Array.isArray(remoteLog))return;
+  let changed=false;
+  for(const [k,v] of Object.entries(remoteLog)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||typeof v!=='object')continue;
+    const cur=deletedStatsLog[k]||{c:0,d:0};
+    const nc=Math.max(Number(cur.c)||0,Number(v.c)||0);
+    const nd=Math.max(Number(cur.d)||0,Number(v.d)||0);
+    if(nc!==cur.c||nd!==cur.d){
+      deletedStatsLog[k]={c:nc,d:nd};
+      changed=true;
+    }
+  }
+  if(changed)saveDeletedStatsLog();
+}
+function buildTaskStatsByDay(){
+  const map=new Map();
+  const add=(k,dc,dd)=>{
+    if(!k)return;
+    const cur=map.get(k)||{c:0,d:0};
+    cur.c+=dc;cur.d+=dd;
+    map.set(k,cur);
+  };
+  for(const [k,v] of Object.entries(deletedStatsLog||{})){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v)add(k,Number(v.c)||0,Number(v.d)||0);
+  }
+  for(const t of tasks){
+    add(getTaskCreatedDayKey(t),1,0);
+    if(t.done)add(getTaskCompletedDayKey(t),0,1);
+  }
+  return map;
+}
+function buildStatsBuckets(mode,byDay){
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const buckets=[];
+  if(mode==='daily'){
+    for(let i=6;i>=0;i--){
+      const d=moveDay(today,-i);
+      const k=dayKey(d);
+      const v=byDay.get(k)||{c:0,d:0};
+      buckets.push({label:i===0?'오늘':((d.getMonth()+1)+'/'+d.getDate()),sub:['일','월','화','수','목','금','토'][d.getDay()],c:v.c,d:v.d});
+    }
+  }else if(mode==='weekly'){
+    const thisMon=moveDay(today,-((today.getDay()+6)%7));
+    for(let w=4;w>=0;w--){
+      const ws=moveDay(thisMon,-w*7);
+      let c=0,d=0;
+      for(let i=0;i<7;i++){
+        const v=byDay.get(dayKey(moveDay(ws,i)));
+        if(v){c+=v.c;d+=v.d}
+      }
+      buckets.push({label:w===0?'이번 주':((ws.getMonth()+1)+'/'+ws.getDate()+'주'),c,d});
+    }
+  }else if(mode==='monthly'){
+    for(let m=5;m>=0;m--){
+      const dt=new Date(today.getFullYear(),today.getMonth()-m,1);
+      const ym=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');
+      let c=0,d=0;
+      for(const [k,v] of byDay.entries()){
+        if(k.startsWith(ym)){c+=v.c;d+=v.d}
+      }
+      buckets.push({label:(dt.getMonth()+1)+'월',c,d});
+    }
+  }else{
+    const curY=today.getFullYear();
+    let minY=curY;
+    for(const k of byDay.keys()){
+      const y=parseInt(k.slice(0,4),10);
+      if(Number.isFinite(y)&&y>=2020&&y<minY)minY=y;
+    }
+    for(let y=minY;y<=curY;y++){
+      const yp=String(y);
+      let c=0,d=0;
+      for(const [k,v] of byDay.entries()){
+        if(k.startsWith(yp)){c+=v.c;d+=v.d}
+      }
+      buckets.push({label:y+'년',c,d});
+    }
+  }
+  return buckets;
+}
+function buildStatsSvgChart(buckets){
+  const W=460,H=248,padL=40,padR=22,padT=30,padB=38;
+  const plotW=W-padL-padR,plotH=H-padT-padB;
+  const maxVal=Math.max(4,...buckets.map(b=>Math.max(b.c,b.d)));
+  const n=buckets.length;
+  const xAt=i=>n<=1?(padL+plotW/2):(padL+(plotW*i)/(n-1));
+  const yAt=v=>padT+plotH-(v/maxVal)*plotH;
+  const gridVals=[0,Math.round(maxVal/2),maxVal];
+  const gridHtml=gridVals.map(v=>{
+    const y=yAt(v).toFixed(1);
+    return '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-dasharray="3 3"/><text x="'+(padL-8)+'" y="'+(Number(y)+5)+'" text-anchor="end" font-size="14" font-weight="700" fill="var(--muted)">'+v+'</text>';
+  }).join('');
+  const cPts=buckets.map((b,i)=>xAt(i).toFixed(1)+','+yAt(b.c).toFixed(1)).join(' ');
+  const dPts=buckets.map((b,i)=>xAt(i).toFixed(1)+','+yAt(b.d).toFixed(1)).join(' ');
+  const areaPts=n>1?(dPts+' '+xAt(n-1).toFixed(1)+','+(padT+plotH)+' '+xAt(0).toFixed(1)+','+(padT+plotH)):'';
+  const dotsHtml=buckets.map((b,i)=>{
+    const x=xAt(i).toFixed(1),yc=yAt(b.c).toFixed(1),yd=yAt(b.d).toFixed(1);
+    const lblY=Math.max(17,Number(yd)-11).toFixed(1);
+    return '<circle cx="'+x+'" cy="'+yc+'" r="4" fill="#f59e0b"/>'
+      +'<circle cx="'+x+'" cy="'+yd+'" r="5.5" fill="#2d7ff9" stroke="#fff" stroke-width="1.8"/>'
+      +'<text x="'+x+'" y="'+lblY+'" text-anchor="middle" font-size="16" font-weight="800" fill="#2d7ff9">'+b.d+'</text>'
+      +'<text x="'+x+'" y="'+(H-11)+'" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">'+esc(b.label)+'</text>';
+  }).join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="할 일 완료 추세 그래프">'
+    +'<defs><linearGradient id="statsAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2d7ff9" stop-opacity="0.26"/><stop offset="100%" stop-color="#2d7ff9" stop-opacity="0.01"/></linearGradient></defs>'
+    +gridHtml
+    +(areaPts?'<polygon points="'+areaPts+'" fill="url(#statsAreaGrad)"/>':'')
+    +(n>1?'<polyline fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round" points="'+cPts+'"/>':'')
+    +(n>1?'<polyline fill="none" stroke="#2d7ff9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+dPts+'"/>':'')
+    +dotsHtml+'</svg>';
+}
+function openStatsModal(){
+  document.querySelector('.stats-modal-back')?.remove();
+  const byDay=buildTaskStatsByDay();
+  const todayStr=dayKey(now);
+  const todayEntry=byDay.get(todayStr)||{c:0,d:0};
+  let totalCreated=0,totalDone=0;
+  for(const v of byDay.values()){totalCreated+=v.c;totalDone+=v.d}
+  const overallRate=totalCreated?Math.round((totalDone/totalCreated)*100):0;
+  let streak=0;
+  let chkDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!((byDay.get(dayKey(chkDate))?.d||0)>0))chkDate=moveDay(chkDate,-1);
+  while((byDay.get(dayKey(chkDate))?.d||0)>0){streak++;chkDate=moveDay(chkDate,-1);if(streak>3650)break}
+  let mode='daily';
+  const back=document.createElement('div');
+  back.className='modal-back stats-modal-back';
+  const renderModal=()=>{
+    const buckets=buildStatsBuckets(mode,byDay);
+    const pC=buckets.reduce((s,b)=>s+b.c,0),pD=buckets.reduce((s,b)=>s+b.d,0);
+    const pRate=pC?Math.round((pD/pC)*100):(pD?100:0);
+    const pAvg=(pD/Math.max(1,buckets.length)).toFixed(1);
+    const unitLbl={daily:'일',weekly:'주',monthly:'월',yearly:'년'}[mode];
+    const titleLbl={daily:'최근 7일 완료 추세',weekly:'최근 5주 완료 추세',monthly:'최근 6개월 완료 추세',yearly:'연도별 완료 추세'}[mode];
+    const rateRowsHtml=buckets.slice().reverse().map(b=>{
+      const r=b.c?Math.round((b.d/b.c)*100):(b.d?100:0);
+      const w=Math.min(100,r);
+      return '<div class="stats-rate-row"><span class="stats-rate-lbl">'+esc(b.label)+'</span><div class="stats-rate-track"><div class="stats-rate-fill" style="width:'+w+'%"></div></div><span class="stats-rate-num">'+b.d+'/'+b.c+' ('+r+'%)</span></div>';
+    }).join('');
+    back.innerHTML='<div class="modal stats-modal" role="dialog" aria-modal="true">'
+      +'<div class="stats-head"><h2>📊 할 일 완료 통계</h2><button type="button" class="stats-close" data-stats-close aria-label="닫기">×</button></div>'
+      +'<div class="stats-kpis">'
+        +'<div class="stats-kpi"><div class="stats-kpi-lbl">오늘 완료</div><div class="stats-kpi-val">'+todayEntry.d+'개</div><div class="stats-kpi-sub">오늘 생성 '+todayEntry.c+'개</div></div>'
+        +'<div class="stats-kpi"><div class="stats-kpi-lbl">연속 달성</div><div class="stats-kpi-val">'+streak+'일</div><div class="stats-kpi-sub">1개 이상 완료</div></div>'
+        +'<div class="stats-kpi"><div class="stats-kpi-lbl">누적 완료</div><div class="stats-kpi-val">'+totalDone+'개</div><div class="stats-kpi-sub">삭제 기록 포함</div></div>'
+        +'<div class="stats-kpi"><div class="stats-kpi-lbl">전체 완료율</div><div class="stats-kpi-val">'+overallRate+'%</div><div class="stats-kpi-sub">생성 '+totalCreated+'개</div></div>'
+      +'</div>'
+      +'<div class="stats-tabs">'
+        +'<button type="button" class="stats-tab'+(mode==='daily'?' active':'')+'" data-stats-mode="daily">일간(7일)</button>'
+        +'<button type="button" class="stats-tab'+(mode==='weekly'?' active':'')+'" data-stats-mode="weekly">주간(5주)</button>'
+        +'<button type="button" class="stats-tab'+(mode==='monthly'?' active':'')+'" data-stats-mode="monthly">월간(6개월)</button>'
+        +'<button type="button" class="stats-tab'+(mode==='yearly'?' active':'')+'" data-stats-mode="yearly">연간</button>'
+      +'</div>'
+      +'<div class="stats-card">'
+        +'<div class="stats-card-head"><span class="stats-card-title">'+titleLbl+'</span><div class="stats-legend"><span class="stats-leg-item"><span class="stats-leg-dot" style="background:#2d7ff9"></span>완료</span><span class="stats-leg-item"><span class="stats-leg-dot" style="background:#f59e0b"></span>생성</span></div></div>'
+        +'<div class="stats-svg-wrap">'+buildStatsSvgChart(buckets)+'</div>'
+        +'<div class="stats-foot-summary"><span>기간 생성 <b>'+pC+'개</b></span><span>기간 완료 <b>'+pD+'개</b></span><span>평균 <b>'+pAvg+'개/'+unitLbl+'</b></span></div>'
+      +'</div>'
+      +'<div class="stats-card">'
+        +'<div class="stats-card-head"><span class="stats-card-title">생성 대비 완료율</span><span style="font-size:12px;font-weight:800;color:var(--blue)">'+pD+'/'+pC+' ('+pRate+'%)</span></div>'
+        +'<div class="stats-rate-list">'+rateRowsHtml+'</div>'
+      +'</div>'
+      +'</div>';
+    back.querySelector('[data-stats-close]').onclick=()=>back.remove();
+    back.querySelectorAll('[data-stats-mode]').forEach(btn=>btn.onclick=()=>{mode=btn.dataset.statsMode;renderModal()});
+  };
+  back.onclick=e=>{if(e.target===back)back.remove()};
+  document.body.appendChild(back);
+  renderModal();
+}

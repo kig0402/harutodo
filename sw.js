@@ -1,6 +1,6 @@
-const CACHE = 'haru-mobile-v262';
+const CACHE = 'haru-mobile-v263';
 const APP_ROOT = new URL('./', self.registration.scope);
-const CORE = ['', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'assets/snoopy-doghouse.png', 'assets/snoopy-friends.png', 'assets/snoopy-meadow.jpg', 'assets/snoopy-walk.jpg', 'assets/xmas-village-bg.jpg', 'assets/xmas-top-sky.jpg', 'assets/xmas-side-house.jpg', 'assets/xmas-corner-cottages.jpg', 'assets/xmas-bottom.jpg', 'assets/winter2-bg.jpg', 'assets/winter2-top.jpg', 'assets/winter2-side.jpg', 'assets/winter2-corner.jpg', 'assets/winter2-bottom.jpg', 'assets/xmas3-bg.jpg', 'assets/xmas3-tree.png', 'assets/xmas3-deer.png', 'assets/xmas3-snowman.png', 'assets/xmas3-bottom.png']
+const CORE = ['', 'index.html', 'styles.css', 'stats.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, APP_ROOT).href);
 const APP_INDEX = new URL('index.html', APP_ROOT).href;
 
@@ -26,36 +26,49 @@ self.addEventListener('message', event => {
       self.registration.clearAppBadge().catch(() => {});
     }
   }
+  if (event.data && event.data.type === 'CACHE_THEME' && Array.isArray(event.data.urls)) {
+    const urls = event.data.urls.map(u => new URL(u, APP_ROOT).href);
+    event.waitUntil(
+      caches.open(CACHE).then(async cache => {
+        for (const u of urls) {
+          const hit = await cache.match(u);
+          if (!hit) {
+            try { await cache.add(u); } catch (_) {}
+          }
+        }
+      })
+    );
+  }
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (_) { return; }
+  if (url.origin !== self.location.origin) return;
 
-  const isNavigation = event.request.mode === 'navigate' ||
-    event.request.destination === 'document' ||
-    event.request.url.endsWith('index.html') ||
-    event.request.url.endsWith('/');
-
-  if (isNavigation) {
+  if (url.pathname.includes('/assets/')) {
     event.respondWith(
-      fetch(event.request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => caches.match(event.request).then(cached => cached || caches.match(APP_INDEX)))
+      caches.open(CACHE).then(async cache => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      })
+    );
+    return;
+  }
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(() => caches.match(APP_INDEX))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy));
-      }
-      return response;
-    }))
+    caches.match(req).then(cached => cached || fetch(req))
   );
 });
