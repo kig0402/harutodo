@@ -1,4 +1,4 @@
-const CACHE = 'haru-mobile-v264';
+const CACHE = 'haru-mobile-v265';
 const APP_ROOT = new URL('./', self.registration.scope);
 const CORE = ['', 'index.html', 'styles.css', 'stats.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, APP_ROOT).href);
@@ -61,9 +61,14 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (req.mode === 'navigate') {
+  if (req.mode === 'navigate' || url.pathname.endsWith('/styles.css') || url.pathname.endsWith('/stats.js')) {
     event.respondWith(
-      fetch(req).catch(() => caches.match(APP_INDEX))
+      fetch(req).then(res => {
+        if (res && res.ok) {
+          caches.open(CACHE).then(c => c.put(req, res.clone())).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req.mode === 'navigate' ? APP_INDEX : req))
     );
     return;
   }
