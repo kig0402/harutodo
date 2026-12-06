@@ -232,7 +232,7 @@ body.is-task-dragging,body.is-task-dragging *{user-select:none!important;-webkit
 .cal-event-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px;color:#1c1e21}
 .cal-month-title-btn{border:0;background:transparent;font:inherit;font-size:21px;font-weight:750;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;margin-left:-6px;border-radius:9px;transition:background .12s;white-space:nowrap}
 .cal-month-title-btn:hover{background:rgba(127,127,127,.1)}
-@media(min-width:681px){.cal-month-title-btn{font-size:23px}}
+@media(min-width:681px){.cal-month-title-btn{font-size:27px;font-weight:800;letter-spacing:-.5px}}
 .month-picker-year-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 12px}
 .month-picker-year-row button{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;font-size:18px;font-weight:700}
 .month-picker-year-label{font-size:17px;font-weight:750;color:var(--ink)}
@@ -403,7 +403,7 @@ html.dark .cal-filter-pill.active.lunar{background:rgba(45,127,249,.22);border-c
 .cal-view-switch-btn.active{background:#e7effe;border-color:#2d7ff9;color:#1b68e4}
 html.dark .cal-view-switch-btn{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
 html.dark .cal-view-switch-btn.active{background:rgba(45,127,249,.22);border-color:#4b93ff;color:#8bb8fc}
-@media(max-width:680px){.cal-head{gap:2px;flex-wrap:nowrap}.cal-head .spacer{min-width:0}.cal-month-title-btn{font-size:14.5px;padding:2px 2px;margin-left:-2px;gap:2px;letter-spacing:-.4px}.cal-head-toggles{display:flex;gap:2px}.cal-controls{display:none}.cal-filter-pill{height:22px;padding:0 4.5px;font-size:9.5px;gap:2px}.cal-dot{width:5px;height:5px}.cal-view-switch-btn{height:22px;padding:0 5.5px;font-size:10px}}
+@media(max-width:680px){.cal-head{gap:2px;flex-wrap:nowrap}.cal-head .spacer{min-width:0}.cal-month-title-btn{font-size:17.5px;font-weight:800;padding:2px 2px;margin-left:-2px;gap:2px;letter-spacing:-.5px}.cal-head-toggles{display:flex;gap:2px}.cal-controls{display:none}.cal-filter-pill{height:22px;padding:0 4.5px;font-size:9.5px;gap:2px}.cal-dot{width:5px;height:5px}.cal-view-switch-btn{height:22px;padding:0 5.5px;font-size:10px}}
 .cal-week-wrap{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .cal-week-pager{flex:1;min-height:0;overflow:hidden;width:100%;display:flex;flex-direction:column;position:relative;touch-action:pan-y}
 .cal-week-track{display:flex;flex-direction:row;width:300%;flex:1;min-height:0;height:100%;transform:translate3d(-33.333333%,0,0);will-change:transform}
