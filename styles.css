@@ -669,3 +669,6 @@ html.dark .task.postit-card .check{background:rgba(15,23,42,.45)}
 .task.postit-card.completing .task-title.postit-title{text-decoration:line-through;color:#8a9099!important}
 .tag-view-mode-btn.active{background:#fef3c7;border-color:#f59e0b;color:#b45309;font-weight:750}
 html.dark .tag-view-mode-btn.active{background:rgba(245,158,11,.2);border-color:#fbbf24;color:#fcd34d}
+.postit-grid .section-empty,.postit-grid .postit-empty{grid-column:1 / -1}
+.pc-split-view .task.postit-card.active-pane-card{border-color:#2d7ff9;box-shadow:0 0 0 2px #2d7ff9}
+html.dark .pc-split-view .task.postit-card.active-pane-card{border-color:#60a5fa;box-shadow:0 0 0 2px #60a5fa}
