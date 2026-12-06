@@ -630,6 +630,14 @@ html.dark .stats-rate-track{background:#232c3b}
 .stats-rate-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2d7ff9,#10b981);transition:width .25s ease}
 .stats-rate-num{text-align:right;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats-foot-summary{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:11.5px;color:var(--muted);padding-top:6px;border-top:1px solid var(--line);margin-top:8px}
+.next-agenda-day{margin-bottom:14px}
+.next-agenda-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;margin:2px 0 6px;border-bottom:1px solid var(--line)}
+.next-agenda-title{font-size:14px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px;min-width:0}
+.next-agenda-hol{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(229,72,77,.12);color:#e5484d}
+.next-agenda-meta{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:11.5px;font-weight:650;color:var(--muted)}
+.next-agenda-add{width:24px;height:24px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:50%;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+html.dark .next-agenda-add{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
+.next-agenda-empty{font-size:12px;color:var(--muted);padding:6px 4px 2px}
 /* Tag Post-it Board View */
 .postit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:8px 2px 6px}
 @media(min-width:900px){.postit-grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px;padding:10px 4px 8px}}
