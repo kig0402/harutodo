@@ -67,6 +67,8 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .task.task-touch-dragging{opacity:.35;border-color:var(--green);border-style:dashed}
 .task.task-drop-above{box-shadow:inset 0 2.5px 0 #2d7ff9}
 .task.task-drop-below{box-shadow:inset 0 -2.5px 0 #2d7ff9}
+.task.postit-card.task-drop-above{box-shadow:-4px 0 0 0 #2d7ff9,inset 3px 0 0 #2d7ff9}
+.task.postit-card.task-drop-below{box-shadow:4px 0 0 0 #2d7ff9,inset -3px 0 0 #2d7ff9}
 .title-flag{display:inline-flex;align-items:center;vertical-align:-2px;margin-right:5px;flex:none}
 .forecast-detail-right{display:inline-flex;align-items:center;gap:8px;flex:none}
 .sort-toggle-btn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
