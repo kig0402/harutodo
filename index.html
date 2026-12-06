@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=275">
+<link rel="stylesheet" href="./styles.css?v=276">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=275"></script>
+<script src="./stats.js?v=276"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2044,9 +2044,12 @@ function getMonthWeekCount(y,m){
 }
 function getCalCellMaxLines(){
   if(window.innerWidth<=680)return window.innerHeight>=620?3:2;
-  if(window.innerHeight>=700)return 4;
-  if(window.innerHeight>=620)return 3;
-  return 2;
+  const zoomVal=Number(fontScale)||1;
+  const cp=document.querySelector('.cal-pager');
+  const pagerH=(cp&&cp.clientHeight>60)?cp.clientHeight:Math.max(240,(window.innerHeight/zoomVal)-150);
+  const weeks=Math.max(5,getMonthWeekCount(month.getFullYear(),month.getMonth()));
+  const rowH=Math.floor(pagerH/weeks);
+  return Math.max(1,Math.min(4,Math.floor((rowH-54)/22)));
 }
 function buildCalWeekRowHtml(weekStartDate,activeYm,todayStr,tasksByDate,eventsByDate,multiDayEvents=[]){
   let weekCells='',monthStartAttr='',weekMidYm='';
@@ -2087,7 +2090,7 @@ function buildCalWeekRowHtml(weekStartDate,activeYm,todayStr,tasksByDate,eventsB
     if(placed<0){placed=laneEnds.length;laneEnds.push(item.endCol)}
     item.lane=placed;
   }
-  const maxSpanLanes=window.innerWidth<=680?2:3;
+  const maxSpanLanes=Math.min(window.innerWidth<=680?2:3,Math.max(1,maxLines));
   const colUsedLanes=[0,0,0,0,0,0,0];
   const hiddenMultiByCol=[0,0,0,0,0,0,0];
   let spanBarsHtml='';
@@ -5796,7 +5799,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v275')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v276')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
