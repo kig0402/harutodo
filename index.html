@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=276">
+<link rel="stylesheet" href="./styles.css?v=277">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=276"></script>
+<script src="./stats.js?v=277"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -90,7 +90,7 @@ function flagSvg(p,size=15){
 }
 const SORT_MODE_KEY='haru-sort-priority-v1';
 let sortMode=(()=>{const raw=localStorage.getItem(SORT_MODE_KEY);if(raw==='priority'||raw==='true')return 'priority';if(raw==='manual')return 'manual';return 'date'})();
-function renderSortBtn(){const lbl=sortMode==='priority'?'⚑ 우선순위순':(sortMode==='manual'?'≡ 수동순':'↕ 시간순');return '<button type="button" class="toggle-done-btn sort-toggle-btn'+(sortMode!=='date'?' active':'')+'" data-toggle-sort>'+lbl+'</button>'}
+function renderSortBtn(){const lbl=sortMode==='priority'?'⚑ 중요도순':(sortMode==='manual'?'≡ 수동순':'↕ 시간순');return '<button type="button" class="toggle-done-btn sort-toggle-btn'+(sortMode!=='date'?' active':'')+'" data-toggle-sort>'+lbl+'</button>'}
 let tasks=seed,hadLocalData=false;
 try{const raw=localStorage.getItem(STORE);hadLocalData=raw!==null;const saved=JSON.parse(raw);if(Array.isArray(saved))tasks=saved.filter(t=>t&&typeof t.title==='string').map((t,idx)=>({id:String(t.id||Math.random()),title:t.title,description:String(t.description||''),date:t.date||'',time:to24(t.time),repeat:String(t.repeat||''),done:Boolean(t.done),completedAt:t.completedAt||'',starred:Boolean(t.starred),priority:normalizePriority(t.priority),isNote:Boolean(t.isNote),remindOffset:normalizeRemindOffset(t.remindOffset),tags:Array.isArray(t.tags)?t.tags.map(String).filter(Boolean):[],subtasks:Array.isArray(t.subtasks)?t.subtasks.filter(s=>s&&typeof s.title==='string').map(s=>({id:String(s.id||Math.random().toString(36).slice(2,8)),title:s.title,done:Boolean(s.done)})):[],attachments:Array.isArray(t.attachments)?t.attachments.filter(a=>a&&(a.path||a.url||a.dataUrl)).map(a=>({id:String(a.id||Math.random().toString(36).slice(2,8)),name:String(a.name||'파일'),path:String(a.path||''),url:String(a.url||''),dataUrl:String(a.dataUrl||''),type:String(a.type||''),size:Number(a.size)||0})):[],notifiedAt:t.notifiedAt||'',createdAt:Number(t.createdAt)||(Date.now()-(saved.length-idx)*1000),googleTaskId:t.googleTaskId||'',googleUpdated:t.googleUpdated||'',googleSnapshot:t.googleSnapshot||'',localUpdated:t.localUpdated||''}))}catch(_){tasks=seed}
 const FONT_SCALE_KEY='haru-font-scale-v1';
@@ -594,7 +594,7 @@ function openOutlineMakeTaskModal(proj,nodeId){
   document.querySelector('.outline-task-back')?.remove();
   const back=document.createElement('div');
   back.className='modal-back outline-task-back';
-  back.innerHTML='<div class="modal" role="dialog" aria-modal="true"><h2 style="margin:0 0 10px;font-size:16.5px">☑️ 프로젝트 할 일 생성</h2><p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">기존 할 일 등록 방식과 동일하게 날짜·우선순위·목록·태그를 지정할 수 있어요.</p>'+composer('',defaultListId,'')+'<div class="actions" style="margin-top:12px"><button type="button" class="cancel" data-close>취소</button></div></div>';
+  back.innerHTML='<div class="modal" role="dialog" aria-modal="true"><h2 style="margin:0 0 10px;font-size:16.5px">☑️ 프로젝트 할 일 생성</h2><p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">기존 할 일 등록 방식과 동일하게 날짜·중요도·목록·태그를 지정할 수 있어요.</p>'+composer('',defaultListId,'')+'<div class="actions" style="margin-top:12px"><button type="button" class="cancel" data-close>취소</button></div></div>';
   document.body.appendChild(back);
   const form=back.querySelector('form[data-form]');
   const inp=form.querySelector('input[name="task"]');
@@ -1748,7 +1748,7 @@ function row(t,opts={}){
   const completeBgHtml=t.isNote?'':'<div class="task-swipe-complete-bg">'+(t.done?'↩ 미완료':'✓ 완료')+'</div>';
   const actionsHtml=t.done?'':'<div class="task-swipe-actions"><button type="button" class="swipe-btn swipe-btn-postpone" data-swipe-postpone="'+esc(t.id)+'"><span>📅 연기</span></button></div>';
   const starHtml=t.starred?'<span class="title-star" aria-label="중요">'+THINGS_ICONS.today(14)+'</span>':'';
-  const flagHtml=t.priority?'<span class="title-flag" aria-label="우선순위 '+esc(priorityLabel(t.priority))+'">'+flagSvg(t.priority,13)+'</span>':'';
+  const flagHtml=t.priority?'<span class="title-flag" aria-label="중요도 '+esc(priorityLabel(t.priority))+'">'+flagSvg(t.priority,13)+'</span>':'';
   const availLists=googleTaskLists.length?googleTaskLists:[{id:'__default__',title:'기본 목록',isDefault:true}];
   const taskList=availLists.find(l=>l.id===t.googleListId||(!t.googleListId&&l.isDefault))||availLists[0];
   const listMetaHtml=(taskList&&taskList.title)?'<span class="list-meta-tag">'+esc(taskList.title)+'</span>':'';
@@ -1780,7 +1780,7 @@ function postitRow(t,opts={}){
     ?'<span class="note-icon" aria-label="노트" title="노트">'+THINGS_ICONS.note(16)+'</span>'
     :'<button class="check" type="button" data-toggle="'+esc(t.id)+'" aria-label="완료">'+(t.done?'✓':'')+'</button>';
   const starHtml=t.starred?'<span class="title-star" aria-label="중요">'+THINGS_ICONS.today(12)+'</span>':'';
-  const flagHtml=t.priority?'<span class="title-flag" aria-label="우선순위 '+esc(priorityLabel(t.priority))+'">'+flagSvg(t.priority,12)+'</span>':'';
+  const flagHtml=t.priority?'<span class="title-flag" aria-label="중요도 '+esc(priorityLabel(t.priority))+'">'+flagSvg(t.priority,12)+'</span>':'';
   const availLists=googleTaskLists.length?googleTaskLists:[{id:'__default__',title:'기본 목록',isDefault:true}];
   const taskList=availLists.find(l=>l.id===t.googleListId||(!t.googleListId&&l.isDefault))||availLists[0];
   const listMetaHtml=(taskList&&taskList.title)?'<span class="list-meta-tag">'+esc(taskList.title)+'</span>':'';
@@ -1962,8 +1962,8 @@ function nextView(){
       }).join('')+'</div>':'';
       const dTaskHtml=dTasks.length?'<div class="'+(nextPostitMode?'postit-grid':'list')+' forecast-list undated-sortable-list">'+dTasks.map(t=>nextPostitMode?postitRow(t):row(t)).join('')+'</div>':(dEvs.length?'':'<div class="next-agenda-empty">예정된 할 일이 없어요</div>');
       const quickBox='<div id="quick-add-'+dk+'" style="display:none"><div class="quick-add-box"><input type="search" placeholder="'+esc(dayNumStr+' '+subLabel)+'에 할 일 추가…" autocomplete="off"><button type="button" class="add">추가</button></div></div>';
-      const dayCls='next-agenda-day'+(wd===0?' sun':'')+(wd===6?' sat':'')+(hol?' hol':'');
-      return '<div class="'+dayCls+'"><div class="next-agenda-head"><div class="next-agenda-title"><span class="next-agenda-num">'+dayNumStr+'</span><span class="next-agenda-sub">'+esc(subLabel)+'</span>'+holBadge+'</div><div class="next-agenda-meta">'+(dTasks.length||dEvs.length?'<span>'+(dTasks.length+dEvs.length)+'</span>':'')+'<button type="button" class="next-agenda-add" data-quick-add="'+dk+'" aria-label="할 일 빠른 추가" title="할 일 빠른 추가">+</button></div></div>'+quickBox+dEvHtml+dTaskHtml+'</div>';
+      const dayCls='next-agenda-day next-date-group'+(wd===0?' sun':'')+(wd===6?' sat':'')+(hol?' hol':'');
+      return '<div class="'+dayCls+'" data-group-date="'+dk+'"><div class="next-agenda-head"><div class="next-agenda-title"><span class="next-agenda-num">'+dayNumStr+'</span><span class="next-agenda-sub">'+esc(subLabel)+'</span>'+holBadge+'</div><div class="next-agenda-meta">'+(dTasks.length||dEvs.length?'<span>'+(dTasks.length+dEvs.length)+'</span>':'')+'<button type="button" class="next-agenda-add" data-quick-add="'+dk+'" aria-label="할 일 빠른 추가" title="할 일 빠른 추가">+</button></div></div>'+quickBox+dEvHtml+dTaskHtml+'</div>';
     }).join('');
     const agendaInner='<div class="heading"><div><h1><span class="heading-ico">'+THINGS_ICONS.next(22)+'</span>예정</h1></div><div class="score"><b>'+week7Count+'개</b></div></div>'+composer(day7Keys[0])+'<div class="forecast-detail-head"><div class="forecast-detail-top"><span class="forecast-detail-title">내일 ~ 7일간 일정</span><span class="forecast-detail-count">'+week7Count+'개</span></div><div class="forecast-detail-right">'+renderNextLayoutBtn()+renderPostitToggleBtn(nextPostitMode,'data-toggle-next-view-mode')+renderSortBtn()+'</div></div><div class="forecast-scroll-area">'+sectionsHtml+'</div>';
     if(window.innerWidth>=900){
@@ -2413,7 +2413,7 @@ function listsView(){
     curList=effectiveListId==='__all__'
       ?{id:'__all__',title:'전체목록',isAll:true}
       :(effectiveListId==='__priority__'
-        ?{id:'__priority__',title:'우선순위',isPriority:true}
+        ?{id:'__priority__',title:'중요도',isPriority:true}
         :displayLists.find(l=>l.id===effectiveListId));
     if(!curList){
       if(activeListId===effectiveListId)activeListId=null;
@@ -2434,7 +2434,7 @@ function listsView(){
     const done=all.filter(t=>t.done).sort(completedSortCmp);
     const listIdForForm=(curList.id==='__default__'||curList.isAll||curList.isPriority)?'':curList.id;
     const curIcon=getListIcon(curList);
-    const eyebrowTxt=curList.isAll?'모든 할 일':(curList.isPriority?'우선순위 깃발 항목':'');
+    const eyebrowTxt=curList.isAll?'모든 할 일':(curList.isPriority?'중요도 깃발 항목':'');
     const listProjects=curList.isPriority?[]:(curList.isAll?projects:projects.filter(p=>(p.listId||'')===listIdForForm||(curList.isDefault&&!p.listId)));
     const projCardsHtml=listProjects.map(p=>{
       const cnt=Array.isArray(p.nodes)?p.nodes.length:0;
@@ -2459,9 +2459,9 @@ function listsView(){
   const allActive=(!curProj&&curList&&curList.id==='__all__')?' active-pane-card':'';
   const allCardHtml=(reordering||renaming||deleting)?'':'<div class="list-folder-card'+allActive+'" data-open-list="__all__" role="button" tabindex="0"><div class="list-folder-left"><button type="button" class="list-folder-ico" data-pick-list-icon="__all__" data-pick-list-title="전체목록" title="아이콘 변경" style="border:0">'+allIco+'</button><span class="list-folder-name">전체목록</span></div><div class="list-folder-right"><span>'+allOpenCnt+'개</span><span>›</span></div></div>';
   const prioOpenCnt=tasks.filter(t=>!t.done&&(t.priority==='high'||t.priority==='medium'||t.priority==='low')).length;
-  const prioIco=getListIcon({id:'__priority__',title:'우선순위'});
+  const prioIco=getListIcon({id:'__priority__',title:'중요도'});
   const prioActive=(!curProj&&curList&&curList.id==='__priority__')?' active-pane-card':'';
-  const prioCardHtml=(reordering||renaming||deleting)?'':'<div class="list-folder-card'+prioActive+'" data-open-list="__priority__" role="button" tabindex="0"><div class="list-folder-left"><button type="button" class="list-folder-ico" data-pick-list-icon="__priority__" data-pick-list-title="우선순위" title="아이콘 변경" style="border:0">'+prioIco+'</button><span class="list-folder-name">우선순위</span></div><div class="list-folder-right"><span>'+prioOpenCnt+'개</span><span>›</span></div></div>';
+  const prioCardHtml=(reordering||renaming||deleting)?'':'<div class="list-folder-card'+prioActive+'" data-open-list="__priority__" role="button" tabindex="0"><div class="list-folder-left"><button type="button" class="list-folder-ico" data-pick-list-icon="__priority__" data-pick-list-title="중요도" title="아이콘 변경" style="border:0">'+prioIco+'</button><span class="list-folder-name">중요도</span></div><div class="list-folder-right"><span>'+prioOpenCnt+'개</span><span>›</span></div></div>';
   const cardsHtml=allCardHtml+prioCardHtml+displayLists.map((lst,idx)=>{
     const openCnt=tasksForList(lst).filter(t=>!t.done).length;
     const ico=getListIcon(lst);
@@ -2666,7 +2666,7 @@ function mountTaskDetailPanel(container,id,opts={}){
     if(rep)chips.push('<span class="task-info-chip" data-tap-edit="repeat">'+esc(rep)+'</span>');
     else chips.push('<span class="task-info-chip" data-tap-edit="repeat">↻ 반복 없음</span>');
     chips.push('<span class="task-info-chip" data-info-list-edit title="눌러서 목록 변경">'+curListIcon+' '+esc(curList.title)+'</span>');
-    chips.push('<span class="task-info-chip" data-info-priority-edit title="눌러서 우선순위 변경">'+flagSvg(t.priority,14)+' 우선순위 · '+esc(priorityLabel(t.priority))+'</span>');
+    chips.push('<span class="task-info-chip" data-info-priority-edit title="눌러서 중요도 변경">'+flagSvg(t.priority,14)+' 중요도 · '+esc(priorityLabel(t.priority))+'</span>');
     const curProj=projects.find(p=>Array.isArray(p.nodes)&&p.nodes.some(n=>n.type==='task'&&n.taskId===t.id));
     chips.push('<span class="task-info-chip" data-info-proj-edit title="눌러서 프로젝트로 이동">📁 '+(curProj?esc(curProj.title):'프로젝트에 넣기')+'</span>');
     chips.push('<span class="task-info-chip" data-info-toggle-note style="'+(t.isNote?'background:#fef3c7;color:#a16207':'')+'" title="눌러서 노트/할 일 변환">'+(t.isNote?'📝 노트 (해제)':'📝 노트로 변환')+'</span>');
@@ -3329,7 +3329,7 @@ function renderKbQuickBar(){
     :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.4l2.85 5.77 6.37.93-4.61 4.49 1.09 6.34L12 16.93l-5.7 3 1.09-6.34L2.78 9.1l6.37-.93L12 2.4z"/></svg>';
   const calSvg='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3.5"/><path d="M3 9.5h18M8 2.8v3.2M16 2.8v3.2"/></svg>';
   const hasDraft=Boolean(composerDraft.starred||composerDraft.priority||composerDraft.dateSet||composerDraft.time||composerDraft.repeat||composerDraft.listSet||tagCnt);
-  bar.innerHTML='<div class="kb-quick-bar-left"><button type="button" class="kb-opt-btn'+(composerDraft.starred?' star-active':'')+'" data-kb-star aria-label="중요 별표">'+starSvg+'</button><button type="button" class="kb-opt-btn'+(composerDraft.priority?' active':'')+'" data-kb-priority aria-label="우선순위" title="우선순위">'+flagSvg(composerDraft.priority,16)+'</button><button type="button" class="kb-opt-btn'+(effDate?' active':'')+'" data-kb-date>'+calSvg+'<span>'+esc(dateLabel)+'</span></button><button type="button" class="kb-opt-btn'+(composerDraft.listSet?' active':'')+'" data-kb-list><span>'+listIcon+'</span><span>'+esc(curList.title)+'</span></button><button type="button" class="kb-opt-btn'+(tagCnt?' active':'')+'" data-kb-tag><span>🏷️</span><span>'+(tagCnt?('태그 '+tagCnt):'태그')+'</span></button></div><button type="button" class="kb-reset-btn'+(hasDraft?' has-changes':'')+'" data-kb-reset aria-label="선택 초기화" title="날짜·목록·태그 초기화">×</button>';
+  bar.innerHTML='<div class="kb-quick-bar-left"><button type="button" class="kb-opt-btn'+(composerDraft.starred?' star-active':'')+'" data-kb-star aria-label="중요 별표">'+starSvg+'</button><button type="button" class="kb-opt-btn'+(composerDraft.priority?' active':'')+'" data-kb-priority aria-label="중요도" title="중요도">'+flagSvg(composerDraft.priority,16)+'</button><button type="button" class="kb-opt-btn'+(effDate?' active':'')+'" data-kb-date>'+calSvg+'<span>'+esc(dateLabel)+'</span></button><button type="button" class="kb-opt-btn'+(composerDraft.listSet?' active':'')+'" data-kb-list><span>'+listIcon+'</span><span>'+esc(curList.title)+'</span></button><button type="button" class="kb-opt-btn'+(tagCnt?' active':'')+'" data-kb-tag><span>🏷️</span><span>'+(tagCnt?('태그 '+tagCnt):'태그')+'</span></button></div><button type="button" class="kb-reset-btn'+(hasDraft?' has-changes':'')+'" data-kb-reset aria-label="선택 초기화" title="날짜·목록·태그 초기화">×</button>';
   bar.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
   bar.querySelector('[data-kb-star]').onclick=()=>{composerDraft.starred=!composerDraft.starred;renderKbQuickBar()};
   bar.querySelector('[data-kb-priority]').onclick=()=>openKbPicker('priority');
@@ -3410,7 +3410,7 @@ function openKbPicker(mode){
       bindRepeatPicker(kbRepWrap,()=>composerDraft.repeat,next=>{composerDraft.repeat=next;renderKbQuickBar();renderSheet()});
     }else if(mode==='priority'){
       const prioOpts=[{v:'high',l:'높음'},{v:'medium',l:'중간'},{v:'low',l:'낮음'},{v:'',l:'없음'}];
-      back.innerHTML='<div class="kb-picker-sheet"><div class="kb-picker-head"><button type="button" class="kb-picker-icon-btn" data-kb-close>×</button><h3>우선순위</h3><button type="button" class="kb-picker-icon-btn confirm" data-kb-confirm>✓</button></div><div class="kb-priority-list">'+prioOpts.map(o=>'<button type="button" class="kb-priority-opt'+((composerDraft.priority||'')===o.v?' active':'')+'" data-kb-pick-priority="'+o.v+'">'+flagSvg(o.v,18)+'<span>'+o.l+'</span></button>').join('')+'</div></div>';
+      back.innerHTML='<div class="kb-picker-sheet"><div class="kb-picker-head"><button type="button" class="kb-picker-icon-btn" data-kb-close>×</button><h3>중요도</h3><button type="button" class="kb-picker-icon-btn confirm" data-kb-confirm>✓</button></div><div class="kb-priority-list">'+prioOpts.map(o=>'<button type="button" class="kb-priority-opt'+((composerDraft.priority||'')===o.v?' active':'')+'" data-kb-pick-priority="'+o.v+'">'+flagSvg(o.v,18)+'<span>'+o.l+'</span></button>').join('')+'</div></div>';
       back.querySelectorAll('[data-kb-pick-priority]').forEach(b=>b.onclick=()=>{composerDraft.priority=normalizePriority(b.dataset.kbPickPriority||'');closeSheet(true)});
     }else if(mode==='list'){
       const avail=getOrderedTaskLists();
@@ -3462,7 +3462,8 @@ function moveTaskToDate(id,targetDate,onDone){const t=tasks.find(x=>x.id===id);i
 function confirmMoveTaskToDate(id,targetDate,onDone){const t=tasks.find(x=>x.id===id);if(!t)return;const oldDate=t.date||'',newDate=targetDate||'';if(oldDate===newDate){if(onDone)onDone();return}const label=newDate?fmt(new Date(newDate+'T00:00:00'),{month:'long',day:'numeric',weekday:'short'}):'날짜 없음';const back=document.createElement('div');back.className='modal-back';back.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>할 일 이동</h2><p>“<b>'+esc(t.title)+'</b>” 할 일을 <b>'+esc(label)+'</b>(으)로 이동하시겠습니까?</p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-confirm-move>이동</button></div></div>';document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector('[data-cancel]').onclick=()=>back.remove();back.querySelector('[data-confirm-move]').onclick=()=>{back.remove();moveTaskToDate(id,targetDate,onDone)}}
 function attachTaskDragEvents(task,onMovedCallback){
   const taskId=task.dataset.taskId;
-  if(!taskId)return;
+  if(!taskId||task.dataset.dragBound==='1')return;
+  task.dataset.dragBound='1';
   const srcSortableList=task.closest('.undated-sortable-list');
   const isUndatedSortable=Boolean(srcSortableList&&!task.classList.contains('completed'));
 
@@ -3606,7 +3607,8 @@ function attachTaskDragEvents(task,onMovedCallback){
       if(ghost)ghost.style.display='';
 
       const targetCell=elUnder?elUnder.closest('.cell[data-day], .cal-week-cell[data-day]'):null;
-      const targetGroup=elUnder?elUnder.closest('.next-date-group'):null;
+      const rawGroup=elUnder?elUnder.closest('.next-date-group'):null;
+      const targetGroup=(rawGroup&&!rawGroup.contains(task))?rawGroup:null;
       const targetTimeSec=elUnder?elUnder.closest('.time-dropzone[data-section]'):null;
       const targetForecastCell=elUnder?elUnder.closest('.forecast-cell[data-forecast-date]'):null;
       const rawSortTask=(isUndatedSortable&&elUnder)?elUnder.closest('.undated-sortable-list .task[data-task-id]'):null;
@@ -3710,7 +3712,8 @@ function attachTaskDragEvents(task,onMovedCallback){
       if(dragging&&moved){
         suppressClickUntil=Date.now()+600;
         const targetCell=elUnder?elUnder.closest('.cell[data-day], .cal-week-cell[data-day]'):null;
-        const targetGroup=elUnder?elUnder.closest('.next-date-group'):null;
+        const rawGroup=elUnder?elUnder.closest('.next-date-group'):null;
+        const targetGroup=(rawGroup&&!rawGroup.contains(task))?rawGroup:null;
         const targetTimeSec=elUnder?elUnder.closest('.time-dropzone[data-section]'):null;
         const targetForecastCell=elUnder?elUnder.closest('.forecast-cell[data-forecast-date]'):null;
         const rawSortTask=(isUndatedSortable&&elUnder)?elUnder.closest('.undated-sortable-list .task[data-task-id]'):null;
@@ -3749,6 +3752,11 @@ function setupDragAndDrop(){
   dateGroups.forEach(group=>{
     group.ondragover=e=>{
       e.preventDefault();e.dataTransfer.dropEffect='move';
+      const isOwnGroup=Boolean(draggingUndatedListEl&&group.contains(draggingUndatedListEl));
+      if(isOwnGroup){
+        document.querySelectorAll('.next-date-group, .cell[data-day], .time-dropzone').forEach(g=>g.classList.remove('drag-over'));
+        return;
+      }
       if(!group.classList.contains('drag-over')){
         document.querySelectorAll('.next-date-group, .cell[data-day], .time-dropzone').forEach(g=>g.classList.remove('drag-over'));
         group.classList.add('drag-over');
@@ -4382,7 +4390,7 @@ function openDriveSyncModal(){
   const back=document.createElement('div');
   back.className='modal-back';
   const isOk=Boolean(gdriveAccessToken&&Date.now()<gdriveTokenExpires);
-  back.innerHTML='<div class="modal account-modal"><h2>Google Drive 전체 동기화</h2><p>Supabase가 차단된 사내망에서도 Google Drive 앱 전용 숨김 폴더(appDataFolder)를 통해 <b>프로젝트(아웃라이너)·우선순위·태그·목록·시간</b>까지 스마트폰과 동일하게 동기화합니다.</p><div class="auth-error" role="status">'+(isOk?('Google Drive 연결됨 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'Google Drive에 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gd-close>닫기</button><button class="cancel" type="button" data-gd-sync>지금 동기화</button><button class="save" type="button" data-gd-connect>'+(isOk?'다시 연결':'Drive 연결')+'</button></div></div>';
+  back.innerHTML='<div class="modal account-modal"><h2>Google Drive 전체 동기화</h2><p>Supabase가 차단된 사내망에서도 Google Drive 앱 전용 숨김 폴더(appDataFolder)를 통해 <b>프로젝트(아웃라이너)·중요도·태그·목록·시간</b>까지 스마트폰과 동일하게 동기화합니다.</p><div class="auth-error" role="status">'+(isOk?('Google Drive 연결됨 · 할 일 '+tasks.length+'개 · 프로젝트 '+projects.length+'개'):'Google Drive에 연결해 주세요.')+'</div><div class="actions"><button class="cancel" type="button" data-gd-close>닫기</button><button class="cancel" type="button" data-gd-sync>지금 동기화</button><button class="save" type="button" data-gd-connect>'+(isOk?'다시 연결':'Drive 연결')+'</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-gd-close]').onclick=()=>back.remove();
@@ -5669,7 +5677,7 @@ function openFirebaseAccountModal(){
   const back=document.createElement('div');
   back.className='modal-back';
   back.innerHTML=fbUser
-    ?'<div class="modal account-modal"><h2>🔥 Firebase 실시간 동기화</h2><p><b>'+esc(fbUser.email||'로그인됨')+'</b> 계정으로 실시간 연결되어 있습니다.<br>할 일·프로젝트·우선순위·태그·목록이 PC와 스마트폰 간에 즉시 동기화됩니다.</p><div class="actions"><button class="cancel" type="button" data-close>닫기</button><button class="cancel" type="button" data-fb-sync>지금 동기화</button><button class="save" type="button" data-fb-signout>로그아웃</button></div></div>'
+    ?'<div class="modal account-modal"><h2>🔥 Firebase 실시간 동기화</h2><p><b>'+esc(fbUser.email||'로그인됨')+'</b> 계정으로 실시간 연결되어 있습니다.<br>할 일·프로젝트·중요도·태그·목록이 PC와 스마트폰 간에 즉시 동기화됩니다.</p><div class="actions"><button class="cancel" type="button" data-close>닫기</button><button class="cancel" type="button" data-fb-sync>지금 동기화</button><button class="save" type="button" data-fb-signout>로그아웃</button></div></div>'
     :'<form class="modal account-modal" id="fbAccountForm"><h2>🔥 Firebase 실시간 동기화</h2><p>사내망에서도 사용 가능한 Firebase 실시간 동기화입니다. 같은 이메일과 비밀번호로 로그인하면 PC와 스마트폰이 즉시 동기화됩니다.</p><label for="fb-email">이메일</label><input id="fb-email" name="email" type="email" autocomplete="email" required><label for="fb-password">비밀번호</label><input id="fb-password" name="password" type="password" autocomplete="current-password" minlength="6" required><div class="auth-error" role="status"></div><div class="actions"><button class="cancel" type="button" data-close>닫기</button><button class="cancel" type="button" data-fb-signup>계정 만들기</button><button class="save" type="submit">로그인</button></div></form>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
@@ -5799,7 +5807,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v276')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v277')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
