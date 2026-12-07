@@ -654,7 +654,7 @@ html.dark .quick-add-box{background:#18202c;border-color:#2a3444}
 .forecast-detail-head{flex-direction:column;align-items:stretch;gap:8px}
 .forecast-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .forecast-detail-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.forecast-detail-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.forecast-detail-right{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 /* Tag Post-it Board View */
 .postit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:8px 2px 6px}
 @media(min-width:900px){.postit-grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px;padding:10px 4px 8px}}
