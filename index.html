@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=285">
+<link rel="stylesheet" href="./styles.css?v=286">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=285"></script></script></script></script>
+<script src="./stats.js?v=286"></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -907,7 +907,7 @@ function reorderUndatedTasks(fromId,toId,insertAfter,visibleIds){
   if(fbUser&&fbReady)scheduleFirebaseSync();
   render();
 }
-function to24(v){if(!v)return '';if(/^\d\d:\d\d$/.test(v))return v;const m=String(v).match(/(오전|오후)\s*(\d{1,2}):(\d{2})/);if(!m)return '';let h=Number(m[2])%12;if(m[1]==='오후')h+=12;return String(h).padStart(2,'0')+':'+m[3]}
+function to24(v){if(!v)return '';const s=String(v).trim();if(!s)return '';const ampm=s.match(/(오전|오후)\s*(\d{1,2}):(\d{2})/);if(ampm){let h=Number(ampm[2])%12;const m=Number(ampm[3]);if(ampm[1]==='오후')h+=12;return(h>=0&&h<=23&&m>=0&&m<=59)?(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')):''}const sep=s.match(/^(\d{1,2})[:.\s](\d{1,2})$/);if(sep){const h=Number(sep[1]),m=Number(sep[2]);return(h>=0&&h<=23&&m>=0&&m<=59)?(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')):''}const digits=s.replace(/\D/g,'');if(digits===s){let h=-1,m=0;if(digits.length<=2){h=Number(digits);m=0}else if(digits.length===3){h=Number(digits[0]);m=Number(digits.slice(1))}else if(digits.length===4){h=Number(digits.slice(0,2));m=Number(digits.slice(2))}if(h>=0&&h<=23&&m>=0&&m<=59)return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}return ''}
 function syncNativeWidget(){try{if(!window.HaruNative||typeof window.HaruNative.syncWidget!=='function')return;const todayStr=dayKey(now),endStr=dayKey(moveDay(now,6)),items=[],wdNames=['일','월','화','수','목','금','토'];const dateLabelFor=ds=>{if(!ds)return '';if(ds<todayStr)return '지남';if(ds===todayStr)return '오늘';if(ds===dayKey(moveDay(now,1)))return '내일';const d=new Date(ds+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+wdNames[d.getDay()]+')'};for(let i=0;i<7;i++){const dStr=dayKey(moveDay(now,i));for(const ev of getEventsForDate(dStr)){items.push({kind:'event',date:dStr,dateLabel:dateLabelFor(dStr),time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4',starred:false,overdue:false})}}const openTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=endStr);for(const t of openTasks){items.push({kind:'task',date:t.date,dateLabel:dateLabelFor(t.date),time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4',starred:Boolean(t.starred),overdue:t.date<todayStr})}items.sort((a,b)=>{const dc=(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99');if(dc!==0)return dc;const ta=(a.time&&a.time!=='종일')?a.time:(a.kind==='event'?'00:00':'99:99');const tb=(b.time&&b.time!=='종일')?b.time:(b.kind==='event'?'00:00':'99:99');if(ta!==tb)return ta.localeCompare(tb);return (a.kind==='event'?0:1)-(b.kind==='event'?0:1)});const todayCount=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr).length;const wStart=moveDay(now,-((now.getDay()+6)%7));const wEnd=moveDay(wStart,6);const weekRange=(wStart.getMonth()+1)+'/'+wStart.getDate()+' ~ '+(wEnd.getMonth()+1)+'/'+wEnd.getDate();const weekDays=[];for(let i=0;i<7;i++){const wdDate=moveDay(wStart,i);const dStr=dayKey(wdDate);const dItems=[];for(const ev of getEventsForDate(dStr)){dItems.push({kind:'event',time:ev.isAllDay?'':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4'})}const dTasks=tasks.filter(t=>!t.done&&!t.isNote&&t.date===dStr).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));for(const t of dTasks){dItems.push({kind:'task',time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4'})}weekDays.push({date:dStr,dayNum:wdDate.getDate(),wdLabel:wdNames[wdDate.getDay()],isToday:dStr===todayStr,isSat:wdDate.getDay()===6,isSun:wdDate.getDay()===0,items:dItems.slice(0,6)})}window.HaruNative.syncWidget(JSON.stringify({updatedAt:Date.now(),todayStr,todayCount,weekRange,weekDays,items:items.slice(0,50)}))}catch(_){}}
 function syncNativeAlarms(){try{if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function'){const taskPayloads=tasks.filter(t=>!t.done&&t.date&&t.time).map(t=>{const r=calcReminderTarget(t.date,t.time,t.remindOffset);return r?{id:t.id,title:(r.offset?('['+r.offset+'분전] '):'')+t.title,date:r.date,time:r.time}:null}).filter(Boolean);const evPayloads=[];const base=new Date();base.setHours(0,0,0,0);for(let i=0;i<60;i++){const dk=dayKey(moveDay(base,i));for(const ev of calendarEvents){if(!ev.isHoliday&&!ev.isAllDay&&ev.time&&doesEventOccurOnDate(ev,dk)){const r=calcReminderTarget(dk,ev.time,ev.remindOffset??15);if(r)evPayloads.push({id:'ev_'+ev.id+'_'+dk,title:(r.offset?('['+r.offset+'분전] '):'')+'📅 '+ev.title,date:r.date,time:r.time})}}}window.HaruNative.syncAlarms(JSON.stringify([...taskPayloads,...evPayloads]))}}catch(_){}syncNativeWidget()}
 function updateAppBadge(){try{if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{});if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'SET_BADGE',count:0})}if(window.HaruNative&&typeof window.HaruNative.updateBadge==='function'){window.HaruNative.updateBadge(0)}}catch(_){}}
@@ -3037,7 +3037,11 @@ function edit(id,focusField='title',onCancel=null){
   const back=document.createElement('div');
   back.className='modal-back';
   const curRem=normalizeRemindOffset(t.remindOffset);
-  back.innerHTML='<form class="modal" data-edit-form autocomplete="off" data-task-id="'+esc(t.id)+'"><input id="edit-title" name="title" type="search" placeholder="할 일 내용" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required value="'+esc(t.title)+'" style="font-size:16px;font-weight:650"><div class="edit-row-grid"><input id="edit-date" name="date" type="date" aria-label="날짜" value="'+esc(t.date)+'"><input id="edit-time" name="time" type="time" aria-label="시간" value="'+esc(t.time)+'"></div><div class="edit-row-grid" style="margin-top:8px"><label for="edit-remind" style="margin:0;align-self:center;font-size:13px;color:var(--muted)">🔔 미리 알림</label><select id="edit-remind" name="remindOffset" aria-label="미리 알림"><option value="0"'+(curRem===0?' selected':'')+'>정각</option><option value="15"'+(curRem===15?' selected':'')+'>15분 전</option><option value="30"'+(curRem===30?' selected':'')+'>30분 전</option></select></div><div id="editRepeatWrap"></div><textarea id="edit-description" name="description" autocomplete="off" rows="4" maxlength="8192" placeholder="보충 설명을 입력하세요." style="margin-top:8px">'+esc(t.description||'')+'</textarea><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-save>저장</button></div></form>';
+  const isPcTimeInput=window.innerWidth>680;
+  const timeInputHtml=isPcTimeInput
+    ?'<input id="edit-time" name="time" type="text" inputmode="numeric" maxlength="5" placeholder="24시간 (예: 1430)" autocomplete="off" aria-label="시간" value="'+esc(t.time)+'">'
+    :'<input id="edit-time" name="time" type="time" aria-label="시간" value="'+esc(t.time)+'">';
+  back.innerHTML='<form class="modal" data-edit-form autocomplete="off" data-task-id="'+esc(t.id)+'"><input id="edit-title" name="title" type="search" placeholder="할 일 내용" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required value="'+esc(t.title)+'" style="font-size:16px;font-weight:650"><div class="edit-row-grid"><input id="edit-date" name="date" type="date" aria-label="날짜" value="'+esc(t.date)+'">'+timeInputHtml+'</div><div class="edit-row-grid" style="margin-top:8px"><label for="edit-remind" style="margin:0;align-self:center;font-size:13px;color:var(--muted)">🔔 미리 알림</label><select id="edit-remind" name="remindOffset" aria-label="미리 알림"><option value="0"'+(curRem===0?' selected':'')+'>정각</option><option value="15"'+(curRem===15?' selected':'')+'>15분 전</option><option value="30"'+(curRem===30?' selected':'')+'>30분 전</option></select></div><div id="editRepeatWrap"></div><textarea id="edit-description" name="description" autocomplete="off" rows="4" maxlength="8192" placeholder="보충 설명을 입력하세요." style="margin-top:8px">'+esc(t.description||'')+'</textarea><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-save>저장</button></div></form>';
   document.body.appendChild(back);
   back.addEventListener('click',e=>{if(e.target===back){back.remove();if(typeof onCancel==='function')onCancel()}});
   back.querySelector('[data-cancel]').onclick=()=>{back.remove();if(typeof onCancel==='function')onCancel()};
@@ -3060,10 +3064,18 @@ function edit(id,focusField='title',onCancel=null){
     if(e)e.preventDefault();
     const newTitle=titleInp.value.trim();
     if(!newTitle){titleInp.focus();return}
+    const rawTime=(timeInp.value||'').trim();
+    const parsedTime=rawTime?to24(rawTime):'';
+    if(rawTime&&!parsedTime){
+      showNotice('시간은 24시간 숫자(예: 0930, 14:30)로 입력해 주세요.');
+      timeInp.focus();
+      if(typeof timeInp.select==='function')timeInp.select();
+      return;
+    }
     let targetTask=tasks.find(x=>x.id===id)||t;
     targetTask.title=newTitle;
     targetTask.date=dateInp.value||'';
-    targetTask.time=to24(timeInp.value||'');
+    targetTask.time=parsedTime;
     targetTask.remindOffset=remindSel?normalizeRemindOffset(remindSel.value):0;
     targetTask.repeat=draftRepeat||'';
     if(targetTask.repeat&&!targetTask.date)targetTask.date=getInitialRepeatDate(targetTask.repeat);
@@ -3082,10 +3094,15 @@ function edit(id,focusField='title',onCancel=null){
   form.onsubmit=handleSave;
   saveBtn.onclick=handleSave;
   titleInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();handleSave(e)}};
+  if(isPcTimeInput&&timeInp){
+    timeInp.onblur=()=>{const f=to24(timeInp.value||'');if(f)timeInp.value=f};
+    timeInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();handleSave(e)}};
+  }
   const focusMap={title:titleInp,date:dateInp,time:timeInp,repeat:repeatWrap,description:descInp};
   const focusTarget=focusMap[focusField]||titleInp;
   if(focusTarget&&typeof focusTarget.focus==='function')focusTarget.focus();
-  if((focusField==='date'||focusField==='time')&&typeof focusTarget.showPicker==='function'){try{focusTarget.showPicker()}catch(_){}}
+  if(isPcTimeInput&&focusField==='time'&&typeof timeInp.select==='function')timeInp.select();
+  if((focusField==='date'||(!isPcTimeInput&&focusField==='time'))&&typeof focusTarget.showPicker==='function'){try{focusTarget.showPicker()}catch(_){}}
 }
 async function askNotice(){if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function')return true;if(!('Notification'in window))return false;if(Notification.permission==='granted')return true;if(Notification.permission==='denied'){showNotice('브라우저 설정에서 사이트 알림을 허용해 주세요.');return false}return await Notification.requestPermission()==='granted'}
 function showNotice(text){const n=document.createElement('div');n.className='notice';n.textContent=text;document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
@@ -6375,7 +6392,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v285')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v286')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
