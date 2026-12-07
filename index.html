@@ -12,16 +12,17 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=278">
+<link rel="stylesheet" href="./styles.css?v=279">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
 <noscript><p style="padding:24px">이 앱을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=278"></script>
+<script src="./stats.js?v=279"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4260,10 +4261,38 @@ function initGdriveClient(){
   });
   return gdriveClient;
 }
+let gsiLoadPromise=null;
+function ensureGoogleGsiLoaded(){
+  if(window.google?.accounts?.oauth2)return Promise.resolve(true);
+  if(gsiLoadPromise)return gsiLoadPromise;
+  gsiLoadPromise=new Promise((resolve,reject)=>{
+    const doneOk=()=>{gsiLoadPromise=null;resolve(true)};
+    const doneErr=msg=>{gsiLoadPromise=null;reject(new Error(msg))};
+    const timer=setTimeout(()=>{
+      if(window.google?.accounts?.oauth2)doneOk();
+      else doneErr('Google 로그인(accounts.google.com)을 불러오지 못했어요. 사내망 차단 또는 네트워크 상태를 확인해 주세요.');
+    },6000);
+    const existing=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+    if(existing){
+      const poll=setInterval(()=>{
+        if(window.google?.accounts?.oauth2){clearInterval(poll);clearTimeout(timer);doneOk()}
+      },120);
+      existing.addEventListener('error',()=>{clearInterval(poll);clearTimeout(timer);doneErr('Google 로그인(accounts.google.com)이 차단되어 불러오지 못했어요. 사내망 제한 여부를 확인해 주세요.')},{once:true});
+      return;
+    }
+    const s=document.createElement('script');
+    s.src='https://accounts.google.com/gsi/client';
+    s.async=true;s.defer=true;
+    s.onload=()=>{clearTimeout(timer);if(window.google?.accounts?.oauth2)doneOk();else doneErr('Google 로그인 초기화에 실패했어요.')};
+    s.onerror=()=>{clearTimeout(timer);doneErr('Google 로그인(accounts.google.com)이 차단되어 불러오지 못했어요. 사내망 제한 여부를 확인해 주세요.')};
+    document.head.appendChild(s);
+  });
+  return gsiLoadPromise;
+}
 function requestGdriveToken(promptMode='consent'){
-  return new Promise((resolve,reject)=>{
+  const run=()=>new Promise((resolve,reject)=>{
     const client=initGdriveClient();
-    if(!client){reject(new Error('Google 로그인 라이브러리를 아직 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));return}
+    if(!client){reject(new Error('Google 로그인(accounts.google.com)을 불러오지 못했어요. 사내망 차단 또는 네트워크 상태를 확인해 주세요.'));return}
     let settled=false;
     const timeoutMs=promptMode===''?10000:60000;
     const timer=setTimeout(()=>{
@@ -4288,6 +4317,8 @@ function requestGdriveToken(promptMode='consent'){
     };
     client.requestAccessToken({prompt:promptMode});
   });
+  if(window.google?.accounts?.oauth2)return run();
+  return ensureGoogleGsiLoaded().then(()=>run());
 }
 async function ensureGdriveToken(manual=false){
   if(gdriveAccessToken&&Date.now()<gdriveTokenExpires)return true;
@@ -6026,7 +6057,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v278')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v279')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
