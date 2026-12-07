@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=281">
+<link rel="stylesheet" href="./styles.css?v=282">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=281"></script></script>
+<script src="./stats.js?v=282"></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2639,7 +2639,7 @@ function mountTaskDetailPanel(container,id,opts={}){
   if(!Array.isArray(t.subtasks))t.subtasks=[];
   if(!Array.isArray(t.attachments))t.attachments=[];
   if(isInline&&pcTaskPaneState.taskId!==id){
-    pcTaskPaneState={taskId:id,listEditOpen:false,priorityEditOpen:false,projectEditOpen:false,tagEditOpen:Boolean(opts.tagEditOpen),descBoxOpen:Boolean(t.description&&t.description.trim()),subBoxOpen:Array.isArray(t.subtasks)&&t.subtasks.length>0,attBoxOpen:false};
+    pcTaskPaneState={taskId:id,listEditOpen:false,priorityEditOpen:false,projectEditOpen:false,tagEditOpen:Boolean(opts.tagEditOpen),descBoxOpen:Boolean(t.description&&t.description.trim()),subBoxOpen:Array.isArray(t.subtasks)&&t.subtasks.length>0,attBoxOpen:Array.isArray(t.attachments)&&t.attachments.length>0};
   }
   let tagEditOpen=isInline?pcTaskPaneState.tagEditOpen:Boolean(opts.tagEditOpen);
   let listEditOpen=isInline?pcTaskPaneState.listEditOpen:false;
@@ -2647,7 +2647,7 @@ function mountTaskDetailPanel(container,id,opts={}){
   let projectEditOpen=isInline?pcTaskPaneState.projectEditOpen:false;
   let descBoxOpen=isInline?(pcTaskPaneState.descBoxOpen!==null?pcTaskPaneState.descBoxOpen:Boolean(t.description&&t.description.trim())):Boolean(t.description&&t.description.trim());
   let subBoxOpen=isInline?(pcTaskPaneState.subBoxOpen!==null?pcTaskPaneState.subBoxOpen:(Array.isArray(t.subtasks)&&t.subtasks.length>0)):(Array.isArray(t.subtasks)&&t.subtasks.length>0);
-  let attBoxOpen=isInline?pcTaskPaneState.attBoxOpen:false;
+  let attBoxOpen=isInline?(pcTaskPaneState.attBoxOpen!==null?pcTaskPaneState.attBoxOpen:(Array.isArray(t.attachments)&&t.attachments.length>0)):(Array.isArray(t.attachments)&&t.attachments.length>0);
   const syncInlineState=()=>{
     if(isInline)pcTaskPaneState={taskId:id,listEditOpen,priorityEditOpen,projectEditOpen,tagEditOpen,descBoxOpen,subBoxOpen,attBoxOpen};
   };
@@ -2711,7 +2711,7 @@ function mountTaskDetailPanel(container,id,opts={}){
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
           const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
           const isDrive=String(a.path||'').startsWith('gdrive:');
-          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isDrive?'<span class="att-drive-badge" title="Google Drive에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isDrive?'<span class="att-drive-badge" title="Google Drive에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="att-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="첨부파일 삭제">삭제</button></div>';
         }).join('')+'</div>'
       :'';
     const tagsChipsHtml=renderTagChips(t.tags);
@@ -2833,23 +2833,12 @@ function mountTaskDetailPanel(container,id,opts={}){
     back.querySelectorAll('[data-info-att-open]').forEach(btn=>{
       btn.onclick=()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.infoAttOpen);
-        if(att)openTaskAttachment(att);
+        if(att)openTaskAttachment(att,t.id,()=>renderInfoBody());
       };
     });
     back.querySelectorAll('[data-info-att-del]').forEach(btn=>{
-      btn.onclick=async()=>{
-        const att=t.attachments.find(a=>a.id===btn.dataset.infoAttDel);
-        t.attachments=t.attachments.filter(a=>a.id!==btn.dataset.infoAttDel);
-        if(String(att?.path||'').startsWith('gdrive:')){
-          deleteDriveAttachmentFile(att.path);
-        }else if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
-          try{firebase.storage().ref(att.path).delete().catch(()=>{})}catch(_){}
-        }
-        t.localUpdated=new Date().toISOString();
-        persist();
-        if(fbUser&&fbReady)scheduleFirebaseSync();
-        render();
-        renderInfoBody();
+      btn.onclick=()=>{
+        confirmAndDeleteAttachment(t.id,btn.dataset.infoAttDel,()=>renderInfoBody());
       };
     });
     const infoDriveBtn=back.querySelector('[data-att-connect-drive]');
@@ -3888,7 +3877,7 @@ function bindRowActionButtons(rootEl,onAfter=null){
     e.stopPropagation();
     const t=tasks.find(x=>x.id===b.dataset.openAtt);
     const att=t?.attachments?.find(a=>a.id===b.dataset.attId);
-    if(att)openTaskAttachment(att);
+    if(att)openTaskAttachment(att,t.id,onAfter);
   });
 }
 function showDayPopup(date,anchor){document.querySelector('.day-popover-back')?.remove();const items=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));const dayEvents=getEventsForDate(date).filter(isEventVisible);const buildDayEventsHtml=evs=>evs.length?'<div class="next-events-wrap" style="margin-bottom:8px">'+evs.map(ev=>{if(ev.isHoliday)return '<div class="next-event-card"><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">공휴일</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">종일</span></div>';const idx=calendarEvents.indexOf(ev);const timeLbl=isMultiDayEvent(ev)?esc(formatEventRangeLabel(ev)):(ev.isAllDay?'종일':esc(ev.time+(ev.endTime?' ~ '+ev.endTime:'')));return '<div class="next-event-card" data-cal-ev-idx="'+idx+'" style="cursor:pointer" title="눌러서 일정 수정·삭제"><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">'+(getEventCategory(ev)==='work'?'업무':'개인')+'</span><span class="cal-event-title">'+(ev.repeat?'↻ ':'')+esc(ev.title)+'</span><span class="cal-event-time">'+timeLbl+'</span></div>'}).join('')+'</div>':'';const evHtml=buildDayEventsHtml(dayEvents);let selectedCalType=(localStorage.getItem(LAST_CAL_TYPE_KEY)==='work'?'work':'personal');const back=document.createElement('div');back.className='day-popover-back';back.innerHTML='<div class="day-popover" data-date="'+esc(date)+'" role="dialog" aria-modal="true"><div class="day-popover-head"><div class="day-popover-title">'+fmt(new Date(date+'T00:00:00'),{month:'long',day:'numeric',weekday:'long'})+(showLunar?'<span style="font-size:12px;font-weight:500;color:var(--muted);margin-left:6px">(음 '+getLunarLabel(date)+')</span>':'')+'</div><button class="day-popover-close" type="button" aria-label="닫기">×</button></div><div class="day-popover-list">'+evHtml+(items.length?'<div class="list">'+items.map(row).join('')+'</div>':(dayEvents.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'))+'</div><div class="day-pop-mode-bar"><button type="button" class="day-pop-mode active" data-pop-mode="task">✓ 할 일 추가</button><button type="button" class="day-pop-mode" data-pop-mode="event">📅 일정 추가</button></div><div class="day-popover-add"><input type="search" placeholder="새 할 일 추가…" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><button type="button">+ 추가</button></div><form class="day-event-form" id="dayEventForm" autocomplete="off"><div class="cal-type-seg" id="evCalTypeSeg"><button type="button" class="cal-type-btn personal'+(selectedCalType==='personal'?' active':'')+'" data-cal-type="personal"><span class="cal-dot personal"></span>개인</button><button type="button" class="cal-type-btn work'+(selectedCalType==='work'?' active':'')+'" data-cal-type="work"><span class="cal-dot work"></span>업무</button></div><input type="search" id="evTitleInp" placeholder="일정 제목 (예: 10시 회의, 연가/홍길동)" autocomplete="off" required><div class="day-event-dates"><input type="date" id="evStartDate" value="'+esc(date)+'" aria-label="시작일"><span style="color:var(--muted);font-size:12px">~</span><input type="date" id="evEndDate" value="'+esc(date)+'" min="'+esc(date)+'" aria-label="종료일"></div><div class="day-event-row"><label class="day-event-allday"><input type="checkbox" id="evAllDayChk"> 종일</label><input type="time" id="evStartTime" value="09:00" aria-label="시작 시간"><span style="color:var(--muted);font-size:12px">~</span><input type="time" id="evEndTime" value="10:00" aria-label="종료 시간"></div><select id="evRemindSel" aria-label="미리 알림"><option value="0">🔔 정각 알림</option><option value="15" selected>🔔 15분 전 알림</option><option value="30">🔔 30분 전 알림</option></select><select id="evRepeatSel" aria-label="일정 반복"><option value="">반복 없음</option><option value="weekly">매주 반복</option><option value="monthly">매월 반복</option><option value="yearly">매년 반복 (양력)</option><option value="lunar_yearly">매년 반복 (음력)</option></select><button type="submit" class="day-event-submit" id="evSubmitBtn">일정 등록</button></form></div>';document.body.appendChild(back);const popup=back.querySelector('.day-popover'),rect=anchor.getBoundingClientRect(),width=Math.min(540,window.innerWidth-20),left=Math.round((window.innerWidth-width)/2);popup.style.width=width+'px';popup.style.left=left+'px';const popupInput=back.querySelector('.day-popover-add input');const addBox=back.querySelector('.day-popover-add');const addBtn=back.querySelector('.day-popover-add button');const evForm=back.querySelector('#dayEventForm');const evTitleInp=back.querySelector('#evTitleInp');const evStartDate=back.querySelector('#evStartDate');const evEndDate=back.querySelector('#evEndDate');back.querySelectorAll('#evCalTypeSeg [data-cal-type]').forEach(btn=>{btn.onclick=e=>{e.stopPropagation();selectedCalType=btn.dataset.calType;back.querySelectorAll('#evCalTypeSeg [data-cal-type]').forEach(x=>x.classList.toggle('active',x===btn))}});const evAllDayChk=back.querySelector('#evAllDayChk');const evStartTime=back.querySelector('#evStartTime');const evEndTime=back.querySelector('#evEndTime');const evRepeatSel=back.querySelector('#evRepeatSel');const evRemindSel=back.querySelector('#evRemindSel');const evSubmitBtn=back.querySelector('#evSubmitBtn');let evTimeEdited=false;const syncAllDayUi=()=>{const dis=evAllDayChk.checked;evStartTime.disabled=dis;evEndTime.disabled=dis;evStartTime.style.opacity=dis?'0.45':'1';evEndTime.style.opacity=dis?'0.45':'1'};const addOneHour=tStr=>{const [sh,sm]=String(tStr||'09:00').split(':').map(Number);const tm=Math.min(23*60+59,(sh||0)*60+(sm||0)+60);return String(Math.floor(tm/60)).padStart(2,'0')+':'+String(tm%60).padStart(2,'0')};evStartDate.onchange=()=>{evEndDate.min=evStartDate.value||'';if(!evEndDate.value||evEndDate.value<evStartDate.value)evEndDate.value=evStartDate.value};evEndDate.onchange=()=>{if(evEndDate.value&&evStartDate.value&&evEndDate.value>evStartDate.value){evAllDayChk.checked=true;evTimeEdited=true;syncAllDayUi()}};evTitleInp.oninput=()=>{if(evTimeEdited)return;const p=parse(evTitleInp.value,date);if(p.time){evAllDayChk.checked=false;syncAllDayUi();evStartTime.value=p.time;evEndTime.value=addOneHour(p.time)}};evStartTime.onchange=()=>{evTimeEdited=true};evEndTime.onchange=()=>{evTimeEdited=true};back.querySelectorAll('[data-pop-mode]').forEach(btn=>{btn.onclick=e=>{e.stopPropagation();const mode=btn.dataset.popMode;back.querySelectorAll('[data-pop-mode]').forEach(x=>x.classList.toggle('active',x===btn));if(mode==='event'){addBox.style.display='none';evForm.classList.add('active');setTimeout(()=>evTitleInp.focus(),20)}else{evForm.classList.remove('active');addBox.style.display='flex';setTimeout(()=>popupInput.focus(),20)}positionDayPopup()}});evAllDayChk.onchange=()=>{evTimeEdited=true;syncAllDayUi()};evForm.onsubmit=async e=>{e.preventDefault();e.stopPropagation();const rawTitle=evTitleInp.value.trim();if(!rawTitle){evTitleInp.focus();return}const parsedEv=parse(rawTitle,date);const title=parsedEv.title||rawTitle;const pickedStart=evStartDate.value||date;const pickedEnd=(evEndDate.value&&evEndDate.value>pickedStart)?evEndDate.value:'';const evDate=pickedEnd?pickedStart:(pickedStart!==date?pickedStart:(parsedEv.date||date));const useParsedTime=Boolean(parsedEv.time)&&!pickedEnd;const isAllDay=pickedEnd?true:(useParsedTime&&!evTimeEdited?false:evAllDayChk.checked);const startTime=(useParsedTime&&!evTimeEdited)?parsedEv.time:evStartTime.value;const endTime=(useParsedTime&&!evTimeEdited)?addOneHour(parsedEv.time):evEndTime.value;evSubmitBtn.disabled=true;evSubmitBtn.textContent='등록 중…';try{if(selectedCalType==='work'&&!showCalWork){showCalWork=true;try{localStorage.setItem(CAL_SHOW_WORK_KEY,'true')}catch(_){}}if(selectedCalType==='personal'&&!showCalPersonal){showCalPersonal=true;try{localStorage.setItem(CAL_SHOW_PERSONAL_KEY,'true')}catch(_){}}await createGoogleCalendarEvent({calendarId:selectedCalType,title,date:evDate,endDate:pickedEnd,isAllDay,startTime,endTime,repeat:evRepeatSel?evRepeatSel.value:'',remindOffset:evRemindSel?normalizeRemindOffset(evRemindSel.value):0});evTitleInp.value='';evStartDate.value=date;evEndDate.value=date;evEndDate.min=date;evAllDayChk.checked=false;syncAllDayUi();if(evRemindSel)evRemindSel.value='15';evTimeEdited=false;const listWrap=back.querySelector('.day-popover-list');const bindEventCards=()=>{back.querySelectorAll('[data-cal-ev-idx]').forEach(card=>{card.onclick=e=>{e.stopPropagation();const ev=calendarEvents[Number(card.dataset.calEvIdx)];if(ev)openCalendarEventModal(ev,()=>{const uEvs=getEventsForDate(date).filter(isEventVisible);const uItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=buildDayEventsHtml(uEvs)+(uItems.length?'<div class="list">'+uItems.map(row).join('')+'</div>':(uEvs.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'));bindEventCards();bindListTasks(listWrap);positionDayPopup()})}})};const bindListTasks=root=>{root.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});root.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});root.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));root.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(root,()=>reopenDayPopup(date))};bindEventCards();const updatedEvs=getEventsForDate(date).filter(isEventVisible);const updatedItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=buildDayEventsHtml(updatedEvs)+(updatedItems.length?'<div class="list">'+updatedItems.map(row).join('')+'</div>':(updatedEvs.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'));bindEventCards();bindListTasks(listWrap);showNotice('“'+title+'” 일정을 추가했어요.');positionDayPopup()}catch(err){showNotice(err.message||'일정 등록에 실패했어요.')}finally{evSubmitBtn.disabled=false;evSubmitBtn.textContent='일정 등록'}};evForm.onclick=e=>e.stopPropagation();function positionDayPopup(){if(!back.isConnected)return;const vv=window.visualViewport;const vh=vv?vv.height:window.innerHeight;const vTop=vv?vv.offsetTop:0;const kbBarEl=document.getElementById('kbQuickBar');const kbBarH=kbBarEl?(kbBarEl.offsetHeight||48)+6:0;const isKbOpen=document.activeElement===popupInput||(vv&&vv.height<window.screen.height*0.75);const bottomPad=12+(isKbOpen?kbBarH:0);const maxH=Math.max(150,Math.min(540,vh-bottomPad-12));popup.style.maxHeight=maxH+'px';const rawPopH=popup.getBoundingClientRect().height;const popH=Math.min(rawPopH||maxH,maxH);let top=rect.bottom+7;if(top+popH>vTop+vh-bottomPad){top=rect.top-popH-7}if(top+popH>vTop+vh-bottomPad||isKbOpen){top=vTop+vh-popH-bottomPad}top=Math.max(vTop+12,top);popup.style.top=top+'px'}positionDayPopup();const onVvChange=()=>{positionDayPopup();if(document.activeElement===popupInput)popup.scrollTop=popup.scrollHeight};window.visualViewport?.addEventListener('resize',onVvChange);window.visualViewport?.addEventListener('scroll',onVvChange);window.addEventListener('resize',onVvChange);function closePopup(){window.visualViewport?.removeEventListener('resize',onVvChange);window.visualViewport?.removeEventListener('scroll',onVvChange);window.removeEventListener('resize',onVvChange);back.remove()}back.onclick=e=>{if(e.target===back)closePopup()};back.querySelector('.day-popover-close').onclick=closePopup;back.querySelectorAll('[data-cal-ev-idx]').forEach(card=>{card.onclick=e=>{e.stopPropagation();const ev=calendarEvents[Number(card.dataset.calEvIdx)];if(ev)openCalendarEventModal(ev,()=>reopenDayPopup(date))}});back.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});back.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});back.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));back.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(back,()=>reopenDayPopup(date));function submitPopupTask(){const val=popupInput.value.trim();if(!val)return;const raw=parse(val,date);if(!raw.title)return;const p=applyComposerDraft(raw,date,'');if(p.time)askNotice();const task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...p,date:p.date||date,done:false,notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(task);selected=task.date;resetComposerDraft();persist();if(googleAccessToken)syncGoogleTasks(false);const listWrap=back.querySelector('.day-popover-list');const newEvs=getEventsForDate(date).filter(isEventVisible);const newItems=tasks.filter(t=>t.date===date&&!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));listWrap.innerHTML=buildDayEventsHtml(newEvs)+(newItems.length?'<div class="list">'+newItems.map(row).join('')+'</div>':(newEvs.length?'':'<div class="day-popover-empty">이 날은 비어 있어요.</div>'));listWrap.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();handleToggleWithAnimation(b.dataset.toggle,b,()=>reopenDayPopup(date))});listWrap.querySelectorAll('.task[data-task-id]').forEach(card=>{card.onclick=e=>{if(e.target.closest('.check,.delete,.subtask-mini-chk,.att-chip,.swipe-btn,.note-icon'))return;closePopup();viewTask(card.dataset.taskId)}});listWrap.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>confirmDeleteTask(b.dataset.delete,()=>reopenDayPopup(date)));listWrap.querySelectorAll('.task').forEach(t=>attachTaskDragEvents(t,()=>reopenDayPopup(date)));bindRowActionButtons(listWrap,()=>reopenDayPopup(date));popupInput.value='';popupInput.focus();positionDayPopup()}addBtn.onclick=submitPopupTask;popupInput.addEventListener('focus',()=>{setTimeout(onVvChange,60);setTimeout(onVvChange,220);setTimeout(onVvChange,420)});popupInput.addEventListener('blur',()=>{setTimeout(positionDayPopup,120)});popupInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitPopupTask()}});popupInput.addEventListener('click',e=>e.stopPropagation());back.querySelector('.day-popover-add').addEventListener('click',e=>e.stopPropagation())}let calSwitching=false;
@@ -4465,17 +4454,67 @@ async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort
     xhr.send(file);
   });
 }
-function deleteDriveAttachmentFile(path){
-  if(!path||!String(path).startsWith('gdrive:'))return;
-  if(!isGdriveAttachmentReady())return;
+async function deleteDriveAttachmentFile(path,interactive=false){
+  if(!path||!String(path).startsWith('gdrive:'))return {ok:false,skipped:true};
   const fileId=String(path).slice(7);
-  if(!fileId)return;
+  if(!fileId)return {ok:false,skipped:true};
+  if(!isGdriveAttachmentReady()){
+    if(!interactive)return {ok:false,reason:'Google Drive에 연결되어 있지 않아 Drive 원본은 삭제하지 못했어요.'};
+    try{await ensureGdriveFileToken(true)}catch(e){return {ok:false,reason:e?.message||'Google Drive 인증이 취소되어 Drive 원본은 삭제하지 못했어요.'}}
+  }
   try{
-    fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId),{
+    const res=await fetchWithTimeout('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId),{
       method:'DELETE',
       headers:{Authorization:'Bearer '+gdriveAccessToken}
-    }).catch(()=>{});
-  }catch(_){}
+    },15000);
+    if(res.status===204||res.status===200||res.status===404)return {ok:true};
+    if(res.status===401){
+      gdriveAccessToken='';gdriveTokenExpires=0;gdriveHasFileScope=false;localStorage.removeItem(GDRIVE_TOKEN_KEY);
+      return {ok:false,reason:'Google Drive 인증이 만료되어 Drive 원본을 삭제하지 못했어요.'};
+    }
+    const errData=await res.json().catch(()=>({}));
+    return {ok:false,reason:errData.error?.message||('Google Drive 삭제 오류 ('+res.status+')')};
+  }catch(e){
+    return {ok:false,reason:e?.message||'Google Drive 삭제 중 오류가 발생했어요.'};
+  }
+}
+function confirmAndDeleteAttachment(taskId,attId,onAfterDelete){
+  const curTask=tasks.find(x=>x.id===taskId);
+  const att=curTask?.attachments?.find(a=>a.id===attId);
+  if(!curTask||!att)return;
+  const isDrive=String(att.path||'').startsWith('gdrive:');
+  const back=document.createElement('div');
+  back.className='modal-back';
+  back.style.zIndex='96';
+  back.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>첨부파일 삭제</h2><p>“<b>'+esc(att.name)+'</b>” 파일을 삭제하시겠어요?'+(isDrive?'<br><span style="font-size:12.5px;color:var(--muted)">Google Drive(HaruTodo_첨부파일)에서도 함께 삭제됩니다.</span>':'')+'</p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-del>삭제</button></div></div>';
+  document.body.appendChild(back);
+  back.onclick=e=>{if(e.target===back)back.remove()};
+  back.querySelector('[data-cancel]').onclick=()=>back.remove();
+  const delBtn=back.querySelector('[data-confirm-del]');
+  delBtn.onclick=async()=>{
+    delBtn.disabled=true;
+    delBtn.textContent='삭제 중…';
+    let driveRes=null;
+    if(isDrive){
+      driveRes=await deleteDriveAttachmentFile(att.path,true);
+    }else if(att.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
+      try{await firebase.storage().ref(att.path).delete()}catch(_){}
+    }
+    const liveTask=tasks.find(x=>x.id===taskId)||curTask;
+    liveTask.attachments=(liveTask.attachments||[]).filter(a=>a.id!==attId);
+    liveTask.localUpdated=new Date().toISOString();
+    persist();
+    if(fbUser&&fbReady)scheduleFirebaseSync();
+    back.remove();
+    render();
+    if(onAfterDelete)onAfterDelete();
+    if(isDrive){
+      if(driveRes?.ok)showNotice('첨부파일과 Google Drive 원본을 함께 삭제했어요.');
+      else showNotice('할 일에서 삭제했어요. ('+(driveRes?.reason||'Google Drive 원본 삭제 실패')+')');
+    }else{
+      showNotice('첨부파일을 삭제했어요.');
+    }
+  };
 }
 async function findDriveSyncFile(){
   const res=await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27harutodo-sync.json%27&fields=files(id,modifiedTime)&pageSize=1',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
@@ -4859,11 +4898,12 @@ function createAttProgressModal(){
     close:closeNow
   };
 }
-async function openTaskAttachment(att){
+async function openTaskAttachment(att,taskId='',onAfterDelete=null){
   if(!att)return;
   const isDrive=String(att.path||'').startsWith('gdrive:');
   const driveFileId=isDrive?String(att.path).slice(7):'';
   const isImg=String(att.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(att.name||'');
+  const delBtnHtml=taskId?'<button class="danger" type="button" data-att-modal-del>삭제</button>':'';
   let url=att.url||att.dataUrl||'';
   if(isDrive){
     const viewUrl=url||('https://drive.google.com/file/d/'+driveFileId+'/view');
@@ -4876,11 +4916,13 @@ async function openTaskAttachment(att){
           const objUrl=URL.createObjectURL(blob);
           const back=document.createElement('div');
           back.className='modal-back';
-          back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(att.name)+'"><div class="actions"><a class="cancel" href="'+esc(viewUrl)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Drive에서 열기</a><a class="cancel" href="'+esc(objUrl)+'" download="'+esc(att.name)+'" style="text-decoration:none;display:inline-flex;align-items:center">다운로드</a><button class="save" type="button" data-close>닫기</button></div></div>';
+          back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(att.name)+'"><div class="actions">'+delBtnHtml+'<a class="cancel" href="'+esc(viewUrl)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Drive에서 열기</a><a class="cancel" href="'+esc(objUrl)+'" download="'+esc(att.name)+'" style="text-decoration:none;display:inline-flex;align-items:center">다운로드</a><button class="save" type="button" data-close>닫기</button></div></div>';
           document.body.appendChild(back);
           const closeImg=()=>{URL.revokeObjectURL(objUrl);back.remove()};
           back.onclick=e=>{if(e.target===back)closeImg()};
           back.querySelector('[data-close]').onclick=closeImg;
+          const dBtn=back.querySelector('[data-att-modal-del]');
+          if(dBtn)dBtn.onclick=()=>confirmAndDeleteAttachment(taskId,att.id,()=>{closeImg();if(onAfterDelete)onAfterDelete()});
           return;
         }
       }catch(_){}
@@ -4896,10 +4938,12 @@ async function openTaskAttachment(att){
   if(isImg){
     const back=document.createElement('div');
     back.className='modal-back';
-    back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(url)+'" alt="'+esc(att.name)+'"><div class="actions"><a class="cancel" href="'+esc(url)+'" download="'+esc(att.name)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">다운로드</a><button class="save" type="button" data-close>닫기</button></div></div>';
+    back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(url)+'" alt="'+esc(att.name)+'"><div class="actions">'+delBtnHtml+'<a class="cancel" href="'+esc(url)+'" download="'+esc(att.name)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">다운로드</a><button class="save" type="button" data-close>닫기</button></div></div>';
     document.body.appendChild(back);
     back.onclick=e=>{if(e.target===back)back.remove()};
     back.querySelector('[data-close]').onclick=()=>back.remove();
+    const dBtn=back.querySelector('[data-att-modal-del]');
+    if(dBtn)dBtn.onclick=()=>confirmAndDeleteAttachment(taskId,att.id,()=>{back.remove();if(onAfterDelete)onAfterDelete()});
   }else{
     if(url.startsWith('data:')){
       const a=document.createElement('a');a.href=url;a.download=att.name||'file';a.click();
@@ -5038,7 +5082,7 @@ function openTaskExpandModal(id,onDone=null){
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
           const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
           const isDrive=String(a.path||'').startsWith('gdrive:');
-          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-exp-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isDrive?'<span class="att-drive-badge" title="Google Drive에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-exp-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-exp-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isDrive?'<span class="att-drive-badge" title="Google Drive에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="att-del-btn" data-exp-att-del="'+esc(a.id)+'" aria-label="첨부파일 삭제">삭제</button></div>';
         }).join('')+'</div>'
       :'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">첨부된 파일이 없어요.</div>';
 
@@ -5114,23 +5158,12 @@ function openTaskExpandModal(id,onDone=null){
     back.querySelectorAll('[data-exp-att-open]').forEach(btn=>{
       btn.onclick=()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.expAttOpen);
-        if(att)openTaskAttachment(att);
+        if(att)openTaskAttachment(att,t.id,()=>renderExpandBody());
       };
     });
     back.querySelectorAll('[data-exp-att-del]').forEach(btn=>{
-      btn.onclick=async()=>{
-        const att=t.attachments.find(a=>a.id===btn.dataset.expAttDel);
-        t.attachments=t.attachments.filter(a=>a.id!==btn.dataset.expAttDel);
-        if(String(att?.path||'').startsWith('gdrive:')){
-          deleteDriveAttachmentFile(att.path);
-        }else if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
-          try{firebase.storage().ref(att.path).delete().catch(()=>{})}catch(_){}
-        }
-        t.localUpdated=new Date().toISOString();
-        persist();
-        if(fbUser&&fbReady)scheduleFirebaseSync();
-        render();
-        renderExpandBody();
+      btn.onclick=()=>{
+        confirmAndDeleteAttachment(t.id,btn.dataset.expAttDel,()=>renderExpandBody());
       };
     });
     const expDriveBtn=back.querySelector('[data-att-connect-drive]');
@@ -6152,7 +6185,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v281')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v282')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
