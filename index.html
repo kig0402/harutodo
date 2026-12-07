@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=283">
+<link rel="stylesheet" href="./styles.css?v=284">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=283"></script></script></script></script>
+<script src="./stats.js?v=284"></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2711,7 +2711,7 @@ function mountTaskDetailPanel(container,id,opts={}){
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
           const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
           const isCloud=String(a.path||'').startsWith('fs:')||String(a.path||'').startsWith('gdrive:');
-          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isCloud?'<span class="att-drive-badge" title="클라우드에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="att-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="첨부파일 삭제">삭제</button></div>';
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isCloud?'<span class="att-drive-badge" title="클라우드에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="att-dl-btn" data-info-att-dl="'+esc(a.id)+'" aria-label="첨부파일 다운로드">다운</button><button type="button" class="att-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="첨부파일 삭제">삭제</button></div>';
         }).join('')+'</div>'
       :'';
     const tagsChipsHtml=renderTagChips(t.tags);
@@ -2834,6 +2834,12 @@ function mountTaskDetailPanel(container,id,opts={}){
       btn.onclick=()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.infoAttOpen);
         if(att)openTaskAttachment(att,t.id,()=>renderInfoBody());
+      };
+    });
+    back.querySelectorAll('[data-info-att-dl]').forEach(btn=>{
+      btn.onclick=()=>{
+        const att=t.attachments.find(a=>a.id===btn.dataset.infoAttDl);
+        if(att)downloadTaskAttachment(att);
       };
     });
     back.querySelectorAll('[data-info-att-del]').forEach(btn=>{
@@ -5026,6 +5032,57 @@ function createAttProgressModal(){
     close:closeNow
   };
 }
+async function downloadTaskAttachment(att){
+  if(!att)return;
+  const fileName=att.name||'file';
+  const triggerBlobDl=blob=>{
+    const objUrl=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=objUrl;
+    a.download=fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(objUrl),60000);
+    showNotice('“'+fileName+'” 다운로드를 시작했어요.');
+  };
+  const isFs=String(att.path||'').startsWith('fs:');
+  if(isFs){
+    showNotice('다운로드 준비 중…');
+    try{
+      const blob=await downloadFileFromFirestoreChunks(String(att.path).slice(3),att.type||'');
+      triggerBlobDl(blob);
+    }catch(err){
+      showNotice('다운로드에 실패했어요: '+(err?.message||'오류'));
+    }
+    return;
+  }
+  const isDrive=String(att.path||'').startsWith('gdrive:');
+  if(isDrive){
+    const fileId=String(att.path).slice(7);
+    if(isGdriveAttachmentReady()){
+      showNotice('다운로드 준비 중…');
+      try{
+        const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media',{headers:{Authorization:'Bearer '+gdriveAccessToken}});
+        if(res.ok){triggerBlobDl(await res.blob());return}
+      }catch(_){}
+    }
+    window.open('https://drive.google.com/uc?export=download&id='+encodeURIComponent(fileId),'_blank','noopener');
+    return;
+  }
+  let url=att.url||att.dataUrl||'';
+  if(!url&&att.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
+    showNotice('다운로드 준비 중…');
+    try{url=await firebase.storage().ref(att.path).getDownloadURL()}catch(err){showNotice('다운로드에 실패했어요: '+(err?.message||'오류'));return}
+  }
+  if(!url){showNotice('첨부파일을 찾을 수 없어요.');return}
+  if(url.startsWith('data:')){
+    const a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+    showNotice('“'+fileName+'” 다운로드를 시작했어요.');
+    return;
+  }
+  const a=document.createElement('a');a.href=url;a.download=fileName;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
 async function openTaskAttachment(att,taskId='',onAfterDelete=null){
   if(!att)return;
   const isFs=String(att.path||'').startsWith('fs:');
@@ -5213,7 +5270,7 @@ function openTaskExpandModal(id,onDone=null){
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
           const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
           const isCloud=String(a.path||'').startsWith('fs:')||String(a.path||'').startsWith('gdrive:');
-          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-exp-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isCloud?'<span class="att-drive-badge" title="클라우드에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="att-del-btn" data-exp-att-del="'+esc(a.id)+'" aria-label="첨부파일 삭제">삭제</button></div>';
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-exp-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isCloud?'<span class="att-drive-badge" title="클라우드에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="att-dl-btn" data-exp-att-dl="'+esc(a.id)+'" aria-label="첨부파일 다운로드">다운</button><button type="button" class="att-del-btn" data-exp-att-del="'+esc(a.id)+'" aria-label="첨부파일 삭제">삭제</button></div>';
         }).join('')+'</div>'
       :'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">첨부된 파일이 없어요.</div>';
 
@@ -5290,6 +5347,12 @@ function openTaskExpandModal(id,onDone=null){
       btn.onclick=()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.expAttOpen);
         if(att)openTaskAttachment(att,t.id,()=>renderExpandBody());
+      };
+    });
+    back.querySelectorAll('[data-exp-att-dl]').forEach(btn=>{
+      btn.onclick=()=>{
+        const att=t.attachments.find(a=>a.id===btn.dataset.expAttDl);
+        if(att)downloadTaskAttachment(att);
       };
     });
     back.querySelectorAll('[data-exp-att-del]').forEach(btn=>{
@@ -6312,7 +6375,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v283')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v284')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
