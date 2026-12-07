@@ -699,3 +699,15 @@ html.dark .tag-view-mode-btn.active{background:rgba(245,158,11,.2);border-color:
 .postit-grid .section-empty,.postit-grid .postit-empty{grid-column:1 / -1}
 .pc-split-view .task.postit-card.active-pane-card{border-color:#2d7ff9;box-shadow:0 0 0 2px #2d7ff9}
 html.dark .pc-split-view .task.postit-card.active-pane-card{border-color:#60a5fa;box-shadow:0 0 0 2px #60a5fa}
+.att-drive-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin-bottom:8px;border-radius:10px;background:#f4f7fb;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.att-drive-bar.connected{background:#eef8f1;border-color:#b7e4c7;color:#1b6b3a}
+html.dark .att-drive-bar{background:#1c2432;border-color:#2c3749;color:#a9b6c8}
+html.dark .att-drive-bar.connected{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35);color:#6ee7b7}
+.att-drive-connect{flex:none;border:0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;background:#2d7ff9;color:#fff;cursor:pointer}
+.att-drive-connect:disabled{opacity:.6;cursor:default}
+.att-drive-badge{font-size:12px;opacity:.85;flex:none}
+.att-progress-modal{max-width:360px}
+.att-progress-name{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-progress-track{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+.att-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2d7ff9,#10b981);transition:width .15s ease}
+.att-progress-meta{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}

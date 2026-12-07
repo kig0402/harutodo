@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=277">
+<link rel="stylesheet" href="./styles.css?v=278">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=277"></script>
+<script src="./stats.js?v=278"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -378,12 +378,14 @@ const GOOGLE_DIRECT_TOKEN_KEY='haru-gtask-direct-token-v1';
 const GDRIVE_TOKEN_KEY='haru-gdrive-token-v1';
 const GDRIVE_FILE_ID_KEY='haru-gdrive-file-id-v1';
 const GDRIVE_UPDATED_KEY='haru-gdrive-updated-v1';
+const GDRIVE_ATT_FOLDER_KEY='haru-gdrive-att-folder-v1';
 let googleAccessToken='',googleTokenExpires=0,googleTaskListId='@default',googleSyncBusy=false,googleSyncTimer=null,googleRefreshPromise=null,googleSyncQueued=false,googleDirectClient=null,googleDirectReject=null,googleDirectMode=false;
-let gdriveAccessToken='',gdriveTokenExpires=0,gdriveClient=null,gdriveReject=null,gdriveSyncBusy=false,gdriveSaveTimer=null,gdriveSaveQueued=false,gdriveSilentTriedAt=0,gdriveLastError='';
+let gdriveAccessToken='',gdriveTokenExpires=0,gdriveHasFileScope=false,gdriveClient=null,gdriveReject=null,gdriveSyncBusy=false,gdriveSaveTimer=null,gdriveSaveQueued=false,gdriveSilentTriedAt=0,gdriveLastError='';
 let gdriveFileId=localStorage.getItem(GDRIVE_FILE_ID_KEY)||'';
+let gdriveAttFolderId=localStorage.getItem(GDRIVE_ATT_FOLDER_KEY)||'';
 let gdriveLastUpdatedAt=Number(localStorage.getItem(GDRIVE_UPDATED_KEY)||0)||0;
 try{const savedDirect=JSON.parse(localStorage.getItem(GOOGLE_DIRECT_TOKEN_KEY)||'null');if(savedDirect&&savedDirect.token&&savedDirect.expires>Date.now()){googleAccessToken=savedDirect.token;googleTokenExpires=savedDirect.expires;googleDirectMode=true}}catch(_){}
-try{const savedDrive=JSON.parse(localStorage.getItem(GDRIVE_TOKEN_KEY)||'null');if(savedDrive&&savedDrive.token&&savedDrive.expires>Date.now()){gdriveAccessToken=savedDrive.token;gdriveTokenExpires=savedDrive.expires}}catch(_){}
+try{const savedDrive=JSON.parse(localStorage.getItem(GDRIVE_TOKEN_KEY)||'null');if(savedDrive&&savedDrive.token&&savedDrive.expires>Date.now()){gdriveAccessToken=savedDrive.token;gdriveTokenExpires=savedDrive.expires;gdriveHasFileScope=Boolean(savedDrive.hasFileScope)}}catch(_){}
 const GCAL_TOKEN_KEY='haru-gcal-token-v2';
 const GCAL_LAST_WRITE_CAL_KEY='haru-gcal-last-write-cal-v1';
 const GCAL_LIST_KEY='haru-gcal-list-v1';
@@ -1684,7 +1686,7 @@ function flushFirebaseNow(){
     saveFirebase();
   }
 }
-function confirmDeleteTask(id,onDeleted){const t=tasks.find(x=>x.id===id);if(!t)return;const back=document.createElement("div");back.className="modal-back";back.innerHTML="<div class=\"modal confirm-modal\" role=\"dialog\" aria-modal=\"true\"><h2>할 일 삭제</h2><p>“<b>"+esc(t.title)+"</b>” 할 일을 정말 삭제하시겠어요?</p><div class=\"actions\"><button class=\"cancel\" type=\"button\" data-cancel>취소</button><button class=\"danger\" type=\"button\" data-confirm-delete>삭제</button></div></div>";document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector("[data-cancel]").onclick=()=>back.remove();back.querySelector("[data-confirm-delete]").onclick=()=>{if(t.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}if(fbUser&&window.firebase?.storage&&Array.isArray(t.attachments)&&t.attachments.length){t.attachments.forEach(a=>{if(a.path&&!String(a.path).startsWith('local:')){try{firebase.storage().ref(a.path).delete().catch(()=>{})}catch(_){}}})}if(window.HaruStats)window.HaruStats.recordDeletedTasksStats([t]);markTasksDeleted(id);tasks=tasks.filter(x=>x.id!==id);persist();flushFirebaseNow();back.remove();if(onDeleted)onDeleted();else render()};}
+function confirmDeleteTask(id,onDeleted){const t=tasks.find(x=>x.id===id);if(!t)return;const back=document.createElement("div");back.className="modal-back";back.innerHTML="<div class=\"modal confirm-modal\" role=\"dialog\" aria-modal=\"true\"><h2>할 일 삭제</h2><p>“<b>"+esc(t.title)+"</b>” 할 일을 정말 삭제하시겠어요?</p><div class=\"actions\"><button class=\"cancel\" type=\"button\" data-cancel>취소</button><button class=\"danger\" type=\"button\" data-confirm-delete>삭제</button></div></div>";document.body.appendChild(back);back.onclick=e=>{if(e.target===back)back.remove()};back.querySelector("[data-cancel]").onclick=()=>back.remove();back.querySelector("[data-confirm-delete]").onclick=()=>{if(t.googleTaskId&&!googleDeleted.includes(t.id)){googleDeleted.push(t.googleTaskId);localStorage.setItem(GOOGLE_DELETED_KEY,JSON.stringify(googleDeleted));setTimeout(()=>{if(googleAccessToken)syncGoogleTasks(false)},0)}if(Array.isArray(t.attachments)&&t.attachments.length){t.attachments.forEach(a=>{if(String(a?.path||'').startsWith('gdrive:'))deleteDriveAttachmentFile(a.path);else if(fbUser&&window.firebase?.storage&&a?.path&&!String(a.path).startsWith('local:')){try{firebase.storage().ref(a.path).delete().catch(()=>{})}catch(_){}}})}if(window.HaruStats)window.HaruStats.recordDeletedTasksStats([t]);markTasksDeleted(id);tasks=tasks.filter(x=>x.id!==id);persist();flushFirebaseNow();back.remove();if(onDeleted)onDeleted();else render()};}
 function formatCompletedLabel(iso){
   if(!iso)return '';
   const d=new Date(iso);
@@ -2705,7 +2707,8 @@ function mountTaskDetailPanel(container,id,opts={}){
     const attsEditorHtml=t.attachments.length
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
           const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
-          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button><span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
+          const isDrive=String(a.path||'').startsWith('gdrive:');
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-info-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isDrive?'<span class="att-drive-badge" title="Google Drive에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-info-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
         }).join('')+'</div>'
       :'';
     const tagsChipsHtml=renderTagChips(t.tags);
@@ -2723,7 +2726,7 @@ function mountTaskDetailPanel(container,id,opts={}){
 
     const panelHtml='<div class="task-info-head"><button type="button" class="info-star-btn'+(t.starred?' active':'')+'" data-info-star aria-label="중요 별표">'+starSvg+'</button><div class="task-info-title'+(t.done?' done':'')+'" data-tap-edit="title">'+esc(t.title)+'</div></div><div class="task-info-meta">'+chips.join('')+'</div>'+listSectionHtml+tagsSectionHtml+(descBoxOpen?descHtml:'')
       +(subBoxOpen?('<div class="expand-section"><div class="expand-sec-title">하위 할 일 (체크리스트)</div>'+subsEditorHtml+'<div class="group-quick-add" style="margin-bottom:0"><input type="search" id="infoSubInput" placeholder="세부 할 일 입력…" autocomplete="off"><button type="button" id="infoSubAddBtn">추가</button></div></div>'):'')
-      +(attBoxOpen?('<div class="expand-section"><div class="expand-sec-title">첨부파일 (사진 · 문서)</div>'+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'):'');
+      +(attBoxOpen?('<div class="expand-section"><div class="expand-sec-title">첨부파일 (사진 · 문서 · 최대 50MB)</div>'+renderAttDriveStatusHtml()+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'):'');
     if(isInline){
       container.innerHTML='<div class="pc-task-detail-card">'+panelHtml+'</div>';
     }else{
@@ -2834,7 +2837,9 @@ function mountTaskDetailPanel(container,id,opts={}){
       btn.onclick=async()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.infoAttDel);
         t.attachments=t.attachments.filter(a=>a.id!==btn.dataset.infoAttDel);
-        if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
+        if(String(att?.path||'').startsWith('gdrive:')){
+          deleteDriveAttachmentFile(att.path);
+        }else if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
           try{firebase.storage().ref(att.path).delete().catch(()=>{})}catch(_){}
         }
         t.localUpdated=new Date().toISOString();
@@ -2844,6 +2849,12 @@ function mountTaskDetailPanel(container,id,opts={}){
         renderInfoBody();
       };
     });
+    const infoDriveBtn=back.querySelector('[data-att-connect-drive]');
+    if(infoDriveBtn)infoDriveBtn.onclick=async()=>{
+      infoDriveBtn.disabled=true;infoDriveBtn.textContent='연결 중…';
+      try{await ensureGdriveFileToken(true);showNotice('Google Drive 첨부폴더(HaruTodo_첨부파일)가 연결되었어요.');renderInfoBody()}
+      catch(e){showNotice(e?.message||'Google Drive 연결에 실패했어요.');renderInfoBody()}
+    };
     const infoAttInp=back.querySelector('#infoAttFileInput');
     const infoAttBtn=back.querySelector('#infoAttPickBtn');
     if(infoAttInp)infoAttInp.onchange=async()=>{
@@ -4238,7 +4249,7 @@ function initGdriveClient(){
   if(gdriveClient||!window.google?.accounts?.oauth2)return gdriveClient;
   gdriveClient=window.google.accounts.oauth2.initTokenClient({
     client_id:GOOGLE_OAUTH_CLIENT_ID,
-    scope:'https://www.googleapis.com/auth/drive.appdata',
+    scope:'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file',
     callback:()=>{},
     error_callback:err=>{
       if(typeof gdriveReject==='function'){
@@ -4271,7 +4282,8 @@ function requestGdriveToken(promptMode='consent'){
       if(resp.error){reject(new Error(resp.error_description||resp.error||'Google Drive 연결에 실패했어요.'));return}
       gdriveAccessToken=resp.access_token;
       gdriveTokenExpires=Date.now()+Math.max(0,(Number(resp.expires_in)||3600)-60)*1000;
-      try{localStorage.setItem(GDRIVE_TOKEN_KEY,JSON.stringify({token:gdriveAccessToken,expires:gdriveTokenExpires}))}catch(_){}
+      gdriveHasFileScope=!resp.scope||String(resp.scope).includes('drive.file');
+      try{localStorage.setItem(GDRIVE_TOKEN_KEY,JSON.stringify({token:gdriveAccessToken,expires:gdriveTokenExpires,hasFileScope:gdriveHasFileScope}))}catch(_){}
       resolve(gdriveAccessToken);
     };
     client.requestAccessToken({prompt:promptMode});
@@ -4281,6 +4293,115 @@ async function ensureGdriveToken(manual=false){
   if(gdriveAccessToken&&Date.now()<gdriveTokenExpires)return true;
   if(manual){await requestGdriveToken('consent');return true}
   return false;
+}
+function isGdriveAttachmentReady(){
+  return Boolean(gdriveAccessToken&&Date.now()<gdriveTokenExpires&&gdriveHasFileScope);
+}
+async function ensureGdriveFileToken(interactive=false){
+  if(isGdriveAttachmentReady())return true;
+  if(!interactive)return false;
+  await requestGdriveToken('consent');
+  if(!gdriveHasFileScope)throw new Error('Google Drive 파일 첨부 권한이 허용되지 않았어요.');
+  return true;
+}
+async function ensureDriveAttachmentFolder(){
+  if(!(await ensureGdriveFileToken(false)))throw new Error('Google Drive 연결이 필요해요.');
+  const folderName='HaruTodo_첨부파일';
+  if(gdriveAttFolderId){
+    try{
+      const chk=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(gdriveAttFolderId)+'?fields=id,trashed',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
+      if(chk.ok){
+        const meta=await chk.json().catch(()=>({}));
+        if(meta&&meta.id&&!meta.trashed)return meta.id;
+      }else if(chk.status===401){
+        gdriveAccessToken='';gdriveTokenExpires=0;gdriveHasFileScope=false;localStorage.removeItem(GDRIVE_TOKEN_KEY);
+        throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.');
+      }
+    }catch(e){
+      if(String(e?.message||'').includes('만료'))throw e;
+    }
+    gdriveAttFolderId='';
+    try{localStorage.removeItem(GDRIVE_ATT_FOLDER_KEY)}catch(_){}
+  }
+  const q=encodeURIComponent("name='"+folderName+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const findRes=await fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)&pageSize=1',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
+  if(findRes.status===401){gdriveAccessToken='';gdriveTokenExpires=0;gdriveHasFileScope=false;localStorage.removeItem(GDRIVE_TOKEN_KEY);throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.')}
+  const findData=await findRes.json().catch(()=>({}));
+  if(!findRes.ok)throw new Error(findData.error?.message||('Google Drive 폴더 조회 실패 ('+findRes.status+')'));
+  if(findData.files&&findData.files[0]?.id){
+    gdriveAttFolderId=findData.files[0].id;
+    try{localStorage.setItem(GDRIVE_ATT_FOLDER_KEY,gdriveAttFolderId)}catch(_){}
+    return gdriveAttFolderId;
+  }
+  const createRes=await fetch('https://www.googleapis.com/drive/v3/files?fields=id',{
+    method:'POST',
+    headers:{Authorization:'Bearer '+gdriveAccessToken,'Content-Type':'application/json; charset=UTF-8'},
+    body:JSON.stringify({name:folderName,mimeType:'application/vnd.google-apps.folder'})
+  });
+  const createData=await createRes.json().catch(()=>({}));
+  if(!createRes.ok||!createData.id)throw new Error(createData.error?.message||('Google Drive 폴더 생성 실패 ('+createRes.status+')'));
+  gdriveAttFolderId=createData.id;
+  try{localStorage.setItem(GDRIVE_ATT_FOLDER_KEY,gdriveAttFolderId)}catch(_){}
+  return gdriveAttFolderId;
+}
+async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort){
+  const folderId=await ensureDriveAttachmentFolder();
+  const mime=file.type||'application/octet-stream';
+  const initRes=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,webContentLink',{
+    method:'POST',
+    headers:{
+      Authorization:'Bearer '+gdriveAccessToken,
+      'Content-Type':'application/json; charset=UTF-8',
+      'X-Upload-Content-Type':mime,
+      'X-Upload-Content-Length':String(file.size||0)
+    },
+    body:JSON.stringify({name:displayName||file.name||'file',parents:[folderId]})
+  });
+  if(initRes.status===401){gdriveAccessToken='';gdriveTokenExpires=0;gdriveHasFileScope=false;localStorage.removeItem(GDRIVE_TOKEN_KEY);throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.')}
+  if(!initRes.ok){
+    const errData=await initRes.json().catch(()=>({}));
+    throw new Error(errData.error?.message||('Google Drive 업로드 시작 실패 ('+initRes.status+')'));
+  }
+  const uploadUrl=initRes.headers.get('Location');
+  if(!uploadUrl)throw new Error('Google Drive 업로드 주소를 받지 못했어요.');
+  return await new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    if(typeof onSetAbort==='function')onSetAbort(()=>xhr.abort());
+    xhr.open('PUT',uploadUrl,true);
+    xhr.setRequestHeader('Content-Type',mime);
+    xhr.upload.onprogress=e=>{
+      if(typeof onProgress==='function'){
+        const total=e.lengthComputable?e.total:(file.size||1);
+        onProgress(Math.min(e.loaded,total),total);
+      }
+    };
+    xhr.onload=()=>{
+      if(xhr.status>=200&&xhr.status<300){
+        let data={};
+        try{data=JSON.parse(xhr.responseText||'{}')}catch(_){}
+        if(!data.id){reject(new Error('Google Drive 업로드 응답이 올바르지 않아요.'));return}
+        const viewUrl=data.webViewLink||('https://drive.google.com/file/d/'+data.id+'/view');
+        resolve({id:data.id,url:viewUrl,path:'gdrive:'+data.id});
+      }else{
+        reject(new Error('Google Drive 업로드 실패 ('+xhr.status+')'));
+      }
+    };
+    xhr.onerror=()=>reject(new Error('네트워크 오류로 업로드에 실패했어요.'));
+    xhr.onabort=()=>reject(new Error('__ABORTED__'));
+    xhr.send(file);
+  });
+}
+function deleteDriveAttachmentFile(path){
+  if(!path||!String(path).startsWith('gdrive:'))return;
+  if(!isGdriveAttachmentReady())return;
+  const fileId=String(path).slice(7);
+  if(!fileId)return;
+  try{
+    fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId),{
+      method:'DELETE',
+      headers:{Authorization:'Bearer '+gdriveAccessToken}
+    }).catch(()=>{});
+  }catch(_){}
 }
 async function findDriveSyncFile(){
   const res=await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27harutodo-sync.json%27&fields=files(id,modifiedTime)&pageSize=1',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
@@ -4612,15 +4733,74 @@ async function compressImageIfNeeded(file){
   }catch(_){}
   return file;
 }
+function renderAttDriveStatusHtml(){
+  if(isGdriveAttachmentReady()){
+    return '<div class="att-drive-bar connected"><span>☁️ Google Drive 연결됨 · 최대 50MB</span></div>';
+  }
+  return '<div class="att-drive-bar"><span>☁️ 대용량(최대 50MB) 첨부는 Google Drive 연결 필요</span><button type="button" class="att-drive-connect" data-att-connect-drive>Drive 연결</button></div>';
+}
+function createAttProgressModal(){
+  document.querySelector('.att-progress-back')?.remove();
+  const back=document.createElement('div');
+  back.className='modal-back att-progress-back';
+  back.innerHTML='<div class="modal att-progress-modal" role="dialog" aria-modal="true"><h2 style="font-size:15.5px;margin:0 0 8px">☁️ 첨부파일 업로드 중…</h2><div class="att-progress-name" id="attProgName"></div><div class="att-progress-track"><div class="att-progress-fill" id="attProgFill" style="width:0%"></div></div><div class="att-progress-meta"><span id="attProgPct">0%</span><span id="attProgBytes">준비 중…</span></div><div class="actions" style="margin-top:12px"><button type="button" class="cancel" id="attProgCancel">취소</button></div></div>';
+  document.body.appendChild(back);
+  let abortFn=null,cancelled=false;
+  const nameEl=back.querySelector('#attProgName');
+  const fillEl=back.querySelector('#attProgFill');
+  const pctEl=back.querySelector('#attProgPct');
+  const bytesEl=back.querySelector('#attProgBytes');
+  back.querySelector('#attProgCancel').onclick=()=>{
+    cancelled=true;
+    if(typeof abortFn==='function'){try{abortFn()}catch(_){}}
+  };
+  return {
+    isCancelled:()=>cancelled,
+    setAbort:fn=>{abortFn=fn},
+    update:(label,loaded,total)=>{
+      if(nameEl)nameEl.textContent=label||'';
+      const pct=total>0?Math.min(100,Math.round((loaded/total)*100)):0;
+      if(fillEl)fillEl.style.width=pct+'%';
+      if(pctEl)pctEl.textContent=pct+'%';
+      if(bytesEl)bytesEl.textContent=total>0?(formatBytes(loaded)+' / '+formatBytes(total)):'준비 중…';
+    },
+    close:()=>{back.remove()}
+  };
+}
 async function openTaskAttachment(att){
   if(!att)return;
+  const isDrive=String(att.path||'').startsWith('gdrive:');
+  const driveFileId=isDrive?String(att.path).slice(7):'';
+  const isImg=String(att.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(att.name||'');
   let url=att.url||att.dataUrl||'';
+  if(isDrive){
+    const viewUrl=url||('https://drive.google.com/file/d/'+driveFileId+'/view');
+    if(isImg&&isGdriveAttachmentReady()){
+      showNotice('Google Drive 이미지를 불러오는 중…');
+      try{
+        const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(driveFileId)+'?alt=media',{headers:{Authorization:'Bearer '+gdriveAccessToken}});
+        if(res.ok){
+          const blob=await res.blob();
+          const objUrl=URL.createObjectURL(blob);
+          const back=document.createElement('div');
+          back.className='modal-back';
+          back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(att.name)+'"><div class="actions"><a class="cancel" href="'+esc(viewUrl)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Drive에서 열기</a><a class="cancel" href="'+esc(objUrl)+'" download="'+esc(att.name)+'" style="text-decoration:none;display:inline-flex;align-items:center">다운로드</a><button class="save" type="button" data-close>닫기</button></div></div>';
+          document.body.appendChild(back);
+          const closeImg=()=>{URL.revokeObjectURL(objUrl);back.remove()};
+          back.onclick=e=>{if(e.target===back)closeImg()};
+          back.querySelector('[data-close]').onclick=closeImg;
+          return;
+        }
+      }catch(_){}
+    }
+    window.open(viewUrl,'_blank','noopener');
+    return;
+  }
   if(!url&&att.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
     showNotice('첨부파일을 불러오는 중…');
     try{url=await firebase.storage().ref(att.path).getDownloadURL()}catch(err){showNotice('파일을 열지 못했어요: '+(err?.message||'오류'));return}
   }
   if(!url){showNotice('첨부파일을 찾을 수 없어요.');return}
-  const isImg=String(att.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(att.name||'');
   if(isImg){
     const back=document.createElement('div');
     back.className='modal-back';
@@ -4643,43 +4823,73 @@ async function uploadTaskAttachments(t,fileList,onDone){
   if(!Array.isArray(t.attachments))t.attachments=[];
   const files=Array.from(fileList||[]);
   if(!files.length)return;
-  let okCount=0;
-  for(const rawFile of files){
-    if(rawFile.size>50*1024*1024){showNotice(rawFile.name+': 50MB 이하 파일만 첨부할 수 있어요.');continue}
-    const file=await compressImageIfNeeded(rawFile);
-    const safeName=String(file.name||'file').replace(/[^a-zA-Z0-9._-]/g,'_');
-    const attId='att_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-    let url='',dataUrl='',path='local:'+attId;
-    if(fbUser&&window.firebase?.storage){
-      try{
-        const cloudPath=fbUser.uid+'/'+t.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6)+'_'+safeName;
-        const ref=firebase.storage().ref(cloudPath);
-        await ref.put(file,{contentType:file.type||'application/octet-stream'});
-        url=await ref.getDownloadURL();
-        path=cloudPath;
-      }catch(_){url='';path='local:'+attId;}
+  const maxBytes=50*1024*1024;
+  const hasLarge=files.some(f=>f.size>2*1024*1024);
+  if(hasLarge&&!isGdriveAttachmentReady()){
+    try{await ensureGdriveFileToken(true)}catch(e){showNotice(e?.message||'Google Drive 연결이 취소되었어요.')}
+  }
+  const useDrive=isGdriveAttachmentReady();
+  const prog=useDrive?createAttProgressModal():null;
+  let okCount=0,aborted=false;
+  try{
+    for(let i=0;i<files.length;i++){
+      if(prog&&prog.isCancelled()){aborted=true;break}
+      const rawFile=files[i];
+      if(rawFile.size>maxBytes){showNotice(rawFile.name+': 50MB 이하 파일만 첨부할 수 있어요.');continue}
+      const file=await compressImageIfNeeded(rawFile);
+      const safeName=String(file.name||'file').replace(/[^a-zA-Z0-9._-]/g,'_');
+      const attId='att_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      let url='',dataUrl='',path='local:'+attId;
+      if(isGdriveAttachmentReady()){
+        const label=(files.length>1?('('+(i+1)+'/'+files.length+') '):'')+(rawFile.name||file.name);
+        if(prog)prog.update(label,0,file.size||1);
+        try{
+          const res=await uploadFileToDriveResumable(file,rawFile.name||file.name,(loaded,total)=>{
+            if(prog)prog.update(label,loaded,total);
+          },fn=>{if(prog)prog.setAbort(fn)});
+          url=res.url;
+          path=res.path;
+        }catch(err){
+          if(String(err?.message||'')==='__ABORTED__'){aborted=true;break}
+          showNotice((rawFile.name||'파일')+': '+(err?.message||'Google Drive 업로드 실패'));
+          url='';path='local:'+attId;
+        }
+      }
+      if(!url&&fbUser&&window.firebase?.storage){
+        try{
+          const cloudPath=fbUser.uid+'/'+t.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6)+'_'+safeName;
+          const ref=firebase.storage().ref(cloudPath);
+          await ref.put(file,{contentType:file.type||'application/octet-stream'});
+          url=await ref.getDownloadURL();
+          path=cloudPath;
+        }catch(_){url='';path='local:'+attId;}
+      }
+      if(!url){
+        if(file.size>2*1024*1024){showNotice(rawFile.name+': 2MB 초과 파일은 Google Drive 연결 후 첨부할 수 있어요.');continue}
+        try{dataUrl=await readFileAsDataUrl(file)}catch(_){showNotice(rawFile.name+': 파일을 읽지 못했어요.');continue}
+      }
+      t.attachments.push({
+        id:attId,
+        name:rawFile.name||file.name,
+        path,
+        url,
+        dataUrl,
+        type:file.type||rawFile.type||'',
+        size:file.size||rawFile.size||0
+      });
+      okCount++;
     }
-    if(!url){
-      if(file.size>2*1024*1024){showNotice(rawFile.name+': 클라우드 저장소가 비활성화되어 2MB 이하 파일만 첨부할 수 있어요.');continue}
-      try{dataUrl=await readFileAsDataUrl(file)}catch(_){showNotice(rawFile.name+': 파일을 읽지 못했어요.');continue}
-    }
-    t.attachments.push({
-      id:attId,
-      name:rawFile.name||file.name,
-      path,
-      url,
-      dataUrl,
-      type:file.type||rawFile.type||'',
-      size:file.size||rawFile.size||0
-    });
-    okCount++;
+  }finally{
+    if(prog)prog.close();
   }
   if(okCount>0){
     t.localUpdated=new Date().toISOString();
     persist();
     if(fbUser&&fbReady)scheduleFirebaseSync();
     render();
-    showNotice(okCount+'개 파일을 첨부했어요.');
+    showNotice(aborted?(okCount+'개 파일 첨부 후 나머지를 취소했어요.'):(okCount+'개 파일을 첨부했어요.'));
+  }else if(aborted){
+    showNotice('첨부파일 업로드를 취소했어요.');
   }
   if(onDone)onDone();
 }
@@ -4708,14 +4918,15 @@ function openTaskExpandModal(id,onDone=null){
     const attsHtml=t.attachments.length
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
           const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
-          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-exp-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button><span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-exp-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
+          const isDrive=String(a.path||'').startsWith('gdrive:');
+          return '<div class="att-editor-row"><span>'+(isImg?'🖼️':'📎')+'</span><button type="button" class="att-editor-name" data-exp-att-open="'+esc(a.id)+'">'+esc(a.name)+'</button>'+(isDrive?'<span class="att-drive-badge" title="Google Drive에 저장됨">☁️</span>':'')+'<span class="att-editor-size">'+formatBytes(a.size)+'</span><button type="button" class="subtask-del-btn" data-exp-att-del="'+esc(a.id)+'" aria-label="삭제">×</button></div>';
         }).join('')+'</div>'
       :'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">첨부된 파일이 없어요.</div>';
 
     back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><h2>확장 · '+esc(t.title)+'</h2>'
       +'<div class="expand-section"><div class="expand-sec-title">1. 형식 전환</div><button type="button" class="expand-note-btn'+(t.isNote?' active':'')+'" data-toggle-note><span>'+(t.isNote?'📝 노트 형식 사용 중 (클릭 시 할 일로 변환)':'📝 노트로 변환 (메모장 형식)')+'</span><span>'+(t.isNote?'해제':'변환')+'</span></button></div>'
       +'<div class="expand-section"><div class="expand-sec-title">2. 하위 할 일 (체크리스트)</div>'+subsHtml+'<div class="group-quick-add" style="margin-bottom:0"><input type="search" id="expSubInput" placeholder="세부 할 일 입력…" autocomplete="off"><button type="button" id="expSubAddBtn">추가</button></div></div>'
-      +'<div class="expand-section"><div class="expand-sec-title">3. 첨부파일 (사진 · 문서)</div>'+attsHtml+'<input type="file" id="expAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="expAttFileInput" class="att-upload-btn" id="expAttPickBtn">📎 파일 또는 사진 첨부</label></div>'
+      +'<div class="expand-section"><div class="expand-sec-title">3. 첨부파일 (사진 · 문서 · 최대 50MB)</div>'+renderAttDriveStatusHtml()+attsHtml+'<input type="file" id="expAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="expAttFileInput" class="att-upload-btn" id="expAttPickBtn">📎 파일 또는 사진 첨부</label></div>'
       +'<div class="actions"><button class="save" type="button" data-close>완료</button></div></div>';
 
     const closeExpand=()=>{
@@ -4791,7 +5002,9 @@ function openTaskExpandModal(id,onDone=null){
       btn.onclick=async()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.expAttDel);
         t.attachments=t.attachments.filter(a=>a.id!==btn.dataset.expAttDel);
-        if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
+        if(String(att?.path||'').startsWith('gdrive:')){
+          deleteDriveAttachmentFile(att.path);
+        }else if(att?.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
           try{firebase.storage().ref(att.path).delete().catch(()=>{})}catch(_){}
         }
         t.localUpdated=new Date().toISOString();
@@ -4801,6 +5014,12 @@ function openTaskExpandModal(id,onDone=null){
         renderExpandBody();
       };
     });
+    const expDriveBtn=back.querySelector('[data-att-connect-drive]');
+    if(expDriveBtn)expDriveBtn.onclick=async()=>{
+      expDriveBtn.disabled=true;expDriveBtn.textContent='연결 중…';
+      try{await ensureGdriveFileToken(true);showNotice('Google Drive 첨부폴더(HaruTodo_첨부파일)가 연결되었어요.');renderExpandBody()}
+      catch(e){showNotice(e?.message||'Google Drive 연결에 실패했어요.');renderExpandBody()}
+    };
     const attInp=back.querySelector('#expAttFileInput');
     const attBtn=back.querySelector('#expAttPickBtn');
     attInp.onchange=async()=>{
@@ -5807,7 +6026,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v277')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v278')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
