@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=280">
+<link rel="stylesheet" href="./styles.css?v=281">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=280"></script>
+<script src="./stats.js?v=281"></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4344,12 +4344,29 @@ async function ensureGdriveFileToken(interactive=false){
   if(!gdriveHasFileScope)throw new Error('Google Drive 파일 첨부 권한이 허용되지 않았어요.');
   return true;
 }
-async function ensureDriveAttachmentFolder(){
+async function fetchWithTimeout(url,options={},timeoutMs=15000,onSetAbort=null){
+  const ctrl=new AbortController();
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},timeoutMs);
+  if(typeof onSetAbort==='function')onSetAbort(()=>ctrl.abort());
+  try{
+    return await fetch(url,{...options,signal:ctrl.signal});
+  }catch(err){
+    if(err?.name==='AbortError'){
+      if(timedOut)throw new Error('Google Drive 서버 응답 시간이 초과되었어요. (사내망 차단 여부 확인)');
+      throw new Error('__ABORTED__');
+    }
+    throw err;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+async function ensureDriveAttachmentFolder(onSetAbort=null){
   if(!(await ensureGdriveFileToken(false)))throw new Error('Google Drive 연결이 필요해요.');
   const folderName='HaruTodo_첨부파일';
   if(gdriveAttFolderId){
     try{
-      const chk=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(gdriveAttFolderId)+'?fields=id,trashed',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
+      const chk=await fetchWithTimeout('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(gdriveAttFolderId)+'?fields=id,trashed',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'},15000,onSetAbort);
       if(chk.ok){
         const meta=await chk.json().catch(()=>({}));
         if(meta&&meta.id&&!meta.trashed)return meta.id;
@@ -4358,13 +4375,14 @@ async function ensureDriveAttachmentFolder(){
         throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.');
       }
     }catch(e){
-      if(String(e?.message||'').includes('만료'))throw e;
+      const msg=String(e?.message||'');
+      if(msg==='__ABORTED__'||msg.includes('만료')||msg.includes('시간이 초과'))throw e;
     }
     gdriveAttFolderId='';
     try{localStorage.removeItem(GDRIVE_ATT_FOLDER_KEY)}catch(_){}
   }
   const q=encodeURIComponent("name='"+folderName+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-  const findRes=await fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)&pageSize=1',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'});
+  const findRes=await fetchWithTimeout('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)&pageSize=1',{headers:{Authorization:'Bearer '+gdriveAccessToken},cache:'no-store'},15000,onSetAbort);
   if(findRes.status===401){gdriveAccessToken='';gdriveTokenExpires=0;gdriveHasFileScope=false;localStorage.removeItem(GDRIVE_TOKEN_KEY);throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.')}
   const findData=await findRes.json().catch(()=>({}));
   if(!findRes.ok)throw new Error(findData.error?.message||('Google Drive 폴더 조회 실패 ('+findRes.status+')'));
@@ -4373,21 +4391,23 @@ async function ensureDriveAttachmentFolder(){
     try{localStorage.setItem(GDRIVE_ATT_FOLDER_KEY,gdriveAttFolderId)}catch(_){}
     return gdriveAttFolderId;
   }
-  const createRes=await fetch('https://www.googleapis.com/drive/v3/files?fields=id',{
+  const createRes=await fetchWithTimeout('https://www.googleapis.com/drive/v3/files?fields=id',{
     method:'POST',
     headers:{Authorization:'Bearer '+gdriveAccessToken,'Content-Type':'application/json; charset=UTF-8'},
     body:JSON.stringify({name:folderName,mimeType:'application/vnd.google-apps.folder'})
-  });
+  },15000,onSetAbort);
   const createData=await createRes.json().catch(()=>({}));
   if(!createRes.ok||!createData.id)throw new Error(createData.error?.message||('Google Drive 폴더 생성 실패 ('+createRes.status+')'));
   gdriveAttFolderId=createData.id;
   try{localStorage.setItem(GDRIVE_ATT_FOLDER_KEY,gdriveAttFolderId)}catch(_){}
   return gdriveAttFolderId;
 }
-async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort){
-  const folderId=await ensureDriveAttachmentFolder();
+async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort,onStatus){
+  if(typeof onStatus==='function')onStatus('1/3 Drive 폴더 확인 중…');
+  const folderId=await ensureDriveAttachmentFolder(onSetAbort);
+  if(typeof onStatus==='function')onStatus('2/3 Drive 업로드 준비 중…');
   const mime=file.type||'application/octet-stream';
-  const initRes=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,webContentLink',{
+  const initRes=await fetchWithTimeout('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,webContentLink',{
     method:'POST',
     headers:{
       Authorization:'Bearer '+gdriveAccessToken,
@@ -4396,7 +4416,7 @@ async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort
       'X-Upload-Content-Length':String(file.size||0)
     },
     body:JSON.stringify({name:displayName||file.name||'file',parents:[folderId]})
-  });
+  },15000,onSetAbort);
   if(initRes.status===401){gdriveAccessToken='';gdriveTokenExpires=0;gdriveHasFileScope=false;localStorage.removeItem(GDRIVE_TOKEN_KEY);throw new Error('Google Drive 인증이 만료되었어요. 다시 연결해 주세요.')}
   if(!initRes.ok){
     const errData=await initRes.json().catch(()=>({}));
@@ -4404,18 +4424,28 @@ async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort
   }
   const uploadUrl=initRes.headers.get('Location');
   if(!uploadUrl)throw new Error('Google Drive 업로드 주소를 받지 못했어요.');
+  if(typeof onStatus==='function')onStatus('3/3 파일 전송 중…');
   return await new Promise((resolve,reject)=>{
     const xhr=new XMLHttpRequest();
-    if(typeof onSetAbort==='function')onSetAbort(()=>xhr.abort());
+    let idleTimedOut=false;
+    let idleTimer=null;
+    const resetIdle=()=>{
+      if(idleTimer)clearTimeout(idleTimer);
+      idleTimer=setTimeout(()=>{idleTimedOut=true;try{xhr.abort()}catch(_){}},25000);
+    };
+    resetIdle();
+    if(typeof onSetAbort==='function')onSetAbort(()=>{if(idleTimer)clearTimeout(idleTimer);xhr.abort()});
     xhr.open('PUT',uploadUrl,true);
     xhr.setRequestHeader('Content-Type',mime);
     xhr.upload.onprogress=e=>{
+      resetIdle();
       if(typeof onProgress==='function'){
         const total=e.lengthComputable?e.total:(file.size||1);
         onProgress(Math.min(e.loaded,total),total);
       }
     };
     xhr.onload=()=>{
+      if(idleTimer)clearTimeout(idleTimer);
       if(xhr.status>=200&&xhr.status<300){
         let data={};
         try{data=JSON.parse(xhr.responseText||'{}')}catch(_){}
@@ -4426,8 +4456,12 @@ async function uploadFileToDriveResumable(file,displayName,onProgress,onSetAbort
         reject(new Error('Google Drive 업로드 실패 ('+xhr.status+')'));
       }
     };
-    xhr.onerror=()=>reject(new Error('네트워크 오류로 업로드에 실패했어요.'));
-    xhr.onabort=()=>reject(new Error('__ABORTED__'));
+    xhr.onerror=()=>{if(idleTimer)clearTimeout(idleTimer);reject(new Error('네트워크 오류로 업로드에 실패했어요. (사내망 Drive 업로드 차단 여부 확인)'))};
+    xhr.onabort=()=>{
+      if(idleTimer)clearTimeout(idleTimer);
+      if(idleTimedOut)reject(new Error('Google Drive 전송 응답이 없어요. (사내망 업로드 차단 또는 네트워크 확인)'));
+      else reject(new Error('__ABORTED__'));
+    };
     xhr.send(file);
   });
 }
@@ -4904,7 +4938,7 @@ async function uploadTaskAttachments(t,fileList,onDone){
         try{
           const res=await uploadFileToDriveResumable(file,rawFile.name||file.name,(loaded,total)=>{
             prog.update(label,loaded,total);
-          },fn=>{prog.setAbort(fn)});
+          },fn=>{prog.setAbort(fn)},st=>{prog.update(label,0,file.size||1,st)});
           url=res.url;
           path=res.path;
         }catch(err){
@@ -4914,22 +4948,27 @@ async function uploadTaskAttachments(t,fileList,onDone){
         }
       }
       if(!url&&!aborted&&fbUser&&window.firebase?.storage){
+        let fbIdleTimer=null,fbTimedOut=false;
         try{
+          prog.update(label,0,file.size||1,'Firebase 저장소 시도 중…');
+          try{firebase.storage().setMaxUploadRetryTime(10000)}catch(_){}
           const cloudPath=fbUser.uid+'/'+taskId+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6)+'_'+safeName;
           const ref=firebase.storage().ref(cloudPath);
           const taskUpload=ref.put(file,{contentType:file.type||'application/octet-stream'});
-          prog.setAbort(()=>{try{taskUpload.cancel()}catch(_){}});
+          const resetFbIdle=()=>{if(fbIdleTimer)clearTimeout(fbIdleTimer);fbIdleTimer=setTimeout(()=>{fbTimedOut=true;try{taskUpload.cancel()}catch(_){}},12000)};
+          resetFbIdle();
+          prog.setAbort(()=>{if(fbIdleTimer)clearTimeout(fbIdleTimer);try{taskUpload.cancel()}catch(_){}});
           await new Promise((resolve,reject)=>{
             taskUpload.on('state_changed',
-              snap=>prog.update(label,snap.bytesTransferred,snap.totalBytes||file.size||1),
-              err=>reject(err),
-              ()=>resolve()
+              snap=>{if(snap.bytesTransferred>0)resetFbIdle();prog.update(label,snap.bytesTransferred,snap.totalBytes||file.size||1)},
+              err=>{if(fbIdleTimer)clearTimeout(fbIdleTimer);reject(err)},
+              ()=>{if(fbIdleTimer)clearTimeout(fbIdleTimer);resolve()}
             );
           });
           url=await ref.getDownloadURL();
           path=cloudPath;
         }catch(err){
-          if(err?.code==='storage/canceled'||prog.isCancelled()){aborted=true;break}
+          if(!fbTimedOut&&(err?.code==='storage/canceled'||prog.isCancelled())){aborted=true;break}
           url='';path='local:'+attId;
         }
       }
@@ -6113,7 +6152,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v280')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v281')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
