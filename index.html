@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=279">
+<link rel="stylesheet" href="./styles.css?v=280">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=279"></script>
+<script src="./stats.js?v=280"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2630,7 +2630,7 @@ function render(){closeMobileComposerDock();const prevMasterTop=document.querySe
 }
 function mountTaskDetailPanel(container,id,opts={}){
   const isInline=Boolean(opts.isInline);
-  const t=tasks.find(x=>x.id===id);
+  let t=tasks.find(x=>x.id===id);
   if(!t){
     if(isInline)container.innerHTML='<div class="pc-task-detail-empty">할 일을 선택하면 세부정보가 여기에 표시됩니다.</div>';
     return;
@@ -2653,6 +2653,8 @@ function mountTaskDetailPanel(container,id,opts={}){
   };
 
   function renderInfoBody(){
+    const fresh=tasks.find(x=>x.id===id);
+    if(fresh){t=fresh;if(!Array.isArray(t.tags))t.tags=[];if(!Array.isArray(t.subtasks))t.subtasks=[];if(!Array.isArray(t.attachments))t.attachments=[];}
     syncInlineState();
     const starSvg=t.starred
       ?THINGS_ICONS.today(20)
@@ -2859,9 +2861,16 @@ function mountTaskDetailPanel(container,id,opts={}){
     const infoAttInp=back.querySelector('#infoAttFileInput');
     const infoAttBtn=back.querySelector('#infoAttPickBtn');
     if(infoAttInp)infoAttInp.onchange=async()=>{
-      if(!infoAttInp.files?.length)return;
+      const picked=Array.from(infoAttInp.files||[]);
+      infoAttInp.value='';
+      if(!picked.length)return;
       if(infoAttBtn){infoAttBtn.style.pointerEvents='none';infoAttBtn.style.opacity='.6';infoAttBtn.textContent='⏳ 업로드 중…'}
-      await uploadTaskAttachments(t,infoAttInp.files,()=>renderInfoBody());
+      try{
+        await uploadTaskAttachments(t,picked,()=>renderInfoBody());
+      }finally{
+        if(infoAttBtn&&infoAttBtn.isConnected){infoAttBtn.style.pointerEvents='';infoAttBtn.style.opacity='';infoAttBtn.textContent='📎 파일 또는 사진 첨부'}
+        if(!isInline&&back.isConnected)renderInfoBody();
+      }
     };
     back.querySelector('[data-info-star]').onclick=()=>{
       t.starred=!t.starred;
@@ -4774,28 +4783,46 @@ function createAttProgressModal(){
   document.querySelector('.att-progress-back')?.remove();
   const back=document.createElement('div');
   back.className='modal-back att-progress-back';
-  back.innerHTML='<div class="modal att-progress-modal" role="dialog" aria-modal="true"><h2 style="font-size:15.5px;margin:0 0 8px">☁️ 첨부파일 업로드 중…</h2><div class="att-progress-name" id="attProgName"></div><div class="att-progress-track"><div class="att-progress-fill" id="attProgFill" style="width:0%"></div></div><div class="att-progress-meta"><span id="attProgPct">0%</span><span id="attProgBytes">준비 중…</span></div><div class="actions" style="margin-top:12px"><button type="button" class="cancel" id="attProgCancel">취소</button></div></div>';
+  back.innerHTML='<div class="modal att-progress-modal" role="dialog" aria-modal="true"><h2 id="attProgTitle" style="font-size:15.5px;margin:0 0 8px">☁️ 첨부파일 업로드 중…</h2><div class="att-progress-name" id="attProgName"></div><div class="att-progress-track"><div class="att-progress-fill" id="attProgFill" style="width:0%"></div></div><div class="att-progress-meta"><span id="attProgPct">0%</span><span id="attProgBytes">준비 중…</span></div><div class="actions" style="margin-top:12px"><button type="button" class="cancel" id="attProgCancel">취소</button></div></div>';
   document.body.appendChild(back);
-  let abortFn=null,cancelled=false;
+  let abortFn=null,cancelled=false,autoTimer=null;
+  const titleEl=back.querySelector('#attProgTitle');
   const nameEl=back.querySelector('#attProgName');
   const fillEl=back.querySelector('#attProgFill');
   const pctEl=back.querySelector('#attProgPct');
   const bytesEl=back.querySelector('#attProgBytes');
-  back.querySelector('#attProgCancel').onclick=()=>{
+  const btnEl=back.querySelector('#attProgCancel');
+  const closeNow=()=>{if(autoTimer){clearTimeout(autoTimer);autoTimer=null}back.remove()};
+  btnEl.onclick=()=>{
     cancelled=true;
     if(typeof abortFn==='function'){try{abortFn()}catch(_){}}
   };
   return {
     isCancelled:()=>cancelled,
     setAbort:fn=>{abortFn=fn},
-    update:(label,loaded,total)=>{
+    update:(label,loaded,total,extraNote='')=>{
       if(nameEl)nameEl.textContent=label||'';
       const pct=total>0?Math.min(100,Math.round((loaded/total)*100)):0;
       if(fillEl)fillEl.style.width=pct+'%';
       if(pctEl)pctEl.textContent=pct+'%';
-      if(bytesEl)bytesEl.textContent=total>0?(formatBytes(loaded)+' / '+formatBytes(total)):'준비 중…';
+      if(bytesEl){
+        if(extraNote)bytesEl.textContent=extraNote;
+        else if(total>0&&loaded>=total)bytesEl.textContent=formatBytes(total)+' · 저장 마무리 중…';
+        else bytesEl.textContent=total>0?(formatBytes(loaded)+' / '+formatBytes(total)):'준비 중…';
+      }
     },
-    close:()=>{back.remove()}
+    complete:(msg)=>{
+      abortFn=null;
+      if(titleEl)titleEl.textContent='✅ 업로드 완료';
+      if(nameEl)nameEl.textContent=msg||'파일 첨부가 완료되었어요.';
+      if(fillEl){fillEl.style.width='100%';fillEl.style.background='#10b981'}
+      if(pctEl)pctEl.textContent='100%';
+      if(bytesEl)bytesEl.textContent='완료';
+      if(btnEl){btnEl.className='save';btnEl.textContent='확인';btnEl.onclick=closeNow}
+      back.onclick=e=>{if(e.target===back)closeNow()};
+      autoTimer=setTimeout(closeNow,1800);
+    },
+    close:closeNow
   };
 }
 async function openTaskAttachment(att){
@@ -4851,7 +4878,7 @@ function readFileAsDataUrl(file){
   return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
 }
 async function uploadTaskAttachments(t,fileList,onDone){
-  if(!Array.isArray(t.attachments))t.attachments=[];
+  const taskId=t?.id||'';
   const files=Array.from(fileList||[]);
   if(!files.length)return;
   const maxBytes=50*1024*1024;
@@ -4859,25 +4886,25 @@ async function uploadTaskAttachments(t,fileList,onDone){
   if(hasLarge&&!isGdriveAttachmentReady()){
     try{await ensureGdriveFileToken(true)}catch(e){showNotice(e?.message||'Google Drive 연결이 취소되었어요.')}
   }
-  const useDrive=isGdriveAttachmentReady();
-  const prog=useDrive?createAttProgressModal():null;
-  let okCount=0,aborted=false;
+  const prog=createAttProgressModal();
+  let okCount=0,aborted=false,completedShown=false;
   try{
     for(let i=0;i<files.length;i++){
-      if(prog&&prog.isCancelled()){aborted=true;break}
+      if(prog.isCancelled()){aborted=true;break}
       const rawFile=files[i];
+      const label=(files.length>1?('('+(i+1)+'/'+files.length+') '):'')+(rawFile.name||'파일');
       if(rawFile.size>maxBytes){showNotice(rawFile.name+': 50MB 이하 파일만 첨부할 수 있어요.');continue}
+      prog.update(label,0,rawFile.size||1,'파일 준비 중…');
       const file=await compressImageIfNeeded(rawFile);
       const safeName=String(file.name||'file').replace(/[^a-zA-Z0-9._-]/g,'_');
       const attId='att_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
       let url='',dataUrl='',path='local:'+attId;
       if(isGdriveAttachmentReady()){
-        const label=(files.length>1?('('+(i+1)+'/'+files.length+') '):'')+(rawFile.name||file.name);
-        if(prog)prog.update(label,0,file.size||1);
+        prog.update(label,0,file.size||1,'Google Drive 연결 중…');
         try{
           const res=await uploadFileToDriveResumable(file,rawFile.name||file.name,(loaded,total)=>{
-            if(prog)prog.update(label,loaded,total);
-          },fn=>{if(prog)prog.setAbort(fn)});
+            prog.update(label,loaded,total);
+          },fn=>{prog.setAbort(fn)});
           url=res.url;
           path=res.path;
         }catch(err){
@@ -4886,20 +4913,36 @@ async function uploadTaskAttachments(t,fileList,onDone){
           url='';path='local:'+attId;
         }
       }
-      if(!url&&fbUser&&window.firebase?.storage){
+      if(!url&&!aborted&&fbUser&&window.firebase?.storage){
         try{
-          const cloudPath=fbUser.uid+'/'+t.id+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6)+'_'+safeName;
+          const cloudPath=fbUser.uid+'/'+taskId+'/'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6)+'_'+safeName;
           const ref=firebase.storage().ref(cloudPath);
-          await ref.put(file,{contentType:file.type||'application/octet-stream'});
+          const taskUpload=ref.put(file,{contentType:file.type||'application/octet-stream'});
+          prog.setAbort(()=>{try{taskUpload.cancel()}catch(_){}});
+          await new Promise((resolve,reject)=>{
+            taskUpload.on('state_changed',
+              snap=>prog.update(label,snap.bytesTransferred,snap.totalBytes||file.size||1),
+              err=>reject(err),
+              ()=>resolve()
+            );
+          });
           url=await ref.getDownloadURL();
           path=cloudPath;
-        }catch(_){url='';path='local:'+attId;}
+        }catch(err){
+          if(err?.code==='storage/canceled'||prog.isCancelled()){aborted=true;break}
+          url='';path='local:'+attId;
+        }
       }
-      if(!url){
+      if(!url&&!aborted){
         if(file.size>2*1024*1024){showNotice(rawFile.name+': 2MB 초과 파일은 Google Drive 연결 후 첨부할 수 있어요.');continue}
+        prog.update(label,Math.round((file.size||1)*0.6),file.size||1,'로컬 저장 중…');
         try{dataUrl=await readFileAsDataUrl(file)}catch(_){showNotice(rawFile.name+': 파일을 읽지 못했어요.');continue}
+        prog.update(label,file.size||1,file.size||1,'완료');
       }
-      t.attachments.push({
+      if(aborted)break;
+      const liveTask=(taskId?tasks.find(x=>x.id===taskId):null)||t;
+      if(!Array.isArray(liveTask.attachments))liveTask.attachments=[];
+      liveTask.attachments.push({
         id:attId,
         name:rawFile.name||file.name,
         path,
@@ -4910,23 +4953,27 @@ async function uploadTaskAttachments(t,fileList,onDone){
       });
       okCount++;
     }
+    if(okCount>0){
+      const liveTask=(taskId?tasks.find(x=>x.id===taskId):null)||t;
+      liveTask.localUpdated=new Date().toISOString();
+      persist();
+      if(fbUser&&fbReady)scheduleFirebaseSync();
+      render();
+      const doneMsg=aborted?(okCount+'개 파일 첨부 후 나머지를 취소했어요.'):(okCount+'개 파일 업로드가 완료되었어요!');
+      prog.complete(doneMsg);
+      completedShown=true;
+      showNotice(doneMsg);
+    }else if(aborted){
+      showNotice('첨부파일 업로드를 취소했어요.');
+    }
   }finally{
-    if(prog)prog.close();
+    if(!completedShown)prog.close();
+    if(onDone)onDone();
   }
-  if(okCount>0){
-    t.localUpdated=new Date().toISOString();
-    persist();
-    if(fbUser&&fbReady)scheduleFirebaseSync();
-    render();
-    showNotice(aborted?(okCount+'개 파일 첨부 후 나머지를 취소했어요.'):(okCount+'개 파일을 첨부했어요.'));
-  }else if(aborted){
-    showNotice('첨부파일 업로드를 취소했어요.');
-  }
-  if(onDone)onDone();
 }
 
 function openTaskExpandModal(id,onDone=null){
-  const t=tasks.find(x=>x.id===id);
+  let t=tasks.find(x=>x.id===id);
   if(!t)return;
   if(!Array.isArray(t.tags))t.tags=[];
   if(!Array.isArray(t.subtasks))t.subtasks=[];
@@ -4935,6 +4982,8 @@ function openTaskExpandModal(id,onDone=null){
   back.className='modal-back';
 
   function renderExpandBody(){
+    const fresh=tasks.find(x=>x.id===id);
+    if(fresh){t=fresh;if(!Array.isArray(t.tags))t.tags=[];if(!Array.isArray(t.subtasks))t.subtasks=[];if(!Array.isArray(t.attachments))t.attachments=[];}
     const tagsHtml=userTags.length
       ?'<div class="tag-picker">'+userTags.map(tg=>{
           const active=t.tags.includes(tg.id)||t.tags.includes(tg.name);
@@ -5054,11 +5103,18 @@ function openTaskExpandModal(id,onDone=null){
     const attInp=back.querySelector('#expAttFileInput');
     const attBtn=back.querySelector('#expAttPickBtn');
     attInp.onchange=async()=>{
-      if(!attInp.files?.length)return;
+      const picked=Array.from(attInp.files||[]);
+      attInp.value='';
+      if(!picked.length)return;
       attBtn.style.pointerEvents='none';
       attBtn.style.opacity='.6';
       attBtn.textContent='⏳ 업로드 중…';
-      await uploadTaskAttachments(t,attInp.files,()=>renderExpandBody());
+      try{
+        await uploadTaskAttachments(t,picked,()=>renderExpandBody());
+      }finally{
+        if(attBtn&&attBtn.isConnected){attBtn.style.pointerEvents='';attBtn.style.opacity='';attBtn.textContent='📎 파일 또는 사진 첨부'}
+        if(back.isConnected)renderExpandBody();
+      }
     };
   }
 
@@ -6057,7 +6113,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v279')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v280')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

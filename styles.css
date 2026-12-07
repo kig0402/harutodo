@@ -706,7 +706,9 @@ html.dark .att-drive-bar.connected{background:rgba(16,185,129,.14);border-color:
 .att-drive-connect{flex:none;border:0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;background:#2d7ff9;color:#fff;cursor:pointer}
 .att-drive-connect:disabled{opacity:.6;cursor:default}
 .att-drive-badge{font-size:12px;opacity:.85;flex:none}
+.att-progress-back{z-index:95}
 .att-progress-modal{max-width:360px}
+.notice{z-index:200!important}
 .att-progress-name{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .att-progress-track{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
 .att-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2d7ff9,#10b981);transition:width .15s ease}
