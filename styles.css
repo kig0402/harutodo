@@ -719,3 +719,21 @@ html.dark .att-del-btn{background:rgba(239,68,68,.16);border-color:rgba(239,68,6
 .att-progress-track{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
 .att-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2d7ff9,#10b981);transition:width .15s ease}
 .att-progress-meta{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tag-import-untagged-btn{color:#1f6feb;border-color:#bfdbfe;background:#eff6ff;font-weight:700}
+html.dark .tag-import-untagged-btn{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.38);color:#93c5fd}
+.import-untagged-modal{max-width:460px;max-height:84vh;display:flex;flex-direction:column}
+.import-untagged-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.import-untagged-head h2{margin:0;font-size:16.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.import-untagged-search{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg,#fff);color:var(--ink);font-size:13.5px;margin-bottom:10px}
+.import-untagged-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:52vh;padding-right:2px}
+.import-untagged-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+.import-untagged-row:hover{background:#f8faff;border-color:#bfdbfe}
+.import-untagged-row.selected{background:#eff6ff;border-color:#2d7ff9}
+html.dark .import-untagged-row{background:#1c2432;border-color:#2d3748}
+html.dark .import-untagged-row.selected{background:rgba(45,127,249,.2);border-color:#60a5fa}
+.import-untagged-chk{width:20px;height:20px;border-radius:6px;border:1.7px solid #c5cbd4;background:#fff;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.import-untagged-row.selected .import-untagged-chk{background:#2d7ff9;border-color:#2d7ff9}
+html.dark .import-untagged-chk{background:#141a24;border-color:#4b5563}
+.import-untagged-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.import-untagged-title{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.import-untagged-meta{font-size:11.5px;color:var(--muted)}
