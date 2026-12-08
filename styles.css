@@ -658,7 +658,7 @@ html.dark .quick-add-box{background:#18202c;border-color:#2a3444}
 .cal-agenda-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 4px 84px 2px}
 .cal-agenda-week-hdr{padding:12px 0 4px 54px;font-size:12px;font-weight:700;color:var(--muted)}
 .cal-agenda-row{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
-.cal-agenda-date{width:46px;flex:none;display:flex;flex-direction:column;align-items:center;padding-top:1px;cursor:pointer;user-select:none}
+.cal-agenda-date{position:sticky;top:6px;align-self:flex-start;z-index:2;width:46px;flex:none;display:flex;flex-direction:column;align-items:center;padding-top:1px;cursor:pointer;user-select:none}
 .cal-agenda-wd{font-size:11px;font-weight:700;color:var(--muted);line-height:1.2}
 .cal-agenda-num{font-size:19px;font-weight:800;color:var(--ink);line-height:1.15;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-top:1px;font-variant-numeric:tabular-nums}
 .cal-agenda-row.sun .cal-agenda-wd,.cal-agenda-row.sun .cal-agenda-num,.cal-agenda-row.hol .cal-agenda-num{color:#e5484d}
