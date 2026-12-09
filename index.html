@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=297">
+<link rel="stylesheet" href="./styles.css?v=298">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=297"></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=298"></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -5371,41 +5371,33 @@ async function downloadTaskAttachment(att){
   const isMobileDl=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||window.innerWidth<=680;
   const isImg=String(att.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(fileName);
   const showMobileSaveModal=blob=>{
+    const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
     const mime=blob.type||att.type||'application/octet-stream';
     const objUrl=URL.createObjectURL(blob);
     const dlBlob=new Blob([blob],{type:'application/octet-stream'});
     const dlUrl=URL.createObjectURL(dlBlob);
     let fileObj=null;
     try{fileObj=new File([blob],fileName,{type:mime})}catch(_){}
+    const canShare=Boolean(fileObj&&typeof navigator.share==='function');
     const back=document.createElement('div');
     back.className='modal-back';
     back.style.zIndex='97';
-    back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:420px"><h2 style="font-size:16px;margin:0 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📥 '+esc(fileName)+'</h2>'+(isImg?'<img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(fileName)+'" style="margin-bottom:8px"><div style="font-size:12px;color:var(--muted);margin-bottom:10px">아래 <b>기기에 저장</b>을 누르거나, 이미지를 길게 눌러 사진에 저장하세요.</div>':'<div style="font-size:13px;color:var(--muted);margin-bottom:12px">파일 준비가 완료되었습니다. ('+formatBytes(blob.size)+')</div>')+'<div class="actions" style="flex-wrap:wrap"><button class="save" type="button" data-att-mobile-save>📥 기기에 저장</button><a class="cancel" href="'+esc(objUrl)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">새 창 열기</a><button class="cancel" type="button" data-close>닫기</button></div></div>';
+    const btnsHtml=isIOS
+      ?('<button class="save" type="button" data-att-mobile-share>📥 기기에 저장</button><a class="cancel" href="'+esc(objUrl)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">새 창 열기</a>')
+      :('<a class="save" href="'+esc(dlUrl)+'" download="'+esc(fileName)+'" data-att-direct-dl style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">📥 내 폰에 다운로드</a>'+(canShare?'<button class="cancel" type="button" data-att-mobile-share>공유</button>':''));
+    back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:420px"><h2 style="font-size:16px;margin:0 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📥 '+esc(fileName)+'</h2>'+(isImg?'<img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(fileName)+'" style="margin-bottom:8px">':'<div style="font-size:13px;color:var(--muted);margin-bottom:12px">파일 준비가 완료되었습니다. ('+formatBytes(blob.size)+')</div>')+'<div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+(isIOS?'아래 <b>기기에 저장</b>을 누르거나 이미지를 길게 눌러 저장하세요.':'<b>내 폰에 다운로드</b>를 누르면 폰의 <b>Download</b> 폴더에 바로 저장됩니다.')+'</div><div class="actions" style="flex-wrap:wrap">'+btnsHtml+'<button class="cancel" type="button" data-close>닫기</button></div></div>';
     document.body.appendChild(back);
     const closeM=()=>{URL.revokeObjectURL(objUrl);URL.revokeObjectURL(dlUrl);back.remove()};
     back.onclick=e=>{if(e.target===back)closeM()};
     back.querySelector('[data-close]').onclick=closeM;
-    const saveBtn=back.querySelector('[data-att-mobile-save]');
-    if(saveBtn)saveBtn.onclick=async()=>{
+    const dlLink=back.querySelector('[data-att-direct-dl]');
+    if(dlLink)dlLink.onclick=()=>{showNotice('“'+fileName+'” 다운로드를 시작했어요. (Download 폴더)')};
+    const shareBtn=back.querySelector('[data-att-mobile-share]');
+    if(shareBtn)shareBtn.onclick=async()=>{
       if(fileObj&&typeof navigator.share==='function'){
-        try{
-          await navigator.share({files:[fileObj],title:fileName});
-          return;
-        }catch(err){
-          if(err?.name==='AbortError')return;
-        }
+        try{await navigator.share({files:[fileObj],title:fileName});return}catch(err){if(err?.name==='AbortError')return}
       }
-      const a=document.createElement('a');
-      a.href=dlUrl;
-      a.download=fileName;
-      a.rel='noopener';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      if(/iPhone|iPad|iPod/i.test(navigator.userAgent||'')){
-        window.open(objUrl,'_blank','noopener');
-      }
-      showNotice('“'+fileName+'” 저장을 요청했어요.');
+      window.open(objUrl,'_blank','noopener');
     };
   };
   const triggerBlobDl=blob=>{
@@ -6752,7 +6744,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'||(view==='calendar'&&calViewMode==='agenda')){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v297')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v298')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
