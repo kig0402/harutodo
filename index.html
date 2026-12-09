@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=293">
+<link rel="stylesheet" href="./styles.css?v=294">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=293"></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=294"></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -1867,6 +1867,9 @@ function row(t,opts={}){
   const projMetaHtml=linkedProj?'<span class="proj-meta-tag">프로젝트</span>':'';
   const doneLbl=(t.done&&!t.isNote)?formatCompletedLabel(t.completedAt||t.localUpdated):'';
   const doneMetaHtml=doneLbl?'<span class="done-time-meta">✓ '+esc(doneLbl)+'</span>':'';
+  if(t.done){
+    return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+'</div><article class="task completed '+(t.isNote?'is-note ':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button></div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></article></div>';
+  }
   return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+actionsHtml+'</div><article class="task '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+starHtml+flagHtml+esc(t.title)+'</button>'+notePrev+attsHtml+'<div class="meta">'+(t.isNote?'<span class="tag" style="background:#fef3c7;color:#a16207">노트</span>':'')+(rep?'<span class="tag">'+rep+'</span>':'')+(hasDesc?'<span class="tag">설명</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+doneMetaHtml+tagsHtml+listMetaHtml+projMetaHtml+'</div></div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></article></div>';
 }
 function postitRow(t,opts={}){
@@ -1899,9 +1902,10 @@ function postitRow(t,opts={}){
   let h=0;
   for(let i=0;i<t.id.length;i++)h=(h*31+t.id.charCodeAt(i))>>>0;
   const cIdx=h%5,rIdx=(h>>3)%4;
-  const doneLbl=(t.done&&!t.isNote)?formatCompletedLabel(t.completedAt||''):'';
-  const doneMetaHtml=doneLbl?'<span class="done-time-meta">✓ '+esc(doneLbl)+'</span>':'';
-  return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+starHtml+flagHtml+'</div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+notePrev+'</div><div class="meta">'+(rep?'<span class="tag">'+rep+'</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+doneMetaHtml+listMetaHtml+'</div></article>';
+  if(t.done){
+    return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' completed '+(t.isNote?'is-note ':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+'</div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button></div></article>';
+  }
+  return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+starHtml+flagHtml+'</div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+notePrev+'</div><div class="meta">'+(rep?'<span class="tag">'+rep+'</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+listMetaHtml+'</div></article>';
 }
 function empty(msg){return '<div class="empty">'+msg+'</div>'}
 function section(title,arr){return '<div class="bar">'+title+'<small>'+arr.length+'개</small></div><div class="list">'+(arr.length?arr.map(row).join(''):empty('표시할 할 일이 없어요.'))+'</div>'}
@@ -5157,14 +5161,20 @@ function openQuickSearchModal(){
     }else{
       if(matchedTasks.length){
         html+=matchedTasks.map(t=>{
+          if(t.done){
+            return '<div class="search-item" data-search-edit="'+esc(t.id)+'">'
+              +(t.isNote
+                ?'<span class="note-icon">'+THINGS_ICONS.note(17)+'</span>'
+                :'<button type="button" class="check" data-search-toggle="'+esc(t.id)+'" style="background:var(--blue);border-color:var(--blue)">✓</button>')
+              +'<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:line-through;color:var(--muted)">'+esc(t.title)+'</div></div></div>';
+          }
           const dateInfo=t.date?(t.date+(t.time?' '+t.time:'')):'날짜 없음';
-          const doneLbl=t.done?formatCompletedLabel(t.completedAt||''):'';
           const tagHtml=renderTagChips(t.tags);
           return '<div class="search-item" data-search-edit="'+esc(t.id)+'">'
             +(t.isNote
               ?'<span class="note-icon">'+THINGS_ICONS.note(17)+'</span>'
-              :'<button type="button" class="check" data-search-toggle="'+esc(t.id)+'" style="'+(t.done?'background:var(--blue);border-color:var(--blue)':'')+'">'+(t.done?'✓':'')+'</button>')
-            +'<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(t.done?'text-decoration:line-through;color:var(--muted)':'color:var(--ink)')+'">'+esc(t.title)+'</div>'+tagHtml+'<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+(t.isNote?'노트 · ':'')+(t.done?(doneLbl?('✓ '+esc(doneLbl)+' · '):'완료 · '):'')+esc(dateInfo)+'</div></div></div>';
+              :'<button type="button" class="check" data-search-toggle="'+esc(t.id)+'"></button>')
+            +'<div style="flex:1;min-width:0"><div style="font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">'+esc(t.title)+'</div>'+tagHtml+'<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+(t.isNote?'노트 · ':'')+esc(dateInfo)+'</div></div></div>';
         }).join('');
       }
       if(matchedEvents.length){
@@ -6673,7 +6683,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'||(view==='calendar'&&calViewMode==='agenda')){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v293')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v294')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
