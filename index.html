@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=299">
+<link rel="stylesheet" href="./styles.css?v=300">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=299"></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=300"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -908,7 +908,7 @@ function reorderUndatedTasks(fromId,toId,insertAfter,visibleIds){
   render();
 }
 function to24(v){if(!v)return '';const s=String(v).trim();if(!s)return '';const ampm=s.match(/(오전|오후)\s*(\d{1,2}):(\d{2})/);if(ampm){let h=Number(ampm[2])%12;const m=Number(ampm[3]);if(ampm[1]==='오후')h+=12;return(h>=0&&h<=23&&m>=0&&m<=59)?(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')):''}const sep=s.match(/^(\d{1,2})[:.\s](\d{1,2})$/);if(sep){const h=Number(sep[1]),m=Number(sep[2]);return(h>=0&&h<=23&&m>=0&&m<=59)?(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')):''}const digits=s.replace(/\D/g,'');if(digits===s){let h=-1,m=0;if(digits.length<=2){h=Number(digits);m=0}else if(digits.length===3){h=Number(digits[0]);m=Number(digits.slice(1))}else if(digits.length===4){h=Number(digits.slice(0,2));m=Number(digits.slice(2))}if(h>=0&&h<=23&&m>=0&&m<=59)return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}return ''}
-function syncNativeWidget(){try{if(!window.HaruNative||typeof window.HaruNative.syncWidget!=='function')return;const todayStr=dayKey(now),endStr=dayKey(moveDay(now,6)),items=[],wdNames=['일','월','화','수','목','금','토'];const dateLabelFor=ds=>{if(!ds)return '';if(ds<todayStr)return '지남';if(ds===todayStr)return '오늘';if(ds===dayKey(moveDay(now,1)))return '내일';const d=new Date(ds+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+wdNames[d.getDay()]+')'};for(let i=0;i<7;i++){const dStr=dayKey(moveDay(now,i));for(const ev of getEventsForDate(dStr)){items.push({kind:'event',date:dStr,dateLabel:dateLabelFor(dStr),time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4',starred:false,overdue:false})}}const openTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=endStr);for(const t of openTasks){items.push({kind:'task',date:t.date,dateLabel:dateLabelFor(t.date),time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4',starred:Boolean(t.starred),overdue:t.date<todayStr})}items.sort((a,b)=>{const dc=(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99');if(dc!==0)return dc;const ta=(a.time&&a.time!=='종일')?a.time:(a.kind==='event'?'00:00':'99:99');const tb=(b.time&&b.time!=='종일')?b.time:(b.kind==='event'?'00:00':'99:99');if(ta!==tb)return ta.localeCompare(tb);return (a.kind==='event'?0:1)-(b.kind==='event'?0:1)});const todayCount=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr).length;const wStart=moveDay(now,-((now.getDay()+6)%7));const wEnd=moveDay(wStart,6);const weekRange=(wStart.getMonth()+1)+'/'+wStart.getDate()+' ~ '+(wEnd.getMonth()+1)+'/'+wEnd.getDate();const weekDays=[];for(let i=0;i<7;i++){const wdDate=moveDay(wStart,i);const dStr=dayKey(wdDate);const dItems=[];for(const ev of getEventsForDate(dStr)){dItems.push({kind:'event',time:ev.isAllDay?'':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4'})}const dTasks=tasks.filter(t=>!t.done&&!t.isNote&&t.date===dStr).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));for(const t of dTasks){dItems.push({kind:'task',time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4'})}weekDays.push({date:dStr,dayNum:wdDate.getDate(),wdLabel:wdNames[wdDate.getDay()],isToday:dStr===todayStr,isSat:wdDate.getDay()===6,isSun:wdDate.getDay()===0,items:dItems.slice(0,6)})}window.HaruNative.syncWidget(JSON.stringify({updatedAt:Date.now(),todayStr,todayCount,weekRange,weekDays,items:items.slice(0,50)}))}catch(_){}}
+function syncNativeWidget(){try{if(!window.HaruNative||typeof window.HaruNative.syncWidget!=='function')return;const todayStr=dayKey(now),endStr=dayKey(moveDay(now,6)),items=[],wdNames=['일','월','화','수','목','금','토'];const dateLabelFor=ds=>{if(!ds)return '';if(ds<todayStr)return '지남';if(ds===todayStr)return '오늘';if(ds===dayKey(moveDay(now,1)))return '내일';const d=new Date(ds+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+wdNames[d.getDay()]+')'};for(let i=0;i<7;i++){const dStr=dayKey(moveDay(now,i));for(const ev of getEventsForDate(dStr)){items.push({kind:'event',date:dStr,dateLabel:dateLabelFor(dStr),time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4',starred:false,overdue:false})}}const openTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=endStr);for(const t of openTasks){items.push({id:t.id,kind:'task',date:t.date,dateLabel:dateLabelFor(t.date),time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4',starred:Boolean(t.starred),overdue:t.date<todayStr})}items.sort((a,b)=>{const dc=(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99');if(dc!==0)return dc;const ta=(a.time&&a.time!=='종일')?a.time:(a.kind==='event'?'00:00':'99:99');const tb=(b.time&&b.time!=='종일')?b.time:(b.kind==='event'?'00:00':'99:99');if(ta!==tb)return ta.localeCompare(tb);return (a.kind==='event'?0:1)-(b.kind==='event'?0:1)});const todayCount=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr).length;const wStart=moveDay(now,-((now.getDay()+6)%7));const wEnd=moveDay(wStart,6);const weekRange=(wStart.getMonth()+1)+'/'+wStart.getDate()+' ~ '+(wEnd.getMonth()+1)+'/'+wEnd.getDate();const weekDays=[];for(let i=0;i<7;i++){const wdDate=moveDay(wStart,i);const dStr=dayKey(wdDate);const dItems=[];for(const ev of getEventsForDate(dStr)){dItems.push({kind:'event',time:ev.isAllDay?'':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4'})}const dTasks=tasks.filter(t=>!t.done&&!t.isNote&&t.date===dStr).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));for(const t of dTasks){dItems.push({kind:'task',time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4'})}weekDays.push({date:dStr,dayNum:wdDate.getDate(),wdLabel:wdNames[wdDate.getDay()],isToday:dStr===todayStr,isSat:wdDate.getDay()===6,isSun:wdDate.getDay()===0,items:dItems.slice(0,6)})}window.HaruNative.syncWidget(JSON.stringify({updatedAt:Date.now(),todayStr,todayCount,weekRange,weekDays,items:items.slice(0,50)}))}catch(_){}}
 function syncNativeAlarms(){try{if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function'){const taskPayloads=tasks.filter(t=>!t.done&&t.date&&t.time).map(t=>{const r=calcReminderTarget(t.date,t.time,t.remindOffset);return r?{id:t.id,title:(r.offset?('['+r.offset+'분전] '):'')+t.title,date:r.date,time:r.time}:null}).filter(Boolean);const evPayloads=[];const base=new Date();base.setHours(0,0,0,0);for(let i=0;i<60;i++){const dk=dayKey(moveDay(base,i));for(const ev of calendarEvents){if(!ev.isHoliday&&!ev.isAllDay&&ev.time&&doesEventOccurOnDate(ev,dk)){const r=calcReminderTarget(dk,ev.time,ev.remindOffset??15);if(r)evPayloads.push({id:'ev_'+ev.id+'_'+dk,title:(r.offset?('['+r.offset+'분전] '):'')+'📅 '+ev.title,date:r.date,time:r.time})}}}window.HaruNative.syncAlarms(JSON.stringify([...taskPayloads,...evPayloads]))}}catch(_){}syncNativeWidget()}
 function updateAppBadge(){try{if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{});if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'SET_BADGE',count:0})}if(window.HaruNative&&typeof window.HaruNative.updateBadge==='function'){window.HaruNative.updateBadge(0)}}catch(_){}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true;syncNativeAlarms();updateAppBadge();scheduleCloudSync();return true}catch(_){return false}}
@@ -5927,6 +5927,60 @@ function openTagManagerModal(onClosed){
   renderTagMgr();
 }
 
+function openAttachmentManagerModal(){
+  document.querySelector('.att-mgr-back')?.remove();
+  const back=document.createElement('div');
+  back.className='modal-back att-mgr-back';
+  let filterMode='all';
+  const QUOTA_BYTES=700*1024*1024;
+  function renderMgr(){
+    const entries=[];
+    for(const t of tasks){
+      if(!Array.isArray(t.attachments)||!t.attachments.length)continue;
+      for(const a of t.attachments){
+        entries.push({task:t,att:a});
+      }
+    }
+    entries.sort((x,y)=>(Number(y.att.size)||0)-(Number(x.att.size)||0));
+    const totalCount=entries.length;
+    const totalBytes=entries.reduce((s,e)=>s+(Number(e.att.size)||0),0);
+    const doneEntries=entries.filter(e=>e.task.done);
+    const shown=filterMode==='done'?doneEntries:entries;
+    const pct=Math.min(100,Math.round((totalBytes/QUOTA_BYTES)*1000)/10);
+    const barColor=pct>=85?'#e5484d':(pct>=60?'#f59e0b':'#2d7ff9');
+    const listHtml=shown.length
+      ?'<div class="att-mgr-list">'+shown.map(({task:t,att:a})=>{
+          const isImg=String(a.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(a.name||'');
+          const isCloud=String(a.path||'').startsWith('fs:')||String(a.path||'').startsWith('gdrive:');
+          return '<div class="att-mgr-item"><div class="att-mgr-top"><button type="button" class="att-mgr-fname" data-mgr-open-tid="'+esc(t.id)+'" data-mgr-open-aid="'+esc(a.id)+'"><span>'+(isImg?'🖼️':'📎')+'</span><span class="att-mgr-name-txt">'+esc(a.name)+'</span>'+(isCloud?'<span class="att-drive-badge" title="클라우드 저장">☁️</span>':'')+'</button><span class="att-mgr-size">'+formatBytes(a.size)+'</span></div><div class="att-mgr-sub"><button type="button" class="att-mgr-task-link" data-mgr-view-task="'+esc(t.id)+'">'+(t.done?'<span class="att-mgr-done-badge">완료</span>':'')+'<span>'+esc(t.title)+'</span></button><div class="att-mgr-btns"><button type="button" class="att-dl-btn" data-mgr-dl-tid="'+esc(t.id)+'" data-mgr-dl-aid="'+esc(a.id)+'">다운</button><button type="button" class="att-del-btn" data-mgr-del-tid="'+esc(t.id)+'" data-mgr-del-aid="'+esc(a.id)+'">삭제</button></div></div></div>';
+        }).join('')+'</div>'
+      :'<div class="empty" style="padding:24px 8px">'+(filterMode==='done'?'완료된 할 일에 남은 첨부파일이 없어요.':'첨부된 파일이 없어요.')+'</div>';
+    back.innerHTML='<div class="modal att-mgr-modal" role="dialog" aria-modal="true"><h2 style="margin:0 0 10px;font-size:17px">📎 첨부파일 통합 관리</h2><div class="att-mgr-summary"><div class="att-mgr-sum-row"><span>총 <b>'+totalCount+'개</b> 파일</span><span><b>'+formatBytes(totalBytes)+'</b> / 700 MB ('+pct+'%)</span></div><div class="att-progress-track"><div class="att-progress-fill" style="width:'+Math.max(totalBytes?2:0,pct)+'%;background:'+barColor+'"></div></div><div class="att-mgr-note">Firebase 무료 한도(1GB, 원본 기준 약 700MB) 내 사용량입니다.</div></div><div class="att-mgr-tabs"><button type="button" class="toggle-done-btn'+(filterMode==='all'?' active':'')+'" data-mgr-filter="all">전체 ('+totalCount+')</button><button type="button" class="toggle-done-btn'+(filterMode==='done'?' active':'')+'" data-mgr-filter="done">완료된 할 일 ('+doneEntries.length+')</button></div>'+listHtml+'<div class="actions" style="margin-top:14px"><button type="button" class="cancel" data-close>닫기</button></div></div>';
+    back.querySelector('[data-close]').onclick=()=>back.remove();
+    back.querySelectorAll('[data-mgr-filter]').forEach(b=>b.onclick=()=>{filterMode=b.dataset.mgrFilter;renderMgr()});
+    back.querySelectorAll('[data-mgr-open-aid]').forEach(b=>b.onclick=()=>{
+      const t=tasks.find(x=>x.id===b.dataset.mgrOpenTid);
+      const a=t?.attachments?.find(x=>x.id===b.dataset.mgrOpenAid);
+      if(a)openTaskAttachment(a,t.id,()=>renderMgr());
+    });
+    back.querySelectorAll('[data-mgr-view-task]').forEach(b=>b.onclick=()=>{
+      const tid=b.dataset.mgrViewTask;
+      back.remove();
+      viewTask(tid);
+    });
+    back.querySelectorAll('[data-mgr-dl-aid]').forEach(b=>b.onclick=()=>{
+      const t=tasks.find(x=>x.id===b.dataset.mgrDlTid);
+      const a=t?.attachments?.find(x=>x.id===b.dataset.mgrDlAid);
+      if(a)downloadTaskAttachment(a);
+    });
+    back.querySelectorAll('[data-mgr-del-aid]').forEach(b=>b.onclick=()=>{
+      confirmAndDeleteAttachment(b.dataset.mgrDelTid,b.dataset.mgrDelAid,()=>renderMgr());
+    });
+  }
+  back.onclick=e=>{if(e.target===back)back.remove()};
+  document.body.appendChild(back);
+  renderMgr();
+}
 function openSettingsModal(){
   const back=document.createElement('div');
   back.className='modal-back';
@@ -5937,8 +5991,10 @@ function openSettingsModal(){
   const fbModeTxt=fbV2Mode?(fbV2Initialized?'개별 v2 실시간':'개별 v2 준비 중'):'기존 v1';
   const fbSub=fbUser?(fbUser.email+(fbLastError?' (오류: '+fbLastError+')':(fbPendingSync?' (대기 중 · '+fbModeTxt+')':' ('+fbModeTxt+')'))):'로그인 안 됨 (사내망 가능)';
   const doneCount=tasks.filter(t=>t.done).length;
+  let attTotalCount=0,attTotalBytes=0;
+  for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const presets=[[0.85,'작게'],[0.92,'조금<br>작게'],[1,'기본'],[1.1,'조금<br>크게'],[1.2,'크게']];
-  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🧹 완료된 할 일 정리</div><div class="settings-item-sub">현재 완료됨 '+doneCount+'개</div></div><button type="button" class="settings-item-btn" data-set-cleanup-done'+(doneCount?'':' disabled')+'>정리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🧹 완료된 할 일 정리</div><div class="settings-item-sub">현재 완료됨 '+doneCount+'개</div></div><button type="button" class="settings-item-btn" data-set-cleanup-done'+(doneCount?'':' disabled')+'>정리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -6006,6 +6062,8 @@ function openSettingsModal(){
       reader.readAsText(f);
     };
   }
+  const attMgrBtn=back.querySelector('[data-set-att-mgr]');
+  if(attMgrBtn)attMgrBtn.onclick=()=>{back.remove();openAttachmentManagerModal()};
   const cleanBtn=back.querySelector('[data-set-cleanup-done]');
   if(cleanBtn)cleanBtn.onclick=()=>{
     const cnt=tasks.filter(t=>t.done).length;
@@ -6018,6 +6076,7 @@ function openSettingsModal(){
     cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
     cBack.querySelector('[data-confirm-cleanup]').onclick=()=>{
       const doneList=tasks.filter(t=>t.done);
+      doneList.forEach(t=>{if(Array.isArray(t.attachments)){t.attachments.forEach(a=>{if(String(a?.path||'').startsWith('fs:'))deleteFirestoreAttachment(a.path).catch(()=>{})})}});
       if(window.HaruStats)window.HaruStats.recordDeletedTasksStats(doneList);
       markTasksDeleted(doneList.map(t=>t.id));
       tasks=tasks.filter(t=>!t.done);
@@ -6761,9 +6820,57 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 setInterval(pollCloud,5000);window.addEventListener('online',()=>{flushPendingFirebaseSync(true);if(!isUserTyping())pollCloud(true)});window.addEventListener('offline',()=>{if(fbUser)updateSyncStatus('오프라인 대기 중')});window.addEventListener('focus',()=>{syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);if(!isUserTyping()){pollCloud(true)}});window.addEventListener('pageshow',()=>{syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false)});window.addEventListener('pagehide',()=>{if(fbTimer&&fbUser&&fbReady&&navigator.onLine){clearTimeout(fbTimer);fbTimer=null;saveFirebase()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCurrentDayIfChanged();updateAppBadge();if(fbPendingSync&&navigator.onLine)flushPendingFirebaseSync(false);if(!isUserTyping()){pollCloud(true)}}});initFirebase();if(localStorage.getItem('haru-cal-side-collapsed')==='1')document.body.classList.add('cal-side-collapsed');
 let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),calResizeTimer=null;
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'||(view==='calendar'&&calViewMode==='agenda')){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
+function applyPendingWidgetCompletions(){
+  try{
+    const hn=window.HaruNative;
+    if(!hn||typeof hn.consumePendingWidgetCompletions!=='function')return;
+    const raw=hn.consumePendingWidgetCompletions();
+    if(!raw)return;
+    const ids=JSON.parse(raw);
+    if(!Array.isArray(ids)||!ids.length)return;
+    let changed=0;
+    for(const tid of ids){
+      const t=tasks.find(x=>x.id===tid);
+      if(t&&!t.done){
+        toggleTask(tid);
+        changed++;
+      }
+    }
+    if(changed>0){
+      render();
+      showNotice('✓ 위젯에서 완료한 할 일 '+changed+'건을 반영했어요.');
+    }
+  }catch(_){}
+}
+window.__haruCompleteTaskFromWidget=function(tid){
+  if(!tid)return;
+  const t=tasks.find(x=>x.id===tid);
+  if(t&&!t.done){
+    toggleTask(tid);
+    render();
+    showNotice('✓ 위젯에서 “'+t.title+'” 완료!');
+  }else{
+    syncNativeWidget();
+  }
+};
+window.__haruOpenQuickAddFromWidget=function(){
+  view='today';
+  render();
+  setTimeout(()=>{
+    if(window.innerWidth<=680&&typeof openMobileComposerDock==='function'){
+      openMobileComposerDock(dayKey(now));
+    }else{
+      const inp=document.querySelector('.view.active .composer input[name="task"]');
+      if(inp){inp.focus();inp.scrollIntoView({block:'center',behavior:'smooth'})}
+    }
+  },120);
+};
+applyPendingWidgetCompletions();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendingWidgetCompletions()});
+window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v299')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v300')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

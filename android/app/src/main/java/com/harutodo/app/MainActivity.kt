@@ -48,7 +48,32 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var popupDialog: Dialog? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pageReady: Boolean = false
+    private var pendingQuickAdd: Boolean = false
     private val appUrl = "https://kig0402.github.io/harutodo/"
+
+    companion object {
+        const val EXTRA_QUICK_ADD = "haru_quick_add"
+
+        @Volatile
+        private var activeInstance: MainActivity? = null
+
+        fun notifyWidgetTaskCompleted(taskId: String): Boolean {
+            val act = activeInstance ?: return false
+            if (act.isFinishing || act.isDestroyed || !act.pageReady) return false
+            val escaped = org.json.JSONObject.quote(taskId)
+            act.runOnUiThread {
+                try {
+                    act.webView.evaluateJavascript(
+                        "window.__haruCompleteTaskFromWidget && window.__haruCompleteTaskFromWidget($escaped)",
+                        null
+                    )
+                } catch (_: Exception) {
+                }
+            }
+            return true
+        }
+    }
 
     private val requestNotifPerm = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -127,6 +152,15 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 return false
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pageReady = true
+                if (pendingQuickAdd) {
+                    pendingQuickAdd = false
+                    triggerQuickAddInWebView()
+                }
             }
         }
 
@@ -208,7 +242,36 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        activeInstance = this
+        if (intent?.getBooleanExtra(EXTRA_QUICK_ADD, false) == true) {
+            pendingQuickAdd = true
+        }
         webView.loadUrl(appUrl)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_QUICK_ADD, false)) {
+            if (pageReady) triggerQuickAddInWebView() else pendingQuickAdd = true
+        }
+    }
+
+    override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
+        super.onDestroy()
+    }
+
+    private fun triggerQuickAddInWebView() {
+        webView.postDelayed({
+            try {
+                webView.evaluateJavascript(
+                    "window.__haruOpenQuickAddFromWidget && window.__haruOpenQuickAddFromWidget()",
+                    null
+                )
+            } catch (_: Exception) {
+            }
+        }, 220L)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -285,6 +348,19 @@ class MainActivity : AppCompatActivity() {
                 .apply()
             HaruAgendaWidgetProvider.refreshAll(applicationContext)
             HaruWeekWidgetProvider.refreshAll(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun consumePendingWidgetCompletions(): String {
+            val prefs = applicationContext.getSharedPreferences(
+                HaruAgendaWidgetProvider.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val raw = prefs.getString(HaruAgendaWidgetProvider.KEY_PENDING_COMPLETIONS, "[]") ?: "[]"
+            if (raw != "[]") {
+                prefs.edit().remove(HaruAgendaWidgetProvider.KEY_PENDING_COMPLETIONS).apply()
+            }
+            return raw
         }
 
         @JavascriptInterface

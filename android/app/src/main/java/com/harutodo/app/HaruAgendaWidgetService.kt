@@ -13,6 +13,7 @@ class HaruAgendaWidgetService : RemoteViewsService() {
     }
 
     private data class AgendaItem(
+        val id: String,
         val kind: String,
         val dateLabel: String,
         val time: String,
@@ -53,6 +54,7 @@ class HaruAgendaWidgetService : RemoteViewsService() {
                     val o = arr.optJSONObject(i) ?: continue
                     items.add(
                         AgendaItem(
+                            id = o.optString("id", ""),
                             kind = o.optString("kind", "task"),
                             dateLabel = o.optString("dateLabel", ""),
                             time = o.optString("time", ""),
@@ -96,7 +98,20 @@ class HaruAgendaWidgetService : RemoteViewsService() {
             val displayTitle = if (item.starred) "★ ${item.title}" else item.title
             rv.setTextViewText(R.id.item_title, displayTitle)
             rv.setTextViewText(R.id.item_time, item.time)
-            rv.setOnClickFillInIntent(R.id.widget_item_row, Intent())
+            val openFill = Intent().apply {
+                putExtra(HaruAgendaWidgetProvider.EXTRA_WIDGET_ACTION, "open")
+            }
+            rv.setOnClickFillInIntent(R.id.widget_item_row, openFill)
+            if (item.kind == "task" && item.id.isNotEmpty()) {
+                val completeFill = Intent().apply {
+                    putExtra(HaruAgendaWidgetProvider.EXTRA_WIDGET_ACTION, "complete")
+                    putExtra(HaruAgendaWidgetProvider.EXTRA_TASK_ID, item.id)
+                    putExtra(HaruAgendaWidgetProvider.EXTRA_TASK_TITLE, item.title)
+                }
+                rv.setOnClickFillInIntent(R.id.item_kind, completeFill)
+            } else {
+                rv.setOnClickFillInIntent(R.id.item_kind, openFill)
+            }
             return rv
         }
 

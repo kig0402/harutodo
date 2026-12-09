@@ -47,6 +47,7 @@
             android:label="하루 아젠다">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.harutodo.app.ACTION_WIDGET_ITEM_CLICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
