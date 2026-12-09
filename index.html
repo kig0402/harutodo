@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=304">
+<link rel="stylesheet" href="./styles.css?v=305">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=304"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=305"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -785,22 +785,31 @@ function reorderProjectByDrop(fromId,toId,insertAfter){
 function deleteTaskList(lid){
   const lst=googleTaskLists.find(x=>x.id===lid);
   if(!lst||lst.isDefault||lst.id==='__default__')return;
-  if(!confirm('“'+lst.title+'” 목록을 삭제할까요?\n(목록 안의 할 일은 삭제되지 않고 기본 목록으로 이동해요.)'))return;
-  tasks.forEach(t=>{if(t.googleListId===lid){t.googleListId='';t.localUpdated=new Date().toISOString()}});
-  projects.forEach(p=>{if(p.listId===lid){p.listId='';p.updatedAt=Date.now()}});
-  googleTaskLists=googleTaskLists.filter(x=>x.id!==lid);
-  listOrder=listOrder.filter(x=>x!==lid);
-  if(activeListId===lid)activeListId=null;
-  try{localStorage.setItem(GOOGLE_LISTS_KEY,JSON.stringify(googleTaskLists))}catch(_){}
-  saveListOrder(listOrder);
-  saveProjects();
-  persist();
-  if(fbUser&&fbReady)scheduleFirebaseSync();
-  if(googleAccessToken&&Date.now()<googleTokenExpires){
-    googleApi('users/@me/lists/'+encodeURIComponent(lid),{method:'DELETE'}).catch(()=>{});
-  }
-  render();
-  showNotice('“'+lst.title+'” 목록을 삭제했어요.');
+  const cBack=document.createElement('div');
+  cBack.className='modal-back';
+  cBack.style.zIndex='98';
+  cBack.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>목록 삭제</h2><p>“<b>'+esc(lst.title)+'</b>” 목록을 삭제할까요?<br><span style="font-size:12.5px;color:var(--muted)">목록 안의 할 일은 삭제되지 않고 기본 목록으로 이동해요.</span></p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-del>삭제</button></div></div>';
+  document.body.appendChild(cBack);
+  cBack.onclick=e=>{if(e.target===cBack)cBack.remove()};
+  cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
+  cBack.querySelector('[data-confirm-del]').onclick=()=>{
+    cBack.remove();
+    tasks.forEach(t=>{if(t.googleListId===lid){t.googleListId='';t.localUpdated=new Date().toISOString()}});
+    projects.forEach(p=>{if(p.listId===lid){p.listId='';p.updatedAt=Date.now()}});
+    googleTaskLists=googleTaskLists.filter(x=>x.id!==lid);
+    listOrder=listOrder.filter(x=>x!==lid);
+    if(activeListId===lid)activeListId=null;
+    try{localStorage.setItem(GOOGLE_LISTS_KEY,JSON.stringify(googleTaskLists))}catch(_){}
+    saveListOrder(listOrder);
+    saveProjects();
+    persist();
+    if(fbUser&&fbReady)scheduleFirebaseSync();
+    if(googleAccessToken&&Date.now()<googleTokenExpires){
+      googleApi('users/@me/lists/'+encodeURIComponent(lid),{method:'DELETE'}).catch(()=>{});
+    }
+    render();
+    showNotice('“'+lst.title+'” 목록을 삭제했어요.');
+  };
 }
 function moveTagOrder(tagId,dir){
   const idx=userTags.findIndex(tg=>tg.id===tagId);
@@ -5900,12 +5909,27 @@ function openTagManagerModal(onClosed){
     back.querySelectorAll('[data-del-tag]').forEach(btn=>{
       btn.onclick=()=>{
         const tid=btn.dataset.delTag;
-        userTags=userTags.filter(x=>x.id!==tid);
-        tasks.forEach(t=>{if(Array.isArray(t.tags))t.tags=t.tags.filter(x=>x!==tid)});
-        saveUserTags();
-        persist();
-        render();
-        renderTagMgr();
+        const tg=userTags.find(x=>x.id===tid);
+        if(!tg)return;
+        const cBack=document.createElement('div');
+        cBack.className='modal-back';
+        cBack.style.zIndex='98';
+        cBack.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>태그 삭제</h2><p>“<b>#'+esc(tg.name)+'</b>” 태그를 삭제할까요?<br><span style="font-size:12.5px;color:var(--muted)">할 일은 삭제되지 않고 이 태그만 해제돼요.</span></p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-del>삭제</button></div></div>';
+        document.body.appendChild(cBack);
+        cBack.onclick=e=>{if(e.target===cBack)cBack.remove()};
+        cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
+        cBack.querySelector('[data-confirm-del]').onclick=()=>{
+          cBack.remove();
+          userTags=userTags.filter(x=>x.id!==tid);
+          tasks.forEach(t=>{if(Array.isArray(t.tags))t.tags=t.tags.filter(x=>x!==tid&&x!==tg.name)});
+          if(activeTagId===tid)activeTagId=null;
+          saveUserTags();
+          persist();
+          if(fbUser&&fbReady)scheduleFirebaseSync();
+          render();
+          renderTagMgr();
+          showNotice('“#'+tg.name+'” 태그를 삭제했어요.');
+        };
       };
     });
     const inp=back.querySelector('#newTagInput');
@@ -6901,7 +6925,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v304')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v305')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
