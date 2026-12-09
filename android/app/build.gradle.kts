@@ -11,8 +11,18 @@ android {
         applicationId = "com.harutodo.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.0.14"
+        versionCode = 16
+        versionName = "1.0.15"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("harutodo-debug.p12")
+            storeType = "PKCS12"
+            storePassword = "harutodo123"
+            keyAlias = "harutododebug"
+            keyPassword = "harutodo123"
+        }
     }
 
     buildTypes {
