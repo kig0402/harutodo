@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=303">
+<link rel="stylesheet" href="./styles.css?v=304">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=303"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=304"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3773,7 +3773,7 @@ function openKbPicker(mode){
 function submitTask(form){const input=form.querySelector('input[name="task"]');if(!input)return;const wasFocused=document.activeElement===input;const raw=parse(input.value,form.dataset.defaultDate||'');if(!raw.title){input.focus();return}const p=applyComposerDraft(raw,form.dataset.defaultDate||'',form.dataset.listId||'',form.dataset.tagId||'');if(p.time)askNotice();const task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...p,done:false,notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(task);if(task.date)selected=task.date;pendingBackgroundRender=false;if(wasFocused)try{input.blur()}catch(_){}input.value='';resetComposerDraft();const saved=persist();render();if(wasFocused&&window.innerWidth>680){requestAnimationFrame(()=>{const nextInp=document.querySelector('.view.active form[data-form] input[name="task"]');if(nextInp){nextInp.value='';nextInp.focus()}})}if(!saved)showNotice('이 브라우저에 저장할 수 없어요. 일반 브라우저 모드인지 확인해 주세요.')}
 function reopenDayPopup(date){selected=date;render();const cell=document.querySelector('[data-day="'+date+'"]');if(cell)showDayPopup(date,cell)}
 let suppressClickUntil=0;
-function handleToggleWithAnimation(id,btn,onComplete){const t=tasks.find(x=>x.id===id);if(!t)return;if(!t.done){const article=btn?.closest('.task');if(article){article.classList.add('completing');btn.textContent='✓';setTimeout(()=>{toggleTask(id);if(onComplete)onComplete();else render()},320);return}}toggleTask(id);if(onComplete)onComplete();else render()}
+function handleToggleWithAnimation(id,btn,onComplete){const t=tasks.find(x=>x.id===id);if(!t)return;if(!t.done){const article=btn?.closest('.task');if(article){if(article.dataset.completingLock==='1')return;article.dataset.completingLock='1';if(btn)btn.textContent='✓';if(article.classList.contains('postit-card')){article.classList.add('completing-strike');setTimeout(()=>{if(article.isConnected)article.classList.add('completing-fall')},420);setTimeout(()=>{toggleTask(id);if(onComplete)onComplete();else render()},1120);return}article.classList.add('completing');setTimeout(()=>{toggleTask(id);if(onComplete)onComplete();else render()},320);return}}toggleTask(id);if(onComplete)onComplete();else render()}
 
 function moveTaskToTimeSection(id,section){
   const t=tasks.find(x=>x.id===id);
@@ -6901,7 +6901,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v303')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v304')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

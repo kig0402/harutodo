@@ -720,7 +720,19 @@ html.dark .task.postit-card .check{background:rgba(15,23,42,.45)}
 @media(min-width:900px){.task.postit-card .meta{font-size:11.5px;gap:4px}}
 .task.postit-card .tag,.task.postit-card .list-meta-tag,.task.postit-card .proj-meta-tag{font-size:10px;padding:1px 4.5px}
 .task.postit-card.completed{opacity:.58;transform:none}
-.task.postit-card.completing{pointer-events:none;opacity:0!important;transform:translateY(-14px) rotate(6deg) scale(.86)!important;transition:opacity .34s cubic-bezier(.4,0,.2,1),transform .34s cubic-bezier(.4,0,.2,1)!important}
+.task.postit-card.completing-strike{pointer-events:none;z-index:20;box-shadow:0 8px 20px rgba(15,23,42,.15);transform:rotate(0deg) scale(1.02);transition:transform .24s ease,box-shadow .24s ease}
+.task.postit-card.completing-strike .check{background:var(--blue);border-color:var(--blue);color:#fff}
+.task.postit-card.completing-strike .task-title.postit-title{position:relative;color:#7a828e!important;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:rgba(229,72,77,.82);transition:color .28s ease}
+.task.postit-card.completing-strike .task-title.postit-title::after{content:'';position:absolute;left:0;right:0;top:52%;height:2px;background:#e5484d;border-radius:2px;transform-origin:left center;animation:postitStrikeSweep .36s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes postitStrikeSweep{0%{transform:scaleX(0);opacity:.9}100%{transform:scaleX(1);opacity:.85}}
+.task.postit-card.completing-fall{animation:postitPeelFall .7s cubic-bezier(.32,0,.78,.28) forwards!important}
+@keyframes postitPeelFall{
+  0%{transform:translate3d(0,0,0) rotate(0deg) scale(1.02);opacity:1}
+  22%{transform:translate3d(4px,-6px,0) rotate(5deg) scale(1.01);opacity:1}
+  60%{transform:translate3d(14px,54px,0) rotate(13deg) scale(.96);opacity:.78}
+  100%{transform:translate3d(24px,135px,0) rotate(22deg) scale(.88);opacity:0}
+}
+.task.postit-card.completing{pointer-events:none;opacity:0!important;transform:translateY(90px) rotate(14deg) scale(.9)!important;transition:opacity .55s ease,transform .55s cubic-bezier(.32,0,.78,.28)!important}
 .task.postit-card.completing .task-title.postit-title{text-decoration:line-through;color:#8a9099!important}
 .tag-view-mode-btn.active{background:#fef3c7;border-color:#f59e0b;color:#b45309;font-weight:750}
 html.dark .tag-view-mode-btn.active{background:rgba(245,158,11,.2);border-color:#fbbf24;color:#fcd34d}
