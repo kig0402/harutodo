@@ -685,9 +685,9 @@ html.dark .cal-agenda-task.late{background:rgba(229,72,77,.35);color:#fecaca}
 .cal-agenda-task-time{font-size:11.5px;font-weight:650;opacity:.82;flex:none;font-variant-numeric:tabular-nums}
 /* Tag Post-it Board View */
 .postit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:8px 2px 6px}
-@media(min-width:900px){.postit-grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px;padding:10px 4px 8px}}
+@media(min-width:900px){.postit-grid{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px;padding:10px 4px 8px}}
 .task.postit-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:112px;padding:14px 9px 9px;border-radius:4px 4px 12px 4px;border:1px solid rgba(15,23,42,.08);box-shadow:0 3px 8px rgba(15,23,42,.08),inset 0 -10px 14px rgba(0,0,0,.02);cursor:pointer;transition:transform .22s ease,opacity .32s ease,box-shadow .18s ease}
-@media(min-width:900px){.task.postit-card{min-height:142px;padding:16px 13px 11px;gap:8px}}
+@media(min-width:900px){.task.postit-card{min-height:178px;aspect-ratio:4 / 5;padding:15px 11px 10px;gap:7px}}
 .task.postit-card::before{content:'';position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:34px;height:11px;border-radius:2px;background:rgba(255,255,255,.65);border:1px solid rgba(15,23,42,.07);box-shadow:0 1px 2px rgba(15,23,42,.06);pointer-events:none}
 .task.postit-card.postit-r0{transform:rotate(-1.1deg)}
 .task.postit-card.postit-r1{transform:rotate(.85deg)}
@@ -714,7 +714,7 @@ html.dark .task.postit-card .check{background:rgba(15,23,42,.45)}
 .task.postit-card .delete:hover{opacity:1}
 .postit-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .task.postit-card .task-title.postit-title{font-size:12.5px;line-height:1.38;font-weight:650;white-space:normal;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
-@media(min-width:900px){.task.postit-card .task-title.postit-title{font-size:14.5px;-webkit-line-clamp:5}}
+@media(min-width:900px){.task.postit-card .task-title.postit-title{font-size:13.5px;-webkit-line-clamp:6}}
 .postit-note-prev{font-size:11px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .task.postit-card .meta{margin-top:auto;gap:3px;font-size:10.5px}
 @media(min-width:900px){.task.postit-card .meta{font-size:11.5px;gap:4px}}
