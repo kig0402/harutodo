@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Message
 import android.provider.MediaStore
+import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -27,6 +28,12 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -245,6 +252,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private data class PendingDownload(
+        val tempFile: File,
+        val fileName: String,
+        val mimeType: String
+    )
+
+    private val pendingDownloads = ConcurrentHashMap<String, PendingDownload>()
+
     inner class HaruNativeBridge {
         @JavascriptInterface
         fun syncAlarms(tasksJson: String) {
@@ -332,6 +347,107 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        @JavascriptInterface
+        fun startDownloadFile(fileName: String, mimeType: String): String {
+            return try {
+                val safeName = fileName.trim().ifBlank { "haru-file" }
+                    .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                val safeMime = mimeType.trim().ifBlank { "application/octet-stream" }
+                val token = "dl_" + UUID.randomUUID().toString().replace("-", "")
+                val tempFile = File(applicationContext.cacheDir, "$token.tmp")
+                if (tempFile.exists()) tempFile.delete()
+                tempFile.createNewFile()
+                pendingDownloads[token] = PendingDownload(tempFile, safeName, safeMime)
+                token
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun appendDownloadChunk(token: String, base64Chunk: String): Boolean {
+            val item = pendingDownloads[token] ?: return false
+            return try {
+                val bytes = Base64.decode(base64Chunk, Base64.DEFAULT)
+                FileOutputStream(item.tempFile, true).use { it.write(bytes) }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun abortDownloadFile(token: String) {
+            val item = pendingDownloads.remove(token) ?: return
+            try {
+                if (item.tempFile.exists()) item.tempFile.delete()
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun finishDownloadFile(token: String): Boolean {
+            val item = pendingDownloads.remove(token) ?: return false
+            return try {
+                val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val resolver = applicationContext.contentResolver
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, item.fileName)
+                        put(MediaStore.Downloads.MIME_TYPE, item.mimeType)
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    if (uri == null) {
+                        false
+                    } else {
+                        val copied = resolver.openOutputStream(uri)?.use { out ->
+                            FileInputStream(item.tempFile).use { input ->
+                                input.copyTo(out, 64 * 1024)
+                            }
+                            true
+                        } ?: false
+                        if (copied) {
+                            values.clear()
+                            values.put(MediaStore.Downloads.IS_PENDING, 0)
+                            resolver.update(uri, values, null, null)
+                        } else {
+                            resolver.delete(uri, null, null)
+                        }
+                        copied
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    if (!dir.exists()) dir.mkdirs()
+                    val dest = File(dir, item.fileName)
+                    FileInputStream(item.tempFile).use { input ->
+                        FileOutputStream(dest).use { out ->
+                            input.copyTo(out, 64 * 1024)
+                        }
+                    }
+                    true
+                }
+                if (ok) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            applicationContext,
+                            "Download 폴더에 저장됨: ${item.fileName}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                ok
+            } catch (_: Exception) {
+                false
+            } finally {
+                try {
+                    if (item.tempFile.exists()) item.tempFile.delete()
+                } catch (_: Exception) {
+                }
             }
         }
     }

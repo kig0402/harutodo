@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=298">
+<link rel="stylesheet" href="./styles.css?v=299">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=298"></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=299"></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -5400,7 +5400,30 @@ async function downloadTaskAttachment(att){
       window.open(objUrl,'_blank','noopener');
     };
   };
-  const triggerBlobDl=blob=>{
+  const saveViaAndroidNative=async blob=>{
+    const hn=window.HaruNative;
+    if(!hn||typeof hn.startDownloadFile!=='function'||typeof hn.appendDownloadChunk!=='function'||typeof hn.finishDownloadFile!=='function')return false;
+    const mime=blob.type||att.type||'application/octet-stream';
+    const token=hn.startDownloadFile(fileName,mime);
+    if(!token)return false;
+    try{
+      const chunkSz=512*1024;
+      for(let off=0;off<blob.size;off+=chunkSz){
+        const buf=await blob.slice(off,Math.min(blob.size,off+chunkSz)).arrayBuffer();
+        const okChunk=hn.appendDownloadChunk(token,arrayBufferToBase64(buf));
+        if(!okChunk){if(typeof hn.abortDownloadFile==='function')hn.abortDownloadFile(token);return false}
+      }
+      const saved=hn.finishDownloadFile(token);
+      if(saved)showNotice('“'+fileName+'” 파일을 스마트폰 Download 폴더에 저장했어요.');
+      else showNotice('파일 저장에 실패했어요.');
+      return Boolean(saved);
+    }catch(_){
+      try{if(typeof hn.abortDownloadFile==='function')hn.abortDownloadFile(token)}catch(__){}
+      return false;
+    }
+  };
+  const triggerBlobDl=async blob=>{
+    if(await saveViaAndroidNative(blob))return;
     if(isMobileDl){showMobileSaveModal(blob);return}
     const objUrl=URL.createObjectURL(blob);
     const a=document.createElement('a');
@@ -5443,8 +5466,8 @@ async function downloadTaskAttachment(att){
   }
   if(!url){showNotice('첨부파일을 찾을 수 없어요.');return}
   if(url.startsWith('data:')){
-    if(isMobileDl){
-      try{const res=await fetch(url);showMobileSaveModal(await res.blob());return}catch(_){}
+    if(isMobileDl||(window.HaruNative&&typeof window.HaruNative.startDownloadFile==='function')){
+      try{const res=await fetch(url);await triggerBlobDl(await res.blob());return}catch(_){}
     }
     const a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
     showNotice('“'+fileName+'” 다운로드를 시작했어요.');
@@ -5469,22 +5492,18 @@ async function openTaskAttachment(att,taskId='',onAfterDelete=null){
       if(isImg){
         const back=document.createElement('div');
         back.className='modal-back';
-        back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(att.name)+'"><div class="actions">'+delBtnHtml+'<a class="cancel" href="'+esc(objUrl)+'" download="'+esc(att.name)+'" style="text-decoration:none;display:inline-flex;align-items:center">다운로드</a><button class="save" type="button" data-close>닫기</button></div></div>';
+        back.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:540px"><h2 style="font-size:16px;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(att.name)+'</h2><img class="att-preview-img" src="'+esc(objUrl)+'" alt="'+esc(att.name)+'"><div class="actions">'+delBtnHtml+'<button class="cancel" type="button" data-att-modal-dl>다운로드</button><button class="save" type="button" data-close>닫기</button></div></div>';
         document.body.appendChild(back);
         const closeImg=()=>{URL.revokeObjectURL(objUrl);back.remove()};
         back.onclick=e=>{if(e.target===back)closeImg()};
         back.querySelector('[data-close]').onclick=closeImg;
+        const dlBtn=back.querySelector('[data-att-modal-dl]');
+        if(dlBtn)dlBtn.onclick=()=>downloadTaskAttachment(att);
         const dBtn=back.querySelector('[data-att-modal-del]');
         if(dBtn)dBtn.onclick=()=>confirmAndDeleteAttachment(taskId,att.id,()=>{closeImg();if(onAfterDelete)onAfterDelete()});
       }else{
-        const a=document.createElement('a');
-        a.href=objUrl;
-        a.download=att.name||'file';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(()=>URL.revokeObjectURL(objUrl),60000);
-        showNotice('“'+(att.name||'파일')+'” 다운로드를 시작했어요.');
+        await downloadTaskAttachment(att);
+        URL.revokeObjectURL(objUrl);
       }
     }catch(err){
       showNotice('파일을 불러오지 못했어요: '+(err?.message||'오류'));
@@ -6744,7 +6763,7 @@ let lastCalMaxLines=getCalCellMaxLines(),lastPcSplit=(window.innerWidth>=900),ca
 window.addEventListener('resize',()=>{clearTimeout(calResizeTimer);calResizeTimer=setTimeout(()=>{const nextSplit=(window.innerWidth>=900);if(nextSplit!==lastPcSplit){lastPcSplit=nextSplit;if(view==='lists'||view==='tags'||(view==='calendar'&&calViewMode==='agenda')){render();return}}if(view!=='calendar')return;const nextLines=getCalCellMaxLines();const cp=document.querySelector('.cal-pager');if(cp&&cp.clientHeight>60){const weeks=getMonthWeekCount(month.getFullYear(),month.getMonth());const rowScale=window.innerWidth<=680?0.88:1;cp.style.setProperty('--cal-row-h',Math.max(64,Math.floor((cp.clientHeight*rowScale)/weeks))+'px')}if(nextLines!==lastCalMaxLines){lastCalMaxLines=nextLines;render()}},160)});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v298')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v299')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
