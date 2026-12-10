@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=315">
+<link rel="stylesheet" href="./styles.css?v=316">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=315"></script>
+<script src="./stats.js?v=316"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -96,9 +96,10 @@ let tasks=seed,hadLocalData=false;
 try{const raw=localStorage.getItem(STORE);hadLocalData=raw!==null;const saved=JSON.parse(raw);if(Array.isArray(saved))tasks=saved.filter(t=>t&&typeof t.title==='string').map((t,idx)=>({id:String(t.id||Math.random()),title:t.title,description:String(t.description||''),date:t.date||'',time:to24(t.time),repeat:String(t.repeat||''),done:Boolean(t.done),completedAt:t.completedAt||'',starred:Boolean(t.starred),priority:normalizePriority(t.priority),isNote:Boolean(t.isNote),remindOffset:normalizeRemindOffset(t.remindOffset),tags:Array.isArray(t.tags)?t.tags.map(String).filter(Boolean):[],subtasks:Array.isArray(t.subtasks)?t.subtasks.filter(s=>s&&typeof s.title==='string').map(s=>({id:String(s.id||Math.random().toString(36).slice(2,8)),title:s.title,done:Boolean(s.done)})):[],attachments:Array.isArray(t.attachments)?t.attachments.filter(a=>a&&(a.path||a.url||a.dataUrl)).map(a=>({id:String(a.id||Math.random().toString(36).slice(2,8)),name:String(a.name||'파일'),path:String(a.path||''),url:String(a.url||''),dataUrl:String(a.dataUrl||''),type:String(a.type||''),size:Number(a.size)||0})):[],notifiedAt:t.notifiedAt||'',createdAt:Number(t.createdAt)||(Date.now()-(saved.length-idx)*1000),googleTaskId:t.googleTaskId||'',googleUpdated:t.googleUpdated||'',googleSnapshot:t.googleSnapshot||'',localUpdated:t.localUpdated||''}))}catch(_){tasks=seed}
 const FONT_SCALE_KEY='haru-font-scale-v1';
 let fontScale=Number(localStorage.getItem(FONT_SCALE_KEY)||'1');
-if(!Number.isFinite(fontScale)||fontScale<0.8||fontScale>1.35)fontScale=1;
+if(!Number.isFinite(fontScale)||fontScale<0.75||fontScale>1.4)fontScale=1;
 function applyFontScale(s){
-  fontScale=Math.round(Math.max(0.8,Math.min(1.35,Number(s)||1))*100)/100;
+  const pct=Math.round(Math.max(75,Math.min(140,(Number(s)||1)*100))/5)*5;
+  fontScale=Math.round(pct)/100;
   try{localStorage.setItem(FONT_SCALE_KEY,String(fontScale))}catch(_){}
   const appEl=document.getElementById('app');
   if(appEl)appEl.style.zoom='';
@@ -3394,10 +3395,33 @@ function edit(id,focusField='title',onCancel=null){
   if(!t)return;
   if(focusField==='description'){
     const back=document.createElement('div');
-    back.className='modal-back';
+    back.className='modal-back desc-edit-back';
     back.innerHTML='<form class="modal desc-edit-modal" data-edit-form autocomplete="off" data-task-id="'+esc(t.id)+'"><div class="desc-edit-head"><h2>설명 편집</h2><div class="desc-edit-sub">'+esc(t.title)+'</div></div><textarea id="edit-description" name="description" autocomplete="off" rows="12" maxlength="8192" placeholder="보충 설명을 입력하세요.">'+esc(t.description||'')+'</textarea><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-save>저장</button></div></form>';
     document.body.appendChild(back);
-    const close=()=>{back.remove();if(typeof onCancel==='function')onCancel()};
+    const syncViewport=()=>{
+      const vv=window.visualViewport;
+      if(vv){
+        back.style.top=vv.offsetTop+'px';
+        back.style.height=vv.height+'px';
+        back.style.bottom='auto';
+      }else{
+        back.style.top='0';
+        back.style.height='100%';
+      }
+    };
+    syncViewport();
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize',syncViewport);
+      window.visualViewport.addEventListener('scroll',syncViewport);
+    }
+    const cleanupRemove=()=>{
+      if(window.visualViewport){
+        window.visualViewport.removeEventListener('resize',syncViewport);
+        window.visualViewport.removeEventListener('scroll',syncViewport);
+      }
+      back.remove();
+    };
+    const close=()=>{cleanupRemove();if(typeof onCancel==='function')onCancel()};
     back.addEventListener('click',e=>{if(e.target===back)close()});
     back.querySelector('[data-cancel]').onclick=close;
     const descInp=back.querySelector('#edit-description');
@@ -3408,14 +3432,14 @@ function edit(id,focusField='title',onCancel=null){
       targetTask.localUpdated=new Date().toISOString();
       persist();
       if(fbUser&&fbReady)scheduleFirebaseSync();
-      back.remove();
+      cleanupRemove();
       render();
       if(googleAccessToken)syncGoogleTasks(false);
       showNotice('설명을 저장했어요.');
     };
     back.querySelector('form').onsubmit=handleDescSave;
     back.querySelector('[data-save]').onclick=handleDescSave;
-    setTimeout(()=>{descInp.focus();try{descInp.setSelectionRange(descInp.value.length,descInp.value.length)}catch(_){}},20);
+    setTimeout(()=>{descInp.focus();syncViewport();try{descInp.setSelectionRange(descInp.value.length,descInp.value.length)}catch(_){}},20);
     return;
   }
   let draftRepeat=String(t.repeat||'');
@@ -6167,8 +6191,8 @@ function openSettingsModal(){
   const doneCount=tasks.filter(t=>t.done).length;
   let attTotalCount=0,attTotalBytes=0;
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
-  const presets=[[0.85,'작게'],[0.92,'조금<br>작게'],[1,'기본'],[1.1,'조금<br>크게'],[1.2,'크게']];
-  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🧹 완료된 할 일 정리</div><div class="settings-item-sub">현재 완료됨 '+doneCount+'개</div></div><button type="button" class="settings-item-btn" data-set-cleanup-done'+(doneCount?'':' disabled')+'>정리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+Math.round(fontScale*100)+'%</span></div><div class="font-scale-presets">'+presets.map(([v,lbl])=>'<button type="button" class="font-scale-btn'+(Math.abs(fontScale-v)<0.02?' active':'')+'" data-font-val="'+v+'">'+lbl+'</button>').join('')+'</div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
+  back.innerHTML='<div class="modal account-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🧹 완료된 할 일 정리</div><div class="settings-item-sub">현재 완료됨 '+doneCount+'개</div></div><button type="button" class="settings-item-btn" data-set-cleanup-done'+(doneCount?'':' disabled')+'>정리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -6272,15 +6296,20 @@ function openSettingsModal(){
       if(lbl)lbl.textContent=appTheme==='dark'?'야간 다크':'주간 모드';
     };
   });
-  back.querySelectorAll('[data-font-val]').forEach(btn=>{
-    btn.onclick=()=>{
-      const val=Number(btn.dataset.fontVal);
-      applyFontScale(val);
-      back.querySelectorAll('[data-font-val]').forEach(x=>x.classList.toggle('active',x===btn));
-      const lbl=back.querySelector('#fontScaleLabel');
-      if(lbl)lbl.textContent=Math.round(val*100)+'%';
-    };
+  const fontRange=back.querySelector('#fontScaleRange');
+  const fontLbl=back.querySelector('#fontScaleLabel');
+  const setFontPct=pct=>{
+    const next=Math.max(75,Math.min(140,Math.round(pct/5)*5));
+    applyFontScale(next/100);
+    if(fontRange)fontRange.value=String(next);
+    if(fontLbl)fontLbl.textContent=next+'%';
+  };
+  if(fontRange)fontRange.oninput=()=>setFontPct(Number(fontRange.value));
+  back.querySelectorAll('[data-font-step]').forEach(btn=>{
+    btn.onclick=()=>setFontPct(Math.round(fontScale*100)+Number(btn.dataset.fontStep));
   });
+  const fontResetBtn=back.querySelector('[data-font-reset]');
+  if(fontResetBtn)fontResetBtn.onclick=()=>setFontPct(100);
 }
 let fbLastError='',fbV2Mode=true,fbV2Initialized=false,fbUnsubs=[];
 let fbSyncedTasks=new Map(),fbSyncedEvents=new Map(),fbSyncedProjects=new Map(),fbSyncedMetaJson='';
@@ -7074,7 +7103,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v315')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v316')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

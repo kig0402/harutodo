@@ -907,8 +907,27 @@ html.dark.todoist-theme .cal-item.late,html.dark.todoist-theme .cal-item.prio-hi
 html.dark.todoist-theme .cal-item.prio-medium{background:rgba(245,158,11,.24);color:#fbbf24}
 html.dark.todoist-theme .cal-item.prio-low{background:rgba(45,127,249,.22);color:#7cb3ff}
 html.dark.todoist-theme .tag-import-untagged-btn,html.dark.todoist-theme .ag-mini-add-btn{background:rgba(220,76,62,.2);border-color:rgba(229,91,78,.45);color:#ff8b7e}
-.desc-edit-modal{max-width:560px;width:calc(100vw - 20px)}
-.desc-edit-modal textarea{min-height:46dvh;max-height:66dvh;font-size:15px;line-height:1.65;resize:vertical}
+.modal-back.desc-edit-back{align-items:center;padding:8px 10px;box-sizing:border-box}
+.desc-edit-modal{max-width:560px;width:calc(100vw - 20px);max-height:calc(100% - 4px);display:flex;flex-direction:column;overflow:hidden}
+.desc-edit-head{flex:none;margin-bottom:8px}
+.desc-edit-head h2{margin:0 0 2px;font-size:16px}
+.desc-edit-sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desc-edit-modal textarea{flex:1 1 auto;min-height:110px;height:44dvh;max-height:none;font-size:15px;line-height:1.65;resize:none;box-sizing:border-box}
+.desc-edit-modal .actions{flex:none;margin-top:10px}
+.expand-section,.att-editor-list{min-width:0;max-width:100%;box-sizing:border-box}
+.att-editor-row{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;gap:6px;padding:7px 9px}
+.att-editor-row>span:first-child{flex:none}
+.att-editor-name{flex:1 1 0%;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-editor-size{white-space:nowrap;flex:none}
+.att-dl-btn,.att-del-btn{white-space:nowrap;flex:none}
+@media (max-width:680px){.att-editor-row{gap:5px;padding:7px 8px}.att-editor-size{font-size:10.5px}.att-dl-btn,.att-del-btn{padding:4px 7px;font-size:11px}}
+.font-scale-stepper{display:flex;align-items:center;gap:8px;margin-top:10px}
+.font-scale-step-btn{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.font-scale-step-btn:active{transform:scale(.95)}
+.font-scale-range{flex:1 1 auto;min-width:0;accent-color:var(--blue);cursor:pointer;height:6px}
+.font-scale-reset-btn{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:2px 7px;font-size:11px;font-weight:650;cursor:pointer;margin-left:6px}
+html.dark .font-scale-step-btn{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
+html.dark .font-scale-reset-btn{border-color:#2e3a4d;color:var(--muted)}
 .info-tag-add-btn{display:inline-flex;align-items:center;gap:4px;height:26px;border:1px solid var(--line);background:#f4f6f9;color:var(--ink);border-radius:999px;padding:0 10px;font-size:12px;font-weight:650;cursor:pointer;line-height:1}
 html.dark .info-tag-add-btn{background:#232c3b!important;border-color:#2e3a4d!important;color:var(--ink)!important}
 html.dark .tag-manage-row{background:#1d2533!important;border-color:#2e3a4d!important;color:var(--ink)!important}
