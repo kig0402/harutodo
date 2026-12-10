@@ -907,12 +907,13 @@ html.dark.todoist-theme .cal-item.late,html.dark.todoist-theme .cal-item.prio-hi
 html.dark.todoist-theme .cal-item.prio-medium{background:rgba(245,158,11,.24);color:#fbbf24}
 html.dark.todoist-theme .cal-item.prio-low{background:rgba(45,127,249,.22);color:#7cb3ff}
 html.dark.todoist-theme .tag-import-untagged-btn,html.dark.todoist-theme .ag-mini-add-btn{background:rgba(220,76,62,.2);border-color:rgba(229,91,78,.45);color:#ff8b7e}
-.modal-back.desc-edit-back{align-items:center;padding:8px 10px;box-sizing:border-box}
-.desc-edit-modal{max-width:560px;width:calc(100vw - 20px);max-height:calc(100% - 4px);display:flex;flex-direction:column;overflow:hidden}
+.modal-back.desc-edit-back{align-items:center;padding:6px 8px;box-sizing:border-box}
+.desc-edit-modal{max-width:560px;width:calc(100vw - 16px);height:min(680px,calc(100% - 4px));max-height:calc(100% - 4px);display:flex;flex-direction:column;overflow:hidden;padding:14px 16px}
+@media (max-width:680px){.modal-back.desc-edit-back{padding:4px 6px}.desc-edit-modal{width:calc(100vw - 12px);height:calc(100% - 4px);max-height:calc(100% - 4px);padding:12px 14px}}
 .desc-edit-head{flex:none;margin-bottom:8px}
 .desc-edit-head h2{margin:0 0 2px;font-size:16px}
 .desc-edit-sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.desc-edit-modal textarea{flex:1 1 auto;min-height:110px;height:44dvh;max-height:none;font-size:15px;line-height:1.65;resize:none;box-sizing:border-box}
+.desc-edit-modal textarea{flex:1 1 auto;min-height:110px;height:auto;max-height:none;font-size:15px;line-height:1.65;resize:none;box-sizing:border-box}
 .desc-edit-modal .actions{flex:none;margin-top:10px}
 .expand-section,.att-editor-list{min-width:0;max-width:100%;box-sizing:border-box}
 .att-editor-row{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;gap:6px;padding:7px 9px}
