@@ -976,8 +976,11 @@ html.dark .tt-date-btn.late{color:#f87171}
   .kb-quick-bar-left{gap:4px}
   .kb-opt-btn{height:32px;padding:0 7px;gap:3px;font-size:12px;border-radius:8px}
   .kb-opt-btn[data-kb-star],.kb-opt-btn[data-kb-priority]{width:30px;padding:0;justify-content:center}
+  .kb-opt-btn[data-kb-att]{min-width:30px;padding:0 6px;justify-content:center}
   .kb-reset-btn{width:28px;height:28px;font-size:15px}
 }
+.kb-date-extra-row>span{white-space:nowrap;flex:none}
+.kb-date-extra-row input,.kb-date-extra-row select{width:148px!important;min-width:148px!important;max-width:160px!important;box-sizing:border-box!important}
 .info-tag-add-btn{display:inline-flex;align-items:center;gap:4px;height:26px;border:1px solid var(--line);background:#f4f6f9;color:var(--ink);border-radius:999px;padding:0 10px;font-size:12px;font-weight:650;cursor:pointer;line-height:1}
 html.dark .info-tag-add-btn{background:#232c3b!important;border-color:#2e3a4d!important;color:var(--ink)!important}
 html.dark .tag-manage-row{background:#1d2533!important;border-color:#2e3a4d!important;color:var(--ink)!important}
