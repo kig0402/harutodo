@@ -929,6 +929,11 @@ html.dark.todoist-theme .tag-import-untagged-btn,html.dark.todoist-theme .ag-min
 .font-scale-reset-btn{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:2px 7px;font-size:11px;font-weight:650;cursor:pointer;margin-left:6px}
 html.dark .font-scale-step-btn{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
 html.dark .font-scale-reset-btn{border-color:#2e3a4d;color:var(--muted)}
+@keyframes taskSheetSlideUp{from{transform:translateY(32px);opacity:.7}to{transform:translateY(0);opacity:1}}
+@media (max-width:680px){
+  .modal-back.task-info-back{align-items:flex-end!important;justify-content:center;padding:0!important}
+  .modal-back.task-info-back .task-info-modal{width:100%!important;max-width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding-bottom:max(18px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1)}
+}
 .info-tag-add-btn{display:inline-flex;align-items:center;gap:4px;height:26px;border:1px solid var(--line);background:#f4f6f9;color:var(--ink);border-radius:999px;padding:0 10px;font-size:12px;font-weight:650;cursor:pointer;line-height:1}
 html.dark .info-tag-add-btn{background:#232c3b!important;border-color:#2e3a4d!important;color:var(--ink)!important}
 html.dark .tag-manage-row{background:#1d2533!important;border-color:#2e3a4d!important;color:var(--ink)!important}
