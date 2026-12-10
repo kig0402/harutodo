@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=320">
+<link rel="stylesheet" href="./styles.css?v=321">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=320"></script>
+<script src="./stats.js?v=321"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3095,7 +3095,7 @@ function mountTaskDetailPanel(container,id,opts={}){
     const bottomBarHtml='<div class="tt-bottom-bar"><div class="tt-bottom-icons"><button type="button" class="tt-icon-btn'+(tagEditOpen?' active':'')+'" data-info-tag-edit title="태그 지정" aria-label="태그 지정">'+icoTagSvg+'</button><button type="button" class="tt-icon-btn'+(subBoxOpen?' active':'')+'" data-info-sub-toggle-box title="하위 할 일" aria-label="하위 할 일">'+icoSubSvg+(t.subtasks.length?'<span class="tt-icon-badge">'+t.subtasks.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(attBoxOpen?' active':'')+'" data-info-att-toggle-box title="첨부파일" aria-label="첨부파일">'+icoClipSvg+(t.attachments.length?'<span class="tt-icon-badge">'+t.attachments.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(t.isNote?' note-on':'')+'" data-info-toggle-note title="'+(t.isNote?'할 일로 변환':'노트로 변환')+'" aria-label="'+(t.isNote?'할 일로 변환':'노트로 변환')+'">'+icoNoteSvg+'</button></div>'+(isInline?'':'<button type="button" class="tt-close-btn" data-close>닫기</button>')+'</div>';
 
     const panelHtml=topBarHtml+listSectionHtml+schedHtml
-      +'<div class="tt-title-main'+(t.done?' done':'')+'" data-tap-edit="title">'+esc(t.title)+'</div>'
+      +'<textarea class="tt-title-inp'+(t.done?' done':'')+'" data-info-title-inp rows="1" placeholder="할 일 제목" autocomplete="off" spellcheck="false">'+esc(t.title)+'</textarea>'
       +descHtml
       +(subBoxOpen?('<div class="expand-section" style="margin-top:6px"><div class="expand-sec-title">하위 할 일</div>'+subsEditorHtml+'<div class="group-quick-add" style="margin-bottom:0"><input type="search" id="infoSubInput" placeholder="세부 할 일 입력…" autocomplete="off"><button type="button" id="infoSubAddBtn">추가</button></div></div>'):'')
       +(attBoxOpen?('<div class="expand-section" style="margin-top:8px"><div class="expand-sec-title">첨부파일 (사진 · 문서 · 최대 15MB)</div>'+renderAttDriveStatusHtml()+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'):'')
@@ -3109,6 +3109,26 @@ function mountTaskDetailPanel(container,id,opts={}){
       container.querySelector('[data-close]').onclick=()=>container.remove();
     }
     const back=container;
+    const inlineTitleInp=back.querySelector('[data-info-title-inp]');
+    if(inlineTitleInp){
+      const fitTitle=()=>{inlineTitleInp.style.height='auto';inlineTitleInp.style.height=inlineTitleInp.scrollHeight+'px'};
+      fitTitle();
+      requestAnimationFrame(fitTitle);
+      inlineTitleInp.oninput=fitTitle;
+      inlineTitleInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inlineTitleInp.blur()}};
+      inlineTitleInp.onblur=()=>{
+        const nextVal=inlineTitleInp.value.trim();
+        if(!nextVal){inlineTitleInp.value=t.title;fitTitle();return}
+        if(nextVal!==t.title){
+          t.title=nextVal;
+          t.localUpdated=new Date().toISOString();
+          persist();
+          if(fbUser&&fbReady)scheduleFirebaseSync();
+          if(googleAccessToken)syncGoogleTasks(false);
+          render();
+        }
+      };
+    }
     const descBoxBtn=back.querySelector('[data-info-desc-toggle-box]');
     if(descBoxBtn)descBoxBtn.onclick=()=>{
       const hasDesc=Boolean(t.description&&t.description.trim());
@@ -3456,10 +3476,7 @@ function edit(id,focusField='title',onCancel=null){
   const back=document.createElement('div');
   back.className='modal-back';
   const curRem=normalizeRemindOffset(t.remindOffset);
-  const isPcTimeInput=window.innerWidth>680;
-  const timeInputHtml=isPcTimeInput
-    ?'<input id="edit-time" name="time" type="text" inputmode="numeric" maxlength="5" placeholder="24시간 (예: 1430)" autocomplete="off" aria-label="시간" value="'+esc(t.time)+'">'
-    :'<input id="edit-time" name="time" type="time" aria-label="시간" value="'+esc(t.time)+'">';
+  const timeInputHtml='<input id="edit-time" name="time" type="text" inputmode="numeric" maxlength="5" placeholder="24시간 (예: 1430)" autocomplete="off" aria-label="시간" value="'+esc(t.time)+'">';
   back.innerHTML='<form class="modal" data-edit-form autocomplete="off" data-task-id="'+esc(t.id)+'"><input id="edit-title" name="title" type="search" placeholder="할 일 내용" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required value="'+esc(t.title)+'" style="font-size:16px;font-weight:650"><div class="edit-row-grid"><input id="edit-date" name="date" type="date" aria-label="날짜" value="'+esc(t.date)+'">'+timeInputHtml+'</div><div class="edit-row-grid" style="margin-top:8px"><label for="edit-remind" style="margin:0;align-self:center;font-size:13px;color:var(--muted)">🔔 미리 알림</label><select id="edit-remind" name="remindOffset" aria-label="미리 알림"><option value="0"'+(curRem===0?' selected':'')+'>정각</option><option value="15"'+(curRem===15?' selected':'')+'>15분 전</option><option value="30"'+(curRem===30?' selected':'')+'>30분 전</option></select></div><div id="editRepeatWrap"></div><textarea id="edit-description" name="description" autocomplete="off" rows="4" maxlength="8192" placeholder="보충 설명을 입력하세요." style="margin-top:8px">'+esc(t.description||'')+'</textarea><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-save>저장</button></div></form>';
   document.body.appendChild(back);
   back.addEventListener('click',e=>{if(e.target===back){back.remove();if(typeof onCancel==='function')onCancel()}});
@@ -3513,15 +3530,15 @@ function edit(id,focusField='title',onCancel=null){
   form.onsubmit=handleSave;
   saveBtn.onclick=handleSave;
   titleInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();handleSave(e)}};
-  if(isPcTimeInput&&timeInp){
+  if(timeInp){
     timeInp.onblur=()=>{const f=to24(timeInp.value||'');if(f)timeInp.value=f};
     timeInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();handleSave(e)}};
   }
   const focusMap={title:titleInp,date:dateInp,time:timeInp,repeat:repeatWrap,description:descInp};
   const focusTarget=focusMap[focusField]||titleInp;
   if(focusTarget&&typeof focusTarget.focus==='function')focusTarget.focus();
-  if(isPcTimeInput&&focusField==='time'&&typeof timeInp.select==='function')timeInp.select();
-  if((focusField==='date'||(!isPcTimeInput&&focusField==='time'))&&typeof focusTarget.showPicker==='function'){try{focusTarget.showPicker()}catch(_){}}
+  if(focusField==='time'&&typeof timeInp.select==='function')timeInp.select();
+  if(focusField==='date'&&typeof focusTarget.showPicker==='function'){try{focusTarget.showPicker()}catch(_){}}
 }
 async function askNotice(){if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function')return true;if(!('Notification'in window))return false;if(Notification.permission==='granted')return true;if(Notification.permission==='denied'){showNotice('브라우저 설정에서 사이트 알림을 허용해 주세요.');return false}return await Notification.requestPermission()==='granted'}
 function showNotice(text){const n=document.createElement('div');n.className='notice';n.textContent=text;document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
@@ -7113,7 +7130,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v320')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v321')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
