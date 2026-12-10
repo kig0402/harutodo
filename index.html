@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=319">
+<link rel="stylesheet" href="./styles.css?v=320">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=319"></script>
+<script src="./stats.js?v=320"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3062,7 +3062,7 @@ function mountTaskDetailPanel(container,id,opts={}){
         :'<div style="font-size:12.5px;color:var(--muted)">먼저 목록 탭에서 프로젝트를 만들어 주세요.</div>';
       listSectionHtml='<div class="info-tag-picker-wrap"><div class="tag-picker">'+projBtns+'</div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="toggle-done-btn" data-info-proj-done>닫기</button></div></div>';
     }
-    const descHtml=t.description?'<div class="tt-desc-block" data-tap-edit="description">'+esc(t.description)+'</div>':'<div class="tt-desc-block empty" data-tap-edit="description">설명</div>';
+    const descHtml=t.description?'<div class="tt-desc-block" data-tap-edit="description">'+esc(t.description)+'</div>':'<div class="tt-desc-block tt-desc-empty" data-tap-edit="description">설명</div>';
     const subsEditorHtml=t.subtasks.length
       ?'<div class="subtask-editor-list">'+t.subtasks.map((s,idx)=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-info-sub-tog="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-info-sub-inp="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="list-move-btn" style="width:24px;height:24px;font-size:12px" data-info-sub-up="'+esc(s.id)+'"'+(idx===0?' disabled':'')+' aria-label="위로 이동">↑</button><button type="button" class="list-move-btn" style="width:24px;height:24px;font-size:12px" data-info-sub-down="'+esc(s.id)+'"'+(idx===t.subtasks.length-1?' disabled':'')+' aria-label="아래로 이동">↓</button><button type="button" class="subtask-del-btn" data-info-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
       :'';
@@ -7113,7 +7113,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v319')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v320')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

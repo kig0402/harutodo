@@ -956,8 +956,8 @@ html.dark .tt-date-btn.empty,html.dark .tt-time-btn.empty{color:#7f8ea3}
 html.dark .tt-date-btn.late{color:#f87171}
 .tt-title-main{font-size:19px;font-weight:750;line-height:1.38;color:var(--ink);margin:2px 0 8px;cursor:pointer;word-break:break-word}
 .tt-title-main.done{text-decoration:line-through;color:var(--muted)}
-.tt-desc-block{font-size:14.5px;line-height:1.65;color:var(--ink);opacity:.88;white-space:pre-wrap;word-break:break-word;cursor:pointer;padding:4px 0 10px;min-height:30px}
-.tt-desc-block.empty{color:var(--muted);opacity:.72}
+.tt-desc-block{font-size:14.5px;line-height:1.65;color:var(--ink);opacity:.88;white-space:pre-wrap;word-break:break-word;cursor:pointer;padding:4px 0 10px;min-height:30px;text-align:left}
+.tt-desc-block.tt-desc-empty{color:var(--muted);opacity:.72}
 .tt-tags-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
 .tt-tags-bar .tag{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:650;cursor:pointer}
 .tt-bottom-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
@@ -965,8 +965,8 @@ html.dark .tt-date-btn.late{color:#f87171}
 .tt-close-btn{border:0;background:transparent;color:var(--muted);font-size:13.5px;font-weight:650;padding:6px 10px;border-radius:8px;cursor:pointer}
 .tt-close-btn:hover{background:rgba(128,128,128,.12);color:var(--ink)}
 @media (max-width:680px){
-  .modal-back.task-info-back{align-items:flex-end!important;justify-content:center;padding:0!important}
-  .modal-back.task-info-back .task-info-modal{width:100%!important;max-width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1)}
+  .modal-back.task-info-back{display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important}
+  .modal-back.task-info-back .task-info-modal{flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1)}
 }
 .info-tag-add-btn{display:inline-flex;align-items:center;gap:4px;height:26px;border:1px solid var(--line);background:#f4f6f9;color:var(--ink);border-radius:999px;padding:0 10px;font-size:12px;font-weight:650;cursor:pointer;line-height:1}
 html.dark .info-tag-add-btn{background:#232c3b!important;border-color:#2e3a4d!important;color:var(--ink)!important}
