@@ -956,9 +956,9 @@ html.dark .tt-date-btn.empty,html.dark .tt-time-btn.empty{color:#7f8ea3}
 html.dark .tt-date-btn.late{color:#f87171}
 .tt-title-main{font-size:19px;font-weight:750;line-height:1.38;color:var(--ink);margin:2px 0 8px;cursor:pointer;word-break:break-word}
 .tt-title-main.done{text-decoration:line-through;color:var(--muted)}
-.tt-title-inp{width:100%;box-sizing:border-box;border:0;outline:none;background:transparent;font-family:inherit;font-size:19px;font-weight:750;line-height:1.38;color:var(--ink);margin:2px 0 8px;padding:2px 0;resize:none;overflow:hidden;word-break:break-word;display:block}
-.tt-title-inp:focus{background:rgba(45,127,249,.06);border-radius:8px;padding:2px 6px;margin-left:-6px;margin-right:-6px;width:calc(100% + 12px)}
-.tt-title-inp.done{text-decoration:line-through;color:var(--muted)}
+.modal textarea.tt-title-inp,.pc-task-detail-card textarea.tt-title-inp,textarea.tt-title-inp{width:100%!important;box-sizing:border-box!important;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;font-family:inherit!important;font-size:19px!important;font-weight:750!important;line-height:1.38!important;color:var(--ink)!important;margin:2px 0 8px!important;padding:0!important;min-height:0!important;resize:none!important;overflow:hidden!important;word-break:break-word!important;display:block!important}
+.modal textarea.tt-title-inp:focus,.pc-task-detail-card textarea.tt-title-inp:focus,textarea.tt-title-inp:focus{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
+.modal textarea.tt-title-inp.done,.pc-task-detail-card textarea.tt-title-inp.done,textarea.tt-title-inp.done{text-decoration:line-through;color:var(--muted)!important}
 .tt-desc-block{font-size:14.5px;line-height:1.65;color:var(--ink);opacity:.88;white-space:pre-wrap;word-break:break-word;cursor:pointer;padding:4px 0 10px;min-height:30px;text-align:left}
 .tt-desc-block.tt-desc-empty{color:var(--muted);opacity:.72}
 .tt-tags-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
