@@ -835,3 +835,39 @@ html.dark .att-mgr-item{background:#1a2230;border-color:#2d3748}
 .att-mgr-done-badge{flex:none;font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:5px;background:#e5e7eb;color:#4b5563}
 html.dark .att-mgr-done-badge{background:#334155;color:#cbd5e1}
 .att-mgr-btns{display:inline-flex;align-items:center;gap:5px;flex:none}
+/* Todoist Red Theme (inspired by todoist.com) */
+html.todoist-theme{--bg:#ffffff;--paper:#ffffff;--ink:#202020;--muted:#666666;--line:#ece8e4;--green:#dc4c3e;--blue:#dc4c3e;--soft:#ffefe5;--orange:#dc4c3e;--indigo:#b83b2e}
+html.todoist-theme body{border-top:3px solid #dc4c3e}
+html.todoist-theme .side{background:#fcfaf8;background-color:#fcfaf8;border-right-color:#efeae5}
+html.todoist-theme .logo{background:linear-gradient(180deg,#e44332 0%,#c3392c 100%);box-shadow:0 3px 10px rgba(220,76,62,.3)}
+html.todoist-theme .nav button{color:#3d3a37}
+html.todoist-theme .nav button:hover{background:#f4efea}
+html.todoist-theme .nav button.active{background:#ffefe5;color:#dc4c3e;font-weight:750}
+html.todoist-theme .bottom{background:rgba(252,250,248,.96);border-top-color:#efeae5}
+html.todoist-theme .bottom button.active{background:#ffefe5;color:#dc4c3e}
+html.todoist-theme .check{border-radius:50%;border-color:#9e9791}
+html.todoist-theme .check:hover{border-color:#dc4c3e;background:#fff5f3}
+html.todoist-theme .completed .check{background:#dc4c3e;border-color:#dc4c3e}
+html.todoist-theme .composer:focus-within,html.todoist-theme .group-quick-add:focus-within,html.todoist-theme .modal input:focus,html.todoist-theme .modal textarea:focus,html.todoist-theme .modal select:focus{border-color:#dc4c3e;box-shadow:0 0 0 3px rgba(220,76,62,.14)}
+html.todoist-theme .add,html.todoist-theme .save,html.todoist-theme .kb-add-btn,html.todoist-theme .day-event-submit,html.todoist-theme .group-quick-add button{background:#dc4c3e}
+html.todoist-theme .add:hover,html.todoist-theme .save:hover{background:#c3392c}
+html.todoist-theme .tag,html.todoist-theme .cal-item{color:#c3392c;background:#ffefe5}
+html.todoist-theme .group-date-add,html.todoist-theme .next-agenda-add{background:#ffefe5;color:#dc4c3e;border-color:#f6cfc8}
+html.todoist-theme .kb-opt-btn.active,html.todoist-theme .kb-date-preset.active,html.todoist-theme .kb-picker-icon-btn.confirm,html.todoist-theme .tag-import-untagged-btn,html.todoist-theme .ag-mini-add-btn{background:#ffefe5;border-color:#dc4c3e;color:#c3392c}
+html.todoist-theme .pc-split-view .task.active-pane-card,html.todoist-theme .pc-split-view .list-folder-card.active-pane-card,html.todoist-theme .pc-split-view .proj-card.active-pane-card{background:#fff5f2;border-color:#f2b5aa;box-shadow:0 0 0 1px rgba(220,76,62,.2)}
+html.todoist-theme .pc-split-view .task.postit-card.active-pane-card{border-color:#dc4c3e;box-shadow:0 0 0 2px #dc4c3e}
+html.todoist-theme .cal-agenda-task{background:#fff3ef;color:#8c251b}
+html.todoist-theme .cal-agenda-task.active-pane-card,html.todoist-theme .cal-agenda-ev.active-pane-card{outline-color:#dc4c3e;box-shadow:0 2px 10px rgba(220,76,62,.2)}
+html.todoist-theme .cell.selected,html.todoist-theme .kb-minical-day.today{background:#ffefe5;color:#dc4c3e}
+html.todoist-theme .cal-view-switch-btn.active,html.todoist-theme .toggle-done-btn.active,html.todoist-theme .sort-toggle-btn.active{background:#ffefe5;border-color:#dc4c3e;color:#c3392c}
+html.todoist-theme .att-progress-fill{background:linear-gradient(90deg,#dc4c3e,#f97316)}
+html.dark.todoist-theme{--bg:#1e1e1e;--paper:#252525;--ink:#f2f2f2;--muted:#a3a3a3;--line:#333333;--green:#e55b4e;--blue:#e55b4e;--soft:rgba(220,76,62,.2);--orange:#ff6b5e}
+html.dark.todoist-theme,html.dark.todoist-theme body,html.dark.todoist-theme #app,html.dark.todoist-theme .layout,html.dark.todoist-theme .main{background:#1e1e1e!important;background-color:#1e1e1e!important}
+html.dark.todoist-theme .side{background:#262626!important;background-color:#262626!important;border-right-color:#333333}
+html.dark.todoist-theme .nav button:hover{background:#313131}
+html.dark.todoist-theme .nav button.active,html.dark.todoist-theme .bottom button.active{background:rgba(220,76,62,.22);color:#ff7b6e}
+html.dark.todoist-theme .bottom{background:rgba(30,30,30,.96);border-top-color:#333333}
+html.dark.todoist-theme .task,html.dark.todoist-theme .composer,html.dark.todoist-theme .list-folder-card,html.dark.todoist-theme .pc-task-detail-card,html.dark.todoist-theme .ag-mini-card,html.dark.todoist-theme .ag-mini-summary{background:#262626;border-color:#363636}
+html.dark.todoist-theme .pc-split-view .task.active-pane-card,html.dark.todoist-theme .pc-split-view .list-folder-card.active-pane-card{background:rgba(220,76,62,.18);border-color:#e55b4e}
+html.dark.todoist-theme .cal-agenda-task{background:rgba(220,76,62,.24);color:#ffd5d0}
+html.dark.todoist-theme .tag-import-untagged-btn,html.dark.todoist-theme .ag-mini-add-btn{background:rgba(220,76,62,.2);border-color:rgba(229,91,78,.45);color:#ff8b7e}
