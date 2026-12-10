@@ -972,6 +972,11 @@ html.dark .tt-date-btn.late{color:#f87171}
 @media (max-width:680px){
   .modal-back.task-info-back{display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important}
   .modal-back.task-info-back .task-info-modal{flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1)}
+  .kb-quick-bar{padding:6px 8px;gap:4px}
+  .kb-quick-bar-left{gap:4px}
+  .kb-opt-btn{height:32px;padding:0 7px;gap:3px;font-size:12px;border-radius:8px}
+  .kb-opt-btn[data-kb-star],.kb-opt-btn[data-kb-priority]{width:30px;padding:0;justify-content:center}
+  .kb-reset-btn{width:28px;height:28px;font-size:15px}
 }
 .info-tag-add-btn{display:inline-flex;align-items:center;gap:4px;height:26px;border:1px solid var(--line);background:#f4f6f9;color:var(--ink);border-radius:999px;padding:0 10px;font-size:12px;font-weight:650;cursor:pointer;line-height:1}
 html.dark .info-tag-add-btn{background:#232c3b!important;border-color:#2e3a4d!important;color:var(--ink)!important}
