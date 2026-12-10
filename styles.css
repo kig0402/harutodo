@@ -891,6 +891,8 @@ html.todoist-theme .pc-split-view .task.postit-card.active-pane-card{border-colo
 html.todoist-theme .cal-agenda-task{background:#fff3ef;color:#8c251b}
 html.todoist-theme .cal-agenda-task.active-pane-card,html.todoist-theme .cal-agenda-ev.active-pane-card{outline-color:#dc4c3e;box-shadow:0 2px 10px rgba(220,76,62,.2)}
 html.todoist-theme .cell.selected,html.todoist-theme .kb-minical-day.today{background:#ffefe5;color:#dc4c3e}
+html.todoist-theme .kb-minical-day.selected{background:#dc4c3e!important;color:#fff!important;font-weight:800}
+html.dark.todoist-theme .kb-minical-day.selected{background:#e55b4e!important;color:#fff!important;font-weight:800}
 html.todoist-theme .cal-view-switch-btn.active,html.todoist-theme .toggle-done-btn.active,html.todoist-theme .sort-toggle-btn.active{background:#ffefe5;border-color:#dc4c3e;color:#c3392c}
 html.todoist-theme .att-progress-fill{background:linear-gradient(90deg,#dc4c3e,#f97316)}
 html.dark.todoist-theme{--bg:#1e1e1e;--paper:#252525;--ink:#f2f2f2;--muted:#a3a3a3;--line:#333333;--green:#e55b4e;--blue:#e55b4e;--soft:rgba(220,76,62,.2);--orange:#ff6b5e}

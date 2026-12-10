@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=322">
+<link rel="stylesheet" href="./styles.css?v=323">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=322"></script>
+<script src="./stats.js?v=323"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3864,11 +3864,15 @@ function openKbPicker(mode){
         const cls='kb-minical-day'+(d.getMonth()!==m?' other':'')+(dk===todayStr?' today':'')+(dk===curDate?' selected':'');
         daysHtml.push('<button type="button" class="'+cls+'" data-kb-cal-day="'+dk+'">'+d.getDate()+'</button>');
       }
-      back.innerHTML='<div class="kb-picker-sheet"><div class="kb-picker-head"><button type="button" class="kb-picker-icon-btn" data-kb-close>×</button><h3>날짜</h3><button type="button" class="kb-picker-icon-btn confirm" data-kb-confirm>✓</button></div><div class="kb-date-presets"><button type="button" class="kb-date-preset'+(curDate===todayStr?' active':'')+'" data-kb-preset="'+todayStr+'"><span>오늘</span></button><button type="button" class="kb-date-preset'+(curDate===tmrStr?' active':'')+'" data-kb-preset="'+tmrStr+'"><span>내일</span></button><button type="button" class="kb-date-preset'+(curDate===aftStr?' active':'')+'" data-kb-preset="'+aftStr+'"><span>모레</span></button><button type="button" class="kb-date-preset'+(!curDate?' active':'')+'" data-kb-preset=""><span>날짜 없음</span></button></div><div class="kb-minical-head"><span>'+y+'년 '+(m+1)+'월</span><div class="kb-minical-nav"><button type="button" data-kb-cal-nav="-1">‹</button><button type="button" data-kb-cal-nav="1">›</button></div></div><div class="kb-minical-weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div><div class="kb-minical-grid">'+daysHtml.join('')+'</div><div class="kb-date-extra"><div class="kb-date-extra-row"><span>⏰ 시간</span><input type="time" id="kbTimeInp" value="'+esc(composerDraft.time||'')+'"></div><div class="kb-date-extra-row"><span>🔔 미리 알림</span><select id="kbRemindSel"><option value="0"'+((composerDraft.remindOffset||0)===0?' selected':'')+'>정각</option><option value="15"'+(composerDraft.remindOffset===15?' selected':'')+'>15분 전</option><option value="30"'+(composerDraft.remindOffset===30?' selected':'')+'>30분 전</option></select></div><div id="kbRepeatWrap"></div></div></div>';
+      back.innerHTML='<div class="kb-picker-sheet"><div class="kb-picker-head"><button type="button" class="kb-picker-icon-btn" data-kb-close>×</button><h3>날짜</h3><button type="button" class="kb-picker-icon-btn confirm" data-kb-confirm>✓</button></div><div class="kb-date-presets"><button type="button" class="kb-date-preset'+(curDate===todayStr?' active':'')+'" data-kb-preset="'+todayStr+'"><span>오늘</span></button><button type="button" class="kb-date-preset'+(curDate===tmrStr?' active':'')+'" data-kb-preset="'+tmrStr+'"><span>내일</span></button><button type="button" class="kb-date-preset'+(curDate===aftStr?' active':'')+'" data-kb-preset="'+aftStr+'"><span>모레</span></button><button type="button" class="kb-date-preset'+(!curDate?' active':'')+'" data-kb-preset=""><span>날짜 없음</span></button></div><div class="kb-minical-head"><span>'+y+'년 '+(m+1)+'월</span><div class="kb-minical-nav"><button type="button" data-kb-cal-nav="-1">‹</button><button type="button" data-kb-cal-nav="1">›</button></div></div><div class="kb-minical-weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div><div class="kb-minical-grid">'+daysHtml.join('')+'</div><div class="kb-date-extra"><div class="kb-date-extra-row"><span>⏰ 시간</span><input type="text" inputmode="numeric" maxlength="5" placeholder="24시간 (예: 1430)" autocomplete="off" id="kbTimeInp" value="'+esc(composerDraft.time||'')+'"></div><div class="kb-date-extra-row"><span>🔔 미리 알림</span><select id="kbRemindSel"><option value="0"'+((composerDraft.remindOffset||0)===0?' selected':'')+'>정각</option><option value="15"'+(composerDraft.remindOffset===15?' selected':'')+'>15분 전</option><option value="30"'+(composerDraft.remindOffset===30?' selected':'')+'>30분 전</option></select></div><div id="kbRepeatWrap"></div></div></div>';
       back.querySelectorAll('[data-kb-preset]').forEach(b=>b.onclick=()=>{composerDraft.date=b.dataset.kbPreset;composerDraft.dateSet=true;closeSheet(true)});
       back.querySelectorAll('[data-kb-cal-day]').forEach(b=>b.onclick=()=>{composerDraft.date=b.dataset.kbCalDay;composerDraft.dateSet=true;closeSheet(true)});
       back.querySelectorAll('[data-kb-cal-nav]').forEach(b=>b.onclick=()=>{kbCalMonth=new Date(y,m+Number(b.dataset.kbCalNav),1);renderSheet()});
-      back.querySelector('#kbTimeInp').onchange=e=>{composerDraft.time=to24(e.target.value||'');renderKbQuickBar()};
+      const kbTimeInp=back.querySelector('#kbTimeInp');
+      const syncKbTime=()=>{const raw=(kbTimeInp.value||'').trim();const parsed=raw?to24(raw):'';composerDraft.time=parsed;if(parsed)kbTimeInp.value=parsed;renderKbQuickBar()};
+      kbTimeInp.onchange=syncKbTime;
+      kbTimeInp.onblur=syncKbTime;
+      kbTimeInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();syncKbTime();closeSheet(true)}};
       back.querySelector('#kbRemindSel').onchange=e=>{composerDraft.remindOffset=normalizeRemindOffset(e.target.value);renderKbQuickBar()};
       const kbRepWrap=back.querySelector('#kbRepeatWrap');
       kbRepWrap.innerHTML=renderRepeatPickerHtml(composerDraft.repeat,curDate);
@@ -3895,7 +3899,7 @@ function openKbPicker(mode){
       });
     }
     back.querySelector('[data-kb-close]').onclick=()=>closeSheet(true);
-    back.querySelector('[data-kb-confirm]').onclick=()=>closeSheet(true);
+    back.querySelector('[data-kb-confirm]').onclick=()=>{const tInp=back.querySelector('#kbTimeInp');if(tInp){const raw=(tInp.value||'').trim();composerDraft.time=raw?to24(raw):'';renderKbQuickBar()}closeSheet(true)};
   }
   back.onclick=e=>{if(e.target===back)closeSheet(true)};
   renderSheet();
@@ -7130,7 +7134,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v322')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v323')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
