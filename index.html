@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=307">
+<link rel="stylesheet" href="./styles.css?v=308">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=307"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=308"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -1398,6 +1398,29 @@ async function deleteGoogleCalendarEvent({calendarId,eventId}){
   return true;
 }
 
+function confirmDeleteCalendarEvent(ev,onDeleted){
+  if(!ev)return;
+  const cBack=document.createElement('div');
+  cBack.className='modal-back';
+  cBack.style.zIndex='98';
+  cBack.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>일정 삭제</h2><p>“<b>'+esc(ev.title||'일정')+'</b>” 일정을 삭제할까요?</p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-del>삭제</button></div></div>';
+  document.body.appendChild(cBack);
+  cBack.onclick=e=>{if(e.target===cBack)cBack.remove()};
+  cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
+  const cDelBtn=cBack.querySelector('[data-confirm-del]');
+  cDelBtn.onclick=async()=>{
+    cDelBtn.disabled=true;cDelBtn.textContent='삭제 중…';
+    try{
+      await deleteGoogleCalendarEvent({calendarId:ev.calendarId,eventId:ev.id});
+      cBack.remove();
+      if(typeof onDeleted==='function')onDeleted();
+      showNotice('일정을 삭제했어요.');
+    }catch(err){
+      showNotice(err.message||'일정 삭제에 실패했어요.');
+      cDelBtn.disabled=false;cDelBtn.textContent='삭제';
+    }
+  };
+}
 function mountCalendarEventDetailPanel(container,ev,onUpdated){
   if(!container)return;
   if(!ev){
@@ -1484,17 +1507,11 @@ function mountCalendarEventDetailPanel(container,ev,onUpdated){
       saveBtn.disabled=false;saveBtn.textContent='저장';
     }
   };
-  delBtn.onclick=async()=>{
-    delBtn.disabled=true;delBtn.textContent='삭제 중…';
-    try{
-      await deleteGoogleCalendarEvent({calendarId:ev.calendarId,eventId:ev.id});
+  delBtn.onclick=()=>{
+    confirmDeleteCalendarEvent(ev,()=>{
       activePcAgendaItem=null;
-      showNotice('일정을 삭제했어요.');
       if(typeof onUpdated==='function')onUpdated();else render();
-    }catch(err){
-      showNotice(err.message||'일정 삭제에 실패했어요.');
-      delBtn.disabled=false;delBtn.textContent='삭제';
-    }
+    });
   };
 }
 function openCalendarEventModal(ev,onUpdated){
@@ -1581,17 +1598,11 @@ function openCalendarEventModal(ev,onUpdated){
       saveBtn.disabled=false;saveBtn.textContent='저장';
     }
   };
-  delBtn.onclick=async()=>{
-    delBtn.disabled=true;delBtn.textContent='삭제 중…';
-    try{
-      await deleteGoogleCalendarEvent({calendarId:ev.calendarId,eventId:ev.id});
+  delBtn.onclick=()=>{
+    confirmDeleteCalendarEvent(ev,()=>{
       back.remove();
       if(typeof onUpdated==='function')onUpdated();
-      showNotice('일정을 삭제했어요.');
-    }catch(err){
-      showNotice(err.message||'일정 삭제에 실패했어요.');
-      delBtn.disabled=false;delBtn.textContent='삭제';
-    }
+    });
   };
 }
 
@@ -6926,7 +6937,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v307')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v308')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
