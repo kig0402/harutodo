@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=312">
+<link rel="stylesheet" href="./styles.css?v=313">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=312"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=313"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2808,77 +2808,90 @@ function openImportUntaggedModal(tagId){
   let query='';
   const dotColor=tg.color||'#8b5cf6';
   const availLists=googleTaskLists.length?googleTaskLists:[{id:'__default__',title:'기본 목록',isDefault:true}];
-  function renderModal(){
+  const searchHtml=openUntagged.length>5?'<input type="search" id="impUntaggedSearch" class="import-untagged-search" placeholder="미지정 할 일 검색…" autocomplete="off">':'';
+  back.innerHTML='<div class="modal import-untagged-modal" role="dialog" aria-modal="true"><div class="import-untagged-head"><h2><span style="color:'+esc(dotColor)+'">#'+esc(tg.name)+'</span> 미지정 가져오기</h2><button type="button" class="toggle-done-btn" id="impUntaggedSelAll" style="display:none">전체 선택</button></div>'+searchHtml+'<div id="impUntaggedBody"></div><div class="actions" style="margin-top:14px"><button type="button" class="cancel" data-close>취소</button><button type="button" class="save" id="impUntaggedApply" disabled>가져오기</button></div></div>';
+  back.querySelector('[data-close]').onclick=()=>back.remove();
+  const bodyEl=back.querySelector('#impUntaggedBody');
+  const selAllBtn=back.querySelector('#impUntaggedSelAll');
+  const applyBtn=back.querySelector('#impUntaggedApply');
+  const sInp=back.querySelector('#impUntaggedSearch');
+  let curFiltered=openUntagged;
+  function renderList(){
     const q=query.trim().toLowerCase();
-    const filtered=q?openUntagged.filter(t=>String(t.title||'').toLowerCase().includes(q)):openUntagged;
-    const allFilteredSelected=filtered.length>0&&filtered.every(t=>selectedIds.has(t.id));
-    const listHtml=filtered.length
-      ?'<div class="import-untagged-list">'+filtered.map(t=>{
-          const checked=selectedIds.has(t.id);
-          const taskList=availLists.find(l=>l.id===t.googleListId||(!t.googleListId&&l.isDefault))||availLists[0];
-          const metaParts=[];
-          if(t.date){
-            const p=String(t.date).split('-');
-            if(p.length===3)metaParts.push(Number(p[1])+'/'+Number(p[2])+(t.time?(' '+t.time):''));
-          }else if(t.time){metaParts.push(t.time)}
-          if(taskList&&taskList.title)metaParts.push(taskList.title);
-          return '<button type="button" class="import-untagged-row'+(checked?' selected':'')+'" data-imp-toggle="'+esc(t.id)+'"><span class="import-untagged-chk">'+(checked?'✓':'')+'</span><span class="import-untagged-info"><span class="import-untagged-title">'+esc(t.title)+'</span>'+(metaParts.length?'<span class="import-untagged-meta">'+esc(metaParts.join(' · '))+'</span>':'')+'</span></button>';
-        }).join('')+'</div>'
-      :'<div class="empty" style="padding:20px 8px">'+(openUntagged.length?'검색 결과가 없어요.':'가져올 미지정 할 일이 없어요.')+'</div>';
-    const searchHtml=openUntagged.length>5?'<input type="search" id="impUntaggedSearch" class="import-untagged-search" placeholder="미지정 할 일 검색…" value="'+esc(query)+'" autocomplete="off">':'';
-    const selAllHtml=filtered.length?'<button type="button" class="toggle-done-btn" id="impUntaggedSelAll">'+(allFilteredSelected?'선택 해제':'전체 선택')+'</button>':'';
-    back.innerHTML='<div class="modal import-untagged-modal" role="dialog" aria-modal="true"><div class="import-untagged-head"><h2><span style="color:'+esc(dotColor)+'">#'+esc(tg.name)+'</span> 미지정 가져오기</h2>'+selAllHtml+'</div>'+searchHtml+listHtml+'<div class="actions" style="margin-top:14px"><button type="button" class="cancel" data-close>취소</button><button type="button" class="save" id="impUntaggedApply"'+(selectedIds.size?'':' disabled')+'>'+(selectedIds.size?(selectedIds.size+'개 가져오기'):'가져오기')+'</button></div></div>';
-    back.querySelector('[data-close]').onclick=()=>back.remove();
-    const sInp=back.querySelector('#impUntaggedSearch');
-    if(sInp){
-      sInp.oninput=e=>{query=e.target.value;renderModal();const el=back.querySelector('#impUntaggedSearch');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}};
-    }
-    const selAllBtn=back.querySelector('#impUntaggedSelAll');
+    curFiltered=q?openUntagged.filter(t=>String(t.title||'').toLowerCase().includes(q)):openUntagged;
+    const allFilteredSelected=curFiltered.length>0&&curFiltered.every(t=>selectedIds.has(t.id));
     if(selAllBtn){
-      selAllBtn.onclick=()=>{
-        if(allFilteredSelected)filtered.forEach(t=>selectedIds.delete(t.id));
-        else filtered.forEach(t=>selectedIds.add(t.id));
-        renderModal();
-      };
+      selAllBtn.style.display=curFiltered.length?'':'none';
+      selAllBtn.textContent=allFilteredSelected?'선택 해제':'전체 선택';
     }
-    back.querySelectorAll('[data-imp-toggle]').forEach(btn=>{
-      btn.onclick=()=>{
-        const tid=btn.dataset.impToggle;
-        if(selectedIds.has(tid))selectedIds.delete(tid);
-        else selectedIds.add(tid);
-        renderModal();
-      };
-    });
-    const applyBtn=back.querySelector('#impUntaggedApply');
     if(applyBtn){
-      applyBtn.onclick=()=>{
-        if(!selectedIds.size)return;
-        const nowIso=new Date().toISOString();
-        let moved=0;
-        selectedIds.forEach(tid=>{
-          const task=tasks.find(x=>x.id===tid);
-          if(!task)return;
-          if(!Array.isArray(task.tags))task.tags=[];
-          if(!task.tags.includes(tg.id)&&!task.tags.includes(tg.name)){
-            task.tags.push(tg.id);
-            task.localUpdated=nowIso;
-            moved++;
-          }
-        });
-        if(moved>0){
-          persist();
-          if(fbUser&&fbReady)scheduleFirebaseSync();
-          if(googleAccessToken)syncGoogleTasks(false);
-        }
-        back.remove();
-        render();
-        if(moved>0)showNotice('“#'+tg.name+'” 태그로 '+moved+'개 할 일을 가져왔어요.');
-      };
+      applyBtn.disabled=!selectedIds.size;
+      applyBtn.textContent=selectedIds.size?(selectedIds.size+'개 가져오기'):'가져오기';
     }
+    if(bodyEl){
+      bodyEl.innerHTML=curFiltered.length
+        ?'<div class="import-untagged-list">'+curFiltered.map(t=>{
+            const checked=selectedIds.has(t.id);
+            const taskList=availLists.find(l=>l.id===t.googleListId||(!t.googleListId&&l.isDefault))||availLists[0];
+            const metaParts=[];
+            if(t.date){
+              const p=String(t.date).split('-');
+              if(p.length===3)metaParts.push(Number(p[1])+'/'+Number(p[2])+(t.time?(' '+t.time):''));
+            }else if(t.time){metaParts.push(t.time)}
+            if(taskList&&taskList.title)metaParts.push(taskList.title);
+            return '<button type="button" class="import-untagged-row'+(checked?' selected':'')+'" data-imp-toggle="'+esc(t.id)+'"><span class="import-untagged-chk">'+(checked?'✓':'')+'</span><span class="import-untagged-info"><span class="import-untagged-title">'+esc(t.title)+'</span>'+(metaParts.length?'<span class="import-untagged-meta">'+esc(metaParts.join(' · '))+'</span>':'')+'</span></button>';
+          }).join('')+'</div>'
+        :'<div class="empty" style="padding:20px 8px">'+(openUntagged.length?'검색 결과가 없어요.':'가져올 미지정 할 일이 없어요.')+'</div>';
+      bodyEl.querySelectorAll('[data-imp-toggle]').forEach(btn=>{
+        btn.onclick=()=>{
+          const tid=btn.dataset.impToggle;
+          if(selectedIds.has(tid))selectedIds.delete(tid);
+          else selectedIds.add(tid);
+          renderList();
+        };
+      });
+    }
+  }
+  if(sInp){
+    sInp.addEventListener('input',e=>{query=e.target.value;renderList()});
+    sInp.addEventListener('compositionend',e=>{query=e.target.value;renderList()});
+  }
+  if(selAllBtn){
+    selAllBtn.onclick=()=>{
+      const allSel=curFiltered.length>0&&curFiltered.every(t=>selectedIds.has(t.id));
+      if(allSel)curFiltered.forEach(t=>selectedIds.delete(t.id));
+      else curFiltered.forEach(t=>selectedIds.add(t.id));
+      renderList();
+    };
+  }
+  if(applyBtn){
+    applyBtn.onclick=()=>{
+      if(!selectedIds.size)return;
+      const nowIso=new Date().toISOString();
+      let moved=0;
+      selectedIds.forEach(tid=>{
+        const task=tasks.find(x=>x.id===tid);
+        if(!task)return;
+        if(!Array.isArray(task.tags))task.tags=[];
+        if(!task.tags.includes(tg.id)&&!task.tags.includes(tg.name)){
+          task.tags.push(tg.id);
+          task.localUpdated=nowIso;
+          moved++;
+        }
+      });
+      if(moved>0){
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        if(googleAccessToken)syncGoogleTasks(false);
+      }
+      back.remove();
+      render();
+      if(moved>0)showNotice('“#'+tg.name+'” 태그로 '+moved+'개 할 일을 가져왔어요.');
+    };
   }
   back.onclick=e=>{if(e.target===back)back.remove()};
   document.body.appendChild(back);
-  renderModal();
+  renderList();
 }
 function tagsView(){
   const pcSplit=window.innerWidth>=900;
@@ -6956,7 +6969,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v312')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v313')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
