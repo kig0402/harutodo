@@ -845,7 +845,7 @@ html.todoist-theme .nav button:hover{background:#f4efea}
 html.todoist-theme .nav button.active{background:#ffefe5;color:#dc4c3e;font-weight:750}
 html.todoist-theme .bottom{background:rgba(252,250,248,.96);border-top-color:#efeae5}
 html.todoist-theme .bottom button.active{background:#ffefe5;color:#dc4c3e}
-html.todoist-theme .check{border-radius:50%;border-color:#9e9791}
+html.todoist-theme .check,html.todoist-theme .task.postit-card .check{border-radius:50%!important;border-color:#9e9791}
 html.todoist-theme .check:hover{border-color:#dc4c3e;background:#fff5f3}
 html.todoist-theme .completed .check{background:#dc4c3e;border-color:#dc4c3e}
 html.todoist-theme .composer:focus-within,html.todoist-theme .group-quick-add:focus-within,html.todoist-theme .modal input:focus,html.todoist-theme .modal textarea:focus,html.todoist-theme .modal select:focus{border-color:#dc4c3e;box-shadow:0 0 0 3px rgba(220,76,62,.14)}
