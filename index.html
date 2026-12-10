@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=310">
+<link rel="stylesheet" href="./styles.css?v=311">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=310"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+<script src="./stats.js?v=311"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -1942,6 +1942,25 @@ function postitRow(t,opts={}){
   const taskList=availLists.find(l=>l.id===t.googleListId||(!t.googleListId&&l.isDefault))||availLists[0];
   const listMetaHtml=(taskList&&taskList.title)?'<span class="list-meta-tag">'+esc(taskList.title)+'</span>':'';
   const notePrev=(t.isNote&&t.description)?'<div class="postit-note-prev">'+esc(t.description)+'</div>':'';
+  const descTrim=String(t.description||'').trim();
+  const subsArr=Array.isArray(t.subtasks)?t.subtasks:[];
+  const hasPcDetails=(!t.isNote&&Boolean(descTrim))||subsArr.length>0;
+  let pcDetailsHtml='';
+  if(hasPcDetails){
+    const parts=[];
+    if(!t.isNote&&descTrim){
+      parts.push('<div class="postit-desc-prev'+(subsArr.length?' compact':'')+'">'+esc(descTrim)+'</div>');
+    }
+    if(subsArr.length){
+      const maxSubs=descTrim?2:4;
+      const shown=subsArr.slice(0,maxSubs);
+      const moreCnt=subsArr.length-shown.length;
+      const subRows=shown.map(s=>'<div class="postit-sub-item'+(s.done?' done':'')+'"><span class="postit-sub-ico">'+(s.done?'☑':'☐')+'</span><span class="postit-sub-txt">'+esc(s.title)+'</span></div>').join('');
+      const moreHtml=moreCnt>0?'<div class="postit-sub-more">+'+moreCnt+'개 더</div>':'';
+      parts.push('<div class="postit-sub-list">'+subRows+moreHtml+'</div>');
+    }
+    pcDetailsHtml='<div class="postit-pc-details">'+parts.join('')+'</div>';
+  }
   let h=0;
   for(let i=0;i<t.id.length;i++)h=(h*31+t.id.charCodeAt(i))>>>0;
   const cIdx=h%5,rIdx=(h>>3)%4;
@@ -1950,7 +1969,7 @@ function postitRow(t,opts={}){
     const doneDateHtml=doneDateLbl?'<div class="meta"><span class="done-time-meta">'+esc(doneDateLbl)+'</span></div>':'';
     return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' completed '+(t.isNote?'is-note ':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+'</div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button></div>'+doneDateHtml+'</article>';
   }
-  return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+starHtml+flagHtml+'</div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+notePrev+'</div><div class="meta">'+(rep?'<span class="tag">'+rep+'</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+listMetaHtml+'</div></article>';
+  return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(hasPcDetails?'has-pc-details ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+starHtml+flagHtml+'</div><button class="delete" type="button" data-delete="'+esc(t.id)+'" aria-label="삭제">×</button></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+notePrev+pcDetailsHtml+'</div><div class="meta">'+(rep?'<span class="tag">'+rep+'</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+listMetaHtml+'</div></article>';
 }
 function empty(msg){return '<div class="empty">'+msg+'</div>'}
 function section(title,arr){return '<div class="bar">'+title+'<small>'+arr.length+'개</small></div><div class="list">'+(arr.length?arr.map(row).join(''):empty('표시할 할 일이 없어요.'))+'</div>'}
@@ -6937,7 +6956,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v310')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v311')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
