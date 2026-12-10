@@ -44,11 +44,18 @@ class AlarmReceiver : BroadcastReceiver() {
         )
 
         val contentText = if (time.isNotEmpty()) "$time · $title" else title
+        val isEvent = title.contains("📅")
+        val notifTitle = when {
+            title.startsWith("[15분전]") -> if (isEvent) "하루 · 15분 전 일정 알림" else "하루 · 15분 전 알림"
+            title.startsWith("[30분전]") -> if (isEvent) "하루 · 30분 전 일정 알림" else "하루 · 30분 전 알림"
+            isEvent -> "하루 · 일정 시간이에요"
+            else -> "하루 · 할 일 시간이에요"
+        }
         val badgeCount = context.getSharedPreferences("haru_alarms_prefs", Context.MODE_PRIVATE)
             .getInt("today_badge_count", 0)
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("하루 · 할 일 시간이에요")
+            .setContentTitle(notifTitle)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

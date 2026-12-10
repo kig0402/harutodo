@@ -116,12 +116,18 @@ class HaruBackgroundSyncWorker(
             val starred = t.optBoolean("starred", false)
 
             if (!done && date.isNotEmpty() && time.isNotEmpty()) {
-                alarmsArr.put(JSONObject().apply {
-                    put("id", id)
-                    put("title", title)
-                    put("date", date)
-                    put("time", time)
-                })
+                val rawOff = t.optInt("remindOffset", 0)
+                val target = calcReminderTarget(date, time, rawOff)
+                if (target != null) {
+                    val (rDate, rTime, rOff) = target
+                    val prefix = if (rOff > 0) "[${rOff}분전] " else ""
+                    alarmsArr.put(JSONObject().apply {
+                        put("id", id)
+                        put("title", "$prefix$title")
+                        put("date", rDate)
+                        put("time", rTime)
+                    })
+                }
             }
             if (!done && !isNote && date.isNotEmpty() && date <= todayStr) {
                 todayCount++
@@ -150,13 +156,22 @@ class HaruBackgroundSyncWorker(
             val repeat = ev.optString("repeat", "")
             val color = ev.optString("color", "#1b68e4")
 
-            if (!isHoliday && !isAllDay && date.isNotEmpty() && time.isNotEmpty() && repeat.isEmpty()) {
-                alarmsArr.put(JSONObject().apply {
-                    put("id", "ev_${id}_$date")
-                    put("title", "📅 $title")
-                    put("date", date)
-                    put("time", time)
-                })
+            if (!isHoliday && !isAllDay && date.isNotEmpty() && time.isNotEmpty()) {
+                val rawOff = if (ev.has("remindOffset") && !ev.isNull("remindOffset")) ev.optInt("remindOffset", 15) else 15
+                val occDates = if (repeat.isEmpty()) listOf(date) else expandRepeatDates(ev, todayStr, 14)
+                for (dk in occDates) {
+                    val target = calcReminderTarget(dk, time, rawOff)
+                    if (target != null) {
+                        val (rDate, rTime, rOff) = target
+                        val prefix = if (rOff > 0) "[${rOff}분전] " else ""
+                        alarmsArr.put(JSONObject().apply {
+                            put("id", "ev_${id}_$dk")
+                            put("title", "${prefix}📅 $title")
+                            put("date", rDate)
+                            put("time", rTime)
+                        })
+                    }
+                }
             }
             if (date in todayStr..endStr && repeat.isEmpty()) {
                 widgetItems.add(JSONObject().apply {
@@ -265,6 +280,98 @@ class HaruBackgroundSyncWorker(
             prefs.edit().putString("lastBgUpdated", remoteUpdated).apply()
         }
         return Result.success()
+    }
+
+    private fun normalizeRemindOffset(v: Int): Int {
+        return when (v) {
+            15, 30 -> v
+            10 -> 15
+            else -> 0
+        }
+    }
+
+    private fun calcReminderTarget(dateStr: String, timeStr: String, offsetMin: Int): Triple<String, String, Int>? {
+        if (dateStr.length < 10 || timeStr.length < 5) return null
+        return try {
+            val dp = dateStr.split("-")
+            val tp = timeStr.split(":")
+            if (dp.size != 3 || tp.size < 2) return null
+            val off = normalizeRemindOffset(offsetMin)
+            val c = Calendar.getInstance().apply {
+                set(Calendar.YEAR, dp[0].toInt())
+                set(Calendar.MONTH, dp[1].toInt() - 1)
+                set(Calendar.DAY_OF_MONTH, dp[2].toInt())
+                set(Calendar.HOUR_OF_DAY, tp[0].toInt())
+                set(Calendar.MINUTE, tp[1].toInt())
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (off > 0) add(Calendar.MINUTE, -off)
+            }
+            val dOut = String.format(
+                Locale.US,
+                "%04d-%02d-%02d",
+                c.get(Calendar.YEAR),
+                c.get(Calendar.MONTH) + 1,
+                c.get(Calendar.DAY_OF_MONTH)
+            )
+            val tOut = String.format(
+                Locale.US,
+                "%02d:%02d",
+                c.get(Calendar.HOUR_OF_DAY),
+                c.get(Calendar.MINUTE)
+            )
+            Triple(dOut, tOut, off)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun expandRepeatDates(ev: JSONObject, todayStr: String, days: Int): List<String> {
+        val startDate = ev.optString("date", "")
+        val repeat = ev.optString("repeat", "")
+        if (startDate.length < 10 || repeat.isEmpty()) return emptyList()
+        val excluded = mutableSetOf<String>()
+        val exArr = ev.optJSONArray("excludedDates")
+        if (exArr != null) {
+            for (i in 0 until exArr.length()) {
+                val s = exArr.optString(i, "")
+                if (s.isNotEmpty()) excluded.add(s)
+            }
+        }
+        val df = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val startCal = Calendar.getInstance()
+        val baseCal = Calendar.getInstance()
+        try {
+            startCal.time = df.parse(startDate) ?: return emptyList()
+            baseCal.time = df.parse(todayStr) ?: return emptyList()
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        val out = mutableListOf<String>()
+        for (i in 0 until days) {
+            val c = (baseCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, i) }
+            val dk = df.format(c.time)
+            if (dk < startDate || excluded.contains(dk)) continue
+            val matches = when {
+                repeat == "daily" -> true
+                repeat == "weekly" -> c.get(Calendar.DAY_OF_WEEK) == startCal.get(Calendar.DAY_OF_WEEK)
+                repeat == "monthly" -> c.get(Calendar.DAY_OF_MONTH) == startCal.get(Calendar.DAY_OF_MONTH)
+                repeat == "yearly" -> c.get(Calendar.MONTH) == startCal.get(Calendar.MONTH) &&
+                    c.get(Calendar.DAY_OF_MONTH) == startCal.get(Calendar.DAY_OF_MONTH)
+                repeat.startsWith("weekdays:") -> {
+                    val dow0 = c.get(Calendar.DAY_OF_WEEK) - 1
+                    repeat.substring(9).split(",").mapNotNull { it.trim().toIntOrNull() }.contains(dow0)
+                }
+                repeat.startsWith("monthly_day:") -> {
+                    val targetDay = repeat.substring(12).trim().toIntOrNull() ?: 0
+                    val maxDay = c.getActualMaximum(Calendar.DAY_OF_MONTH)
+                    targetDay > 0 && c.get(Calendar.DAY_OF_MONTH) == minOf(targetDay, maxDay)
+                }
+                else -> false
+            }
+            if (matches) out.add(dk)
+        }
+        return out
     }
 
     private fun exchangeRefreshToken(apiKey: String, refreshToken: String): String? {
