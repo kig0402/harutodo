@@ -350,9 +350,10 @@ html.dark .mini-cal-day:hover{background:#232c3b;color:var(--ink)}
 .expand-note-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#f8f9fb;font-size:13.5px;font-weight:650;color:var(--ink)}
 .expand-note-btn.active{background:#fffdf6;border-color:#e8d399;color:#9b6a08}
 .tag-picker{display:flex;flex-wrap:wrap;gap:6px}
-.tag-pick-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--ink);display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.tag-pick-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--ink);display:inline-flex;align-items:center;gap:6px;transition:all .15s;flex:none}
 .tag-pick-btn.active{background:#eef4ff;border-color:#2d7ff9;color:#1f6feb}
-html.dark .tag-pick-btn.active{background:rgba(45,127,249,.26)!important;border-color:#60a5fa!important;color:#93c5fd!important}
+html.dark .tag-pick-btn.active{background:rgba(45,127,249,.32)!important;border-color:#60a5fa!important;color:#dbeafe!important;box-shadow:0 0 0 1px #60a5fa}
+html.dark.todoist-theme .tag-pick-btn.active{background:rgba(220,76,62,.3)!important;border-color:#e55b4e!important;color:#ffd5d0!important;box-shadow:0 0 0 1px #e55b4e}
 .tag-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .subtask-editor-list{display:grid;gap:6px;margin-bottom:8px;max-height:190px;overflow-y:auto}
 .subtask-editor-row{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#f8f9fb;border:1px solid var(--line);border-radius:9px}
@@ -793,9 +794,11 @@ html.dark .att-del-btn{background:rgba(239,68,68,.16);border-color:rgba(239,68,6
 .tag-import-untagged-btn{color:#1f6feb;border-color:#bfdbfe;background:#eff6ff;font-weight:700}
 html.dark .tag-import-untagged-btn{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.38);color:#93c5fd}
 .import-untagged-modal{max-width:460px;max-height:84vh;display:flex;flex-direction:column}
-.import-untagged-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.import-untagged-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex:none}
 .import-untagged-head h2{margin:0;font-size:16.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.import-untagged-search{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg,#fff);color:var(--ink);font-size:13.5px;margin-bottom:10px}
+.import-untagged-search{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg,#fff);color:var(--ink);font-size:13.5px;margin-bottom:10px;flex:none}
+#impPrioSeg{flex:none;display:flex;flex-wrap:wrap;gap:6px}
+#impUnprioBody,#impUntaggedBody{flex:1 1 auto;min-height:0;overflow-y:auto}
 .import-untagged-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:52vh;padding-right:2px}
 .import-untagged-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
 .import-untagged-row:hover{background:#f8faff;border-color:#bfdbfe}
