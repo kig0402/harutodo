@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=342">
+<link rel="stylesheet" href="./styles.css?v=343">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=342"></script>
+<script src="./stats.js?v=343"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4258,6 +4258,8 @@ function attachCalEventDrag(el,evObj,onMoved=null){
   if(!el||!evObj||evObj.isHoliday||el.dataset.evDragBound==='1')return;
   if(!evObj.id){const idx=calendarEvents.indexOf(evObj);evObj.id=idx>=0?('ev_idx_'+idx):('ev_'+evObj.date+'_'+Math.random().toString(36).slice(2,6));}
   const evId=evObj.id;
+  const srcCell=el.closest('.cell[data-day], .cal-week-cell[data-day], .day-popover[data-date]');
+  const srcDay=srcCell?(srcCell.dataset.day||srcCell.dataset.date||evObj.date):evObj.date;
   el.dataset.evDragBound='1';
   el.setAttribute('draggable','true');
   el.ondragstart=e=>{
@@ -4299,7 +4301,7 @@ function attachCalEventDrag(el,evObj,onMoved=null){
     const onMove=ev=>{
       const tt=ev.touches[0];lx=tt.clientX;ly=tt.clientY;
       if(!dragging){
-        if(Math.hypot(lx-sx,ly-sy)>14){clearTimeout(timer);cleanup()}
+        if(Math.hypot(lx-sx,ly-sy)>18){clearTimeout(timer);cleanup()}
         return;
       }
       if(ev.cancelable)ev.preventDefault();
@@ -4331,7 +4333,7 @@ function attachCalEventDrag(el,evObj,onMoved=null){
       if(ghost){ghost.remove();ghost=null}
       document.querySelectorAll('.cell[data-day], .cal-week-cell[data-day]').forEach(c=>c.classList.remove('drag-over'));
       suppressClickUntil=Date.now()+400;
-      if(targetDay&&targetDay!==evObj.date)moveEventToDate(evId,targetDay,onMoved);
+      if(targetDay&&targetDay!==srcDay)moveEventToDate(evId,targetDay,onMoved);
     };
     window.addEventListener('touchmove',onMove,{passive:false});
     window.addEventListener('touchend',onEnd);
@@ -7547,7 +7549,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v342')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v343')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

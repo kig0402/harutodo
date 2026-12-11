@@ -463,6 +463,7 @@ html.dark .cal-week-cell.today .cal-week-cell-date{color:#7cb3ff}
 html.dark .cal-week-today-badge{background:rgba(45,127,249,.26);color:#8bb8fc}
 .cal-week-cell-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px;-webkit-overflow-scrolling:touch}
 .cal-week-ev{font-size:13px;font-weight:650;padding:3px 6px;border-radius:5px;line-height:1.32;word-break:break-word;cursor:pointer;flex:none}
+.cal-week-ev[draggable="true"],.cal-span-bar[draggable="true"]{cursor:grab;touch-action:pan-y!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cal-week-time{font-size:12px;font-weight:750;opacity:.85;margin-right:3px}
 .cal-week-task{display:flex;align-items:flex-start;gap:5px;font-size:13.5px;line-height:1.32;padding:3px 5px;border-radius:5px;background:rgba(15,23,42,.035);color:var(--ink);cursor:pointer;flex:none}
 .cal-week-task[draggable="true"]{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
