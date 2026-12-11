@@ -1042,3 +1042,17 @@ html.dark.navy-theme .tag,html.dark.navy-theme .cal-item{background:rgba(79,143,
 html.dark.navy-theme .kb-minical-day.selected{background:#3b82f6!important;color:#fff!important;font-weight:800}
 html.dark.navy-theme .tag-import-untagged-btn,html.dark.navy-theme .ag-mini-add-btn{background:rgba(79,143,247,.2);border-color:rgba(96,165,250,.45);color:#93c5fd}
 html.dark.navy-theme .next-agenda-head{background:#0b1526}
+@keyframes tossSubIn{0%{opacity:0;transform:translate3d(56px,0,0) scale(.97)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes tossMainIn{0%{opacity:0;transform:translate3d(-56px,0,0) scale(.97)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@media (max-width:680px){
+  .bottom{display:block!important;overflow:hidden}
+  .bottom-inner{display:grid;width:100%;align-items:center}
+  .bottom-inner.main-tab-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .bottom-inner.cal-sub-bar{grid-template-columns:54px repeat(3,minmax(0,1fr));gap:2px}
+  .bottom-inner.toss-sub-in{animation:tossSubIn .28s cubic-bezier(.22,1,.36,1) both}
+  .bottom-inner.toss-main-in{animation:tossMainIn .28s cubic-bezier(.22,1,.36,1) both}
+  .bottom-sub-back{position:relative;color:var(--ink)!important}
+  .bottom-sub-back::after{content:"";position:absolute;right:0;top:14px;bottom:14px;width:1px;background:var(--line)}
+  .bottom-sub-back:active,.bottom-inner button:active{transform:scale(.93);transition:transform .1s ease}
+  .cal-head [data-toggle-cal-view]{display:none!important}
+}
