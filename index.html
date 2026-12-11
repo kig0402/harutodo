@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=348">
+<link rel="stylesheet" href="./styles.css?v=349">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=348"></script>
+<script src="./stats.js?v=349"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -6710,7 +6710,7 @@ function openSettingsModal(){
   let attTotalCount=0,attTotalBytes=0;
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🧹 완료된 할 일 정리</div><div class="settings-item-sub">현재 완료됨 '+doneCount+'개</div></div><button type="button" class="settings-item-btn" data-set-cleanup-done'+(doneCount?'':' disabled')+'>정리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔄 동기화 새로고침</div><div class="settings-item-sub">Firebase 클라우드 최신화</div></div><button type="button" class="settings-item-btn" data-set-sync>새로고침</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -6780,30 +6780,6 @@ function openSettingsModal(){
   }
   const attMgrBtn=back.querySelector('[data-set-att-mgr]');
   if(attMgrBtn)attMgrBtn.onclick=()=>{back.remove();openAttachmentManagerModal()};
-  const cleanBtn=back.querySelector('[data-set-cleanup-done]');
-  if(cleanBtn)cleanBtn.onclick=()=>{
-    const cnt=tasks.filter(t=>t.done).length;
-    if(!cnt)return;
-    const cBack=document.createElement('div');
-    cBack.className='modal-back';
-    cBack.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>완료된 할 일 정리</h2><p>완료된 할 일 <b>'+cnt+'개</b>를 모두 삭제하시겠어요?<br><span style="font-size:12.5px;color:var(--muted)">삭제한 항목은 복구할 수 없어요. (필요 시 먼저 JSON 백업을 권장해요.)</span></p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-cleanup>삭제</button></div></div>';
-    document.body.appendChild(cBack);
-    cBack.onclick=e=>{if(e.target===cBack)cBack.remove()};
-    cBack.querySelector('[data-cancel]').onclick=()=>cBack.remove();
-    cBack.querySelector('[data-confirm-cleanup]').onclick=()=>{
-      const doneList=tasks.filter(t=>t.done);
-      doneList.forEach(t=>{if(Array.isArray(t.attachments)){t.attachments.forEach(a=>{if(String(a?.path||'').startsWith('fs:'))deleteFirestoreAttachment(a.path).catch(()=>{})})}});
-      if(window.HaruStats)window.HaruStats.recordDeletedTasksStats(doneList);
-      markTasksDeleted(doneList.map(t=>t.id));
-      tasks=tasks.filter(t=>!t.done);
-      persist();
-      if(fbUser&&fbReady)scheduleFirebaseSync();
-      cBack.remove();
-      back.remove();
-      render();
-      showNotice('완료된 할 일 '+cnt+'개를 정리했어요.');
-    };
-  };
   const gdriveBtn=back.querySelector('[data-set-gdrive]');if(gdriveBtn)gdriveBtn.onclick=()=>{back.remove();openDriveSyncModal()};
   back.querySelectorAll('[data-theme-val]').forEach(btn=>{
     btn.onclick=()=>{
@@ -7621,7 +7597,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v348')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v349')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
