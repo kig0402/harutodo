@@ -969,6 +969,14 @@ html.dark .tt-date-btn.late{color:#f87171}
 .tt-bottom-icons{display:flex;align-items:center;gap:6px}
 .tt-close-btn{border:0;background:transparent;color:var(--muted);font-size:13.5px;font-weight:650;padding:6px 10px;border-radius:8px;cursor:pointer}
 .tt-close-btn:hover{background:rgba(128,128,128,.12);color:var(--ink)}
+.tt-bottom-right{display:inline-flex;align-items:center;gap:4px;flex:none}
+.tt-del-btn{border:0;background:transparent;color:#e5484d;font-size:13.5px;font-weight:650;padding:6px 10px;border-radius:8px;cursor:pointer}
+.tt-del-btn:hover{background:rgba(229,72,77,.1)}
+.day-ev-summary-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+.day-ev-summary-btn{flex:1 1 auto;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:650;text-align:left;display:inline-flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer}
+.day-ev-summary-btn:active{transform:scale(.98)}
+.day-ev-detail-box{display:none;flex-direction:column;gap:8px;padding-top:4px;border-top:1px dashed var(--line)}
+.day-ev-detail-box.open{display:flex}
 @media (max-width:680px){
   .modal-back.task-info-back{display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important}
   .modal-back.task-info-back .task-info-modal{flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1)}
