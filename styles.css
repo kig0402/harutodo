@@ -201,8 +201,8 @@ html.dark .task-drag-ghost{background:#1c2330;color:var(--ink)}
 .ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600}
 .cell.drag-over,.cal-week-cell.drag-over{background:var(--soft)!important;outline:2px dashed var(--green)!important;outline-offset:-2px;border-radius:6px;transition:transform .12s ease,background-color .12s ease;z-index:25}
 .cell.drag-over{transform:scale(1.06)}
-.day-popover.dragging-out, .day-popover.dragging-out *{opacity:.16!important;pointer-events:none!important;transition:opacity .18s ease}
-.day-popover-back.dragging-out{pointer-events:none!important}
+.day-popover.dragging-out, .day-popover.dragging-out *{opacity:0!important;pointer-events:none!important;transition:opacity .15s ease}
+.day-popover-back.dragging-out{pointer-events:none!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 /* Drag Feedback & Cursors */
 .calendar,.calendar *,.day-popover-title,.day-popover-list,.group-date,.time-section-bar,.bar{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1072,6 +1072,7 @@ html.dark.navy-theme .next-agenda-head{background:#0b1526}
 .cal-day-track{display:flex;width:300%;height:100%;flex:1 1 auto;min-height:0;transform:translate3d(-33.333333%,0,0);will-change:transform}
 .cal-day-page{width:33.333333%;flex:none;height:100%;display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
 .cal-day-wrap{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.cal-day-allday.drag-over,.cal-day-hero.drag-over{background:rgba(45,127,249,.12)!important;outline:1.5px dashed var(--blue)}
 .cal-day-fab{position:absolute;right:14px;bottom:14px;z-index:12;width:48px;height:48px;border-radius:50%;border:0;background:var(--blue);color:#fff;box-shadow:0 6px 18px rgba(45,127,249,.36);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
 .cal-day-fab:active{transform:scale(.92)}
 html.todoist-theme .cal-day-fab{background:#dc4c3e;box-shadow:0 6px 18px rgba(220,76,62,.36)}
