@@ -996,3 +996,49 @@ html.dark .tag-manage-row{background:#1d2533!important;border-color:#2e3a4d!impo
 .next-agenda-head{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:6px}
 html.dark .next-agenda-head{background:#0f141c}
 html.dark.todoist-theme .next-agenda-head{background:#1e1e1e}
+@media (max-width:680px){
+  .modal-back.settings-modal-back{padding:8px 6px!important}
+  .modal-back.settings-modal-back .settings-modal{width:calc((100vw - 12px) / var(--app-zoom,1))!important;max-width:calc((100vw - 12px) / var(--app-zoom,1))!important;padding:16px 12px!important;max-height:calc(90dvh / var(--app-zoom,1))!important;box-sizing:border-box}
+  .modal-back.settings-modal-back .settings-item{padding:11px 10px;gap:8px}
+}
+/* Navy Theme */
+html.navy-theme{--bg:#f8fafd;--paper:#ffffff;--ink:#0f223d;--muted:#526580;--line:#dce4f0;--green:#1b365d;--blue:#1b365d;--soft:#e6eef8;--orange:#264c82;--indigo:#162d4c}
+html.navy-theme body{border-top:3px solid #1b365d}
+html.navy-theme,html.navy-theme body,html.navy-theme #app,html.navy-theme .layout,html.navy-theme .main{background:#f8fafd;background-color:#f8fafd}
+html.navy-theme .side{background:#eef3f9;background-color:#eef3f9;border-right-color:#d8e2f0}
+html.navy-theme .logo{background:linear-gradient(180deg,#2b4f81 0%,#152c4e 100%);box-shadow:0 3px 10px rgba(27,54,93,.32)}
+html.navy-theme .nav button{color:#334a6b}
+html.navy-theme .nav button:hover{background:#e2eaf5}
+html.navy-theme .nav button.active{background:#d7e4f5;color:#142d52;font-weight:750}
+html.navy-theme .bottom{background:rgba(241,245,251,.96);border-top-color:#d8e2f0}
+html.navy-theme .bottom button.active{background:#d7e4f5;color:#142d52}
+html.navy-theme .check:hover{border-color:#1b365d;background:#edf3fb}
+html.navy-theme .completed .check{background:#1b365d;border-color:#1b365d}
+html.navy-theme .composer:focus-within,html.navy-theme .group-quick-add:focus-within,html.navy-theme .modal input:focus,html.navy-theme .modal textarea:focus,html.navy-theme .modal select:focus{border-color:#1b365d;box-shadow:0 0 0 3px rgba(27,54,93,.15)}
+html.navy-theme .add,html.navy-theme .save,html.navy-theme .kb-add-btn,html.navy-theme .day-event-submit,html.navy-theme .group-quick-add button,html.navy-theme .mobile-add-fab{background:#1b365d}
+html.navy-theme .add:hover,html.navy-theme .save:hover{background:#122745}
+html.navy-theme .tag,html.navy-theme .cal-item{color:#1b365d;background:#e6eef8}
+html.navy-theme .group-date-add,html.navy-theme .next-agenda-add{background:#e6eef8;color:#1b365d;border-color:#c6d6ec}
+html.navy-theme .kb-opt-btn.active,html.navy-theme .kb-date-preset.active,html.navy-theme .kb-picker-icon-btn.confirm,html.navy-theme .tag-import-untagged-btn,html.navy-theme .ag-mini-add-btn{background:#e6eef8;border-color:#1b365d;color:#142d52}
+html.navy-theme .pc-split-view .task.active-pane-card,html.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.navy-theme .pc-split-view .proj-card.active-pane-card{background:#eef4fc;border-color:#9db7db;box-shadow:0 0 0 1px rgba(27,54,93,.22)}
+html.navy-theme .pc-split-view .task.postit-card.active-pane-card{border-color:#1b365d;box-shadow:0 0 0 2px #1b365d}
+html.navy-theme .cal-agenda-task{background:#e6eef8;color:#142d52}
+html.navy-theme .cal-agenda-task.active-pane-card,html.navy-theme .cal-agenda-ev.active-pane-card{outline-color:#1b365d;box-shadow:0 2px 10px rgba(27,54,93,.22)}
+html.navy-theme .cell.selected,html.navy-theme .kb-minical-day.today{background:#e6eef8;color:#1b365d}
+html.navy-theme .kb-minical-day.selected{background:#1b365d!important;color:#fff!important;font-weight:800}
+html.navy-theme .cal-view-switch-btn.active,html.navy-theme .toggle-done-btn.active,html.navy-theme .sort-toggle-btn.active,html.navy-theme .cal-controls button[data-cal-today]:hover{background:#e6eef8;border-color:#1b365d;color:#142d52}
+html.navy-theme .att-progress-fill{background:linear-gradient(90deg,#1b365d,#3b6cb0)}
+html.navy-theme .next-agenda-head{background:#f8fafd}
+html.dark.navy-theme{--bg:#0b1526;--paper:#111f36;--ink:#e8f0fc;--muted:#8fa5c6;--line:#1f3352;--green:#60a5fa;--blue:#4f8ff7;--soft:rgba(79,143,247,.2);--orange:#60a5fa;--indigo:#93c5fd}
+html.dark.navy-theme,html.dark.navy-theme body,html.dark.navy-theme #app,html.dark.navy-theme .layout,html.dark.navy-theme .main{background:#0b1526!important;background-color:#0b1526!important}
+html.dark.navy-theme .side{background:#0f1d33!important;background-color:#0f1d33!important;border-right-color:#1f3352}
+html.dark.navy-theme .nav button:hover{background:#162947}
+html.dark.navy-theme .nav button.active,html.dark.navy-theme .bottom button.active{background:rgba(79,143,247,.22);color:#93c5fd}
+html.dark.navy-theme .bottom{background:rgba(11,21,38,.96);border-top-color:#1f3352}
+html.dark.navy-theme .task,html.dark.navy-theme .composer,html.dark.navy-theme .list-folder-card,html.dark.navy-theme .pc-task-detail-card,html.dark.navy-theme .ag-mini-card,html.dark.navy-theme .ag-mini-summary,html.dark.navy-theme .modal{background:#111f36;border-color:#203556}
+html.dark.navy-theme .pc-split-view .task.active-pane-card,html.dark.navy-theme .pc-split-view .list-folder-card.active-pane-card{background:rgba(79,143,247,.18);border-color:#4f8ff7}
+html.dark.navy-theme .cal-agenda-task{background:rgba(59,112,196,.32);color:#dbeafe}
+html.dark.navy-theme .tag,html.dark.navy-theme .cal-item{background:rgba(79,143,247,.22);color:#bfdbfe}
+html.dark.navy-theme .kb-minical-day.selected{background:#3b82f6!important;color:#fff!important;font-weight:800}
+html.dark.navy-theme .tag-import-untagged-btn,html.dark.navy-theme .ag-mini-add-btn{background:rgba(79,143,247,.2);border-color:rgba(96,165,250,.45);color:#93c5fd}
+html.dark.navy-theme .next-agenda-head{background:#0b1526}
