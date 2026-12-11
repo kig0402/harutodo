@@ -201,7 +201,7 @@ html.dark .task-drag-ghost{background:#1c2330;color:var(--ink)}
 .ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600}
 .cell.drag-over,.cal-week-cell.drag-over{background:var(--soft)!important;outline:2px dashed var(--green)!important;outline-offset:-2px;border-radius:6px;transition:transform .12s ease,background-color .12s ease;z-index:25}
 .cell.drag-over{transform:scale(1.06)}
-.day-popover.dragging-out, .day-popover.dragging-out *{opacity:0!important;pointer-events:none!important;transition:opacity .15s ease}
+.day-popover.dragging-out, .day-popover.dragging-out *{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .15s ease}
 .day-popover-back.dragging-out{pointer-events:none!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 /* Drag Feedback & Cursors */
@@ -352,6 +352,7 @@ html.dark .mini-cal-day:hover{background:#232c3b;color:var(--ink)}
 .tag-picker{display:flex;flex-wrap:wrap;gap:6px}
 .tag-pick-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650;color:var(--ink);display:inline-flex;align-items:center;gap:6px;transition:all .15s}
 .tag-pick-btn.active{background:#eef4ff;border-color:#2d7ff9;color:#1f6feb}
+html.dark .tag-pick-btn.active{background:rgba(45,127,249,.26)!important;border-color:#60a5fa!important;color:#93c5fd!important}
 .tag-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .subtask-editor-list{display:grid;gap:6px;margin-bottom:8px;max-height:190px;overflow-y:auto}
 .subtask-editor-row{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#f8f9fb;border:1px solid var(--line);border-radius:9px}
