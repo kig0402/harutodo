@@ -982,6 +982,10 @@ html.dark .tt-date-btn.late{color:#f87171}
 .day-ev-summary-btn:active{transform:scale(.98)}
 .day-ev-detail-box{display:none;flex-direction:column;gap:8px;padding-top:4px;border-top:1px dashed var(--line)}
 .day-ev-detail-box.open{display:flex}
+.day-event-form.day-ev-inline{display:none;gap:7px;margin:0}
+.day-event-form.day-ev-inline.active{display:flex;align-items:center}
+.day-event-form.day-ev-inline input[type="search"]{flex:1;min-width:0;margin:0}
+.day-event-form.day-ev-inline .day-event-submit{flex:none;width:auto;padding:8px 13px;white-space:nowrap}
 @media (max-width:680px){
   .modal-back.task-info-back{display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important}
   .modal-back.task-info-back .task-info-modal{flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1)}
