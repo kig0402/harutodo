@@ -18,7 +18,7 @@ body[data-view="calendar"].cal-side-collapsed .side{overflow:hidden;padding:0;bo
 .main[data-active-view="calendar"] .calendar-view>.heading{display:none}
 .main[data-active-view="calendar"] .cal-head{margin-bottom:8px}
 .main[data-active-view="calendar"] .calendar{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.cal-pager{flex:1;min-height:0;overflow:hidden;width:100%;display:flex;flex-direction:column;position:relative}
+.cal-pager{flex:1;min-height:0;overflow:hidden;width:100%;display:flex;flex-direction:column;position:relative;touch-action:pan-y;overscroll-behavior-x:none}
 .cal-track{display:flex;flex-direction:row;width:300%;flex:1;min-height:0;height:100%;transform:translate3d(-33.333333%,0,0);will-change:transform}
 .cal-panel{width:33.333333%;flex:0 0 33.333333%;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .cal-scroll-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none}
@@ -414,7 +414,7 @@ html.dark .cal-controls button[data-cal-today]{background:#232c3b;border-color:#
 html.dark .cal-controls button[data-cal-today]:hover{background:rgba(45,127,249,.22);border-color:#4b93ff;color:#8bb8fc}
 @media(max-width:680px){.cal-head{gap:2px;flex-wrap:nowrap}.cal-head .spacer{min-width:0}.cal-month-title-btn{font-size:17.5px;font-weight:800;padding:2px 2px;margin-left:-2px;gap:2px;letter-spacing:-.5px}.cal-head-toggles{display:flex;gap:2px}.cal-controls{display:none}.cal-filter-pill{height:22px;padding:0 4.5px;font-size:9.5px;gap:2px}.cal-dot{width:5px;height:5px}.cal-view-switch-btn{height:22px;padding:0 5.5px;font-size:10px}}
 .cal-week-wrap{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
-.cal-week-pager{flex:1;min-height:0;overflow:hidden;width:100%;display:flex;flex-direction:column;position:relative;touch-action:pan-y}
+.cal-week-pager{flex:1;min-height:0;overflow:hidden;width:100%;display:flex;flex-direction:column;position:relative;touch-action:pan-y;overscroll-behavior-x:none}
 .cal-week-track{display:flex;flex-direction:row;width:300%;flex:1;min-height:0;height:100%;transform:translate3d(-33.333333%,0,0);will-change:transform}
 .cal-week-panel{width:33.333333%;flex:0 0 33.333333%;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .cal-week-pc-scroll{position:relative;flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:#fff;overscroll-behavior-y:contain}
@@ -1079,7 +1079,7 @@ html.dark.navy-theme .next-agenda-head{background:#0b1526}
   .cal-filter-pill{height:28px!important;padding:0 8px!important;font-size:12px!important;gap:4px!important}
   .cal-dot{width:6.5px!important;height:6.5px!important}
 }
-.cal-day-pager{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.cal-day-pager{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;overscroll-behavior-x:none}
 .cal-day-track{display:flex;width:300%;height:100%;flex:1 1 auto;min-height:0;transform:translate3d(-33.333333%,0,0);will-change:transform}
 .cal-day-page{width:33.333333%;flex:none;height:100%;display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
 .cal-day-wrap{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
