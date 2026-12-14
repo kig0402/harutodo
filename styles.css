@@ -1150,12 +1150,12 @@ html.dark.todoist-theme .cal-day-allday-task,html.dark.todoist-theme .cal-day-bl
   .cal-day-hero-wd{font-size:15px}
 }
 /* TickTick-style compact subtask rows */
-.expand-section.tt-sub-section{border-top:0;padding:4px 0 6px;margin-top:2px}
-.subtask-editor-list[data-info-sub-list]{gap:0;max-height:260px;margin-bottom:0}
-.subtask-editor-row.tt-sub-row{background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;border-radius:0!important;padding:9px 2px!important;gap:10px!important;align-items:center}
+.expand-section.tt-sub-section{border-top:0;padding:4px 0 6px;margin-top:2px;width:100%;max-width:100%;overflow-x:hidden}
+.subtask-editor-list[data-info-sub-list]{display:flex!important;flex-direction:column;gap:0;max-height:260px;margin-bottom:0;overflow-y:auto;overflow-x:hidden;width:100%}
+.subtask-editor-row.tt-sub-row{background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;border-radius:0!important;padding:9px 2px!important;gap:10px!important;align-items:center;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
 html.dark .subtask-editor-row.tt-sub-row{border-bottom-color:rgba(255,255,255,.07)!important}
 .subtask-editor-row.tt-sub-row .subtask-mini-chk{width:19px;height:19px;border-radius:5px;border:1.6px solid #c5cbd4;flex:none}
-.modal .tt-sub-row input.subtask-edit-inp,.pc-task-detail-card .tt-sub-row input.subtask-edit-inp,.tt-sub-row input.subtask-edit-inp{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:3px 2px!important;margin:0!important;font-size:14.5px!important;line-height:1.45!important;color:var(--ink)!important;flex:1 1 auto!important;min-width:0!important;width:auto!important}
+.modal .tt-sub-row input.subtask-edit-inp,.pc-task-detail-card .tt-sub-row input.subtask-edit-inp,.tt-sub-row input.subtask-edit-inp{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:3px 2px!important;margin:0!important;font-size:14.5px!important;line-height:1.45!important;color:var(--ink)!important;flex:1 1 0%!important;min-width:0!important;width:0!important}
 .modal .tt-sub-row input.subtask-edit-inp:focus,.pc-task-detail-card .tt-sub-row input.subtask-edit-inp:focus,.tt-sub-row input.subtask-edit-inp:focus{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
 .subtask-editor-row.tt-sub-row.done input.subtask-edit-inp{text-decoration:line-through;color:var(--muted)!important}
 .subtask-editor-row.tt-sub-row .subtask-del-btn{display:none;width:28px;height:28px;padding:0;align-items:center;justify-content:center;color:#dc4c3e;opacity:1;flex:none;border-radius:6px}
@@ -1167,10 +1167,10 @@ html.dark .subtask-editor-row.tt-sub-row{border-bottom-color:rgba(255,255,255,.0
 .subtask-editor-row.tt-sub-row.subtask-dragging{opacity:.42;background:rgba(45,127,249,.07)!important;border-radius:8px!important}
 .subtask-editor-row.tt-sub-row.subtask-drop-above{box-shadow:inset 0 2px 0 0 var(--blue)}
 .subtask-editor-row.tt-sub-row.subtask-drop-below{box-shadow:inset 0 -2px 0 0 var(--blue)}
-.tt-sub-add-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(15,23,42,.06)}
+.tt-sub-add-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(15,23,42,.06);width:100%;max-width:100%;box-sizing:border-box}
 html.dark .tt-sub-add-row{border-bottom-color:rgba(255,255,255,.07)}
 .tt-sub-add-plus{width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;font-weight:500;line-height:1;flex:none}
-.modal input.tt-sub-add-inp,.pc-task-detail-card input.tt-sub-add-inp,input.tt-sub-add-inp{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:3px 2px!important;margin:0!important;font-size:14px!important;color:var(--ink)!important;flex:1 1 auto!important;min-width:0!important;width:auto!important}
+.modal input.tt-sub-add-inp,.pc-task-detail-card input.tt-sub-add-inp,input.tt-sub-add-inp{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:3px 2px!important;margin:0!important;font-size:14px!important;color:var(--ink)!important;flex:1 1 0%!important;min-width:0!important;width:0!important}
 .modal input.tt-sub-add-inp:focus,.pc-task-detail-card input.tt-sub-add-inp:focus,input.tt-sub-add-inp:focus{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
 .tt-sub-add-btn{border:0;background:transparent;color:var(--blue);font-size:13px;font-weight:700;padding:4px 8px;border-radius:7px;flex:none;cursor:pointer}
 .tt-sub-add-btn:hover{background:rgba(45,127,249,.1)}

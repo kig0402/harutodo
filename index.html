@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=365">
+<link rel="stylesheet" href="./styles.css?v=366">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -2617,13 +2617,12 @@ function calendarView(){
         const posStyle='top:'+topPx.toFixed(1)+'px;height:'+hPx.toFixed(1)+'px;left:calc('+lPct.toFixed(3)+'% + 2px);width:calc('+wPct.toFixed(3)+'% - 4px);';
         if(it.kind==='ev'){
           const ev=it.ev;
-          const tLbl=ev.time+(ev.endTime?(' ~ '+ev.endTime):'');
-          return '<div class="cal-day-block cal-day-block-ev" data-cal-ev-id="'+esc(ev.id)+'" data-block-start="'+it.start+'" data-block-dur="'+(it.end-it.start)+'" style="'+posStyle+eventPillStyle(ev)+'"><div class="cal-day-block-head"><span class="cal-day-block-title">'+(ev.repeat?'↻ ':'')+esc(ev.title)+'</span></div>'+(hPx>=38?'<div class="cal-day-block-time">'+esc(tLbl)+'</div>':'')+'</div>';
+          return '<div class="cal-day-block cal-day-block-ev" data-cal-ev-id="'+esc(ev.id)+'" data-block-start="'+it.start+'" data-block-dur="'+(it.end-it.start)+'" style="'+posStyle+eventPillStyle(ev)+'"><div class="cal-day-block-head"><span class="cal-day-block-title">'+(ev.repeat?'↻ ':'')+esc(ev.title)+'</span></div></div>';
         }
         const t=it.task;
         const overdue=!t.done&&!t.isNote&&t.date&&t.date<todayStr;
         const prioHtml=t.priority?'<span class="cal-week-prio '+t.priority+'">⚑</span>':'';
-        return '<div class="cal-day-block cal-day-block-task'+(overdue?' late':'')+'" data-day-task-id="'+esc(t.id)+'" data-block-start="'+it.start+'" data-block-dur="'+(it.end-it.start)+'" style="'+posStyle+'"><div class="cal-day-block-head"><button type="button" class="cal-day-chk" data-day-task-toggle="'+esc(t.id)+'" aria-label="할 일 완료"></button><span class="cal-day-block-title">'+prioHtml+(t.starred?'★ ':'')+esc(t.title)+'</span><span class="cal-day-block-time">'+esc(t.time)+'</span></div></div>';
+        return '<div class="cal-day-block cal-day-block-task'+(overdue?' late':'')+'" data-day-task-id="'+esc(t.id)+'" data-block-start="'+it.start+'" data-block-dur="'+(it.end-it.start)+'" style="'+posStyle+'"><div class="cal-day-block-head"><button type="button" class="cal-day-chk" data-day-task-toggle="'+esc(t.id)+'" aria-label="할 일 완료"></button><span class="cal-day-block-title">'+prioHtml+(t.starred?'★ ':'')+esc(t.title)+'</span></div></div>';
       }).join('');
       let hoursHtml='';
       for(let h=0;h<24;h++){
