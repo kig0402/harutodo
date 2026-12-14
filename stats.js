@@ -129,7 +129,11 @@ function buildStatsBuckets(mode,byDay){
 }
 function buildStatsSvgChart(buckets){
   const {esc}=getCtx();
-  const W=460,H=248,padL=40,padR=22,padT=30,padB=38;
+  const isMob=typeof window!=='undefined'&&window.innerWidth<=680;
+  const W=460,H=isMob?258:248,padL=isMob?44:40,padR=24,padT=isMob?36:30,padB=38;
+  const yFont=isMob?17:14;
+  const valFont=isMob?20:16;
+  const xFont=isMob?13.5:13;
   const plotW=W-padL-padR,plotH=H-padT-padB;
   const maxVal=Math.max(4,...buckets.map(b=>Math.max(b.c,b.d)));
   const n=buckets.length;
@@ -138,18 +142,19 @@ function buildStatsSvgChart(buckets){
   const gridVals=[0,Math.round(maxVal/2),maxVal];
   const gridHtml=gridVals.map(v=>{
     const y=yAt(v).toFixed(1);
-    return '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-dasharray="3 3"/><text x="'+(padL-8)+'" y="'+(Number(y)+5)+'" text-anchor="end" font-size="14" font-weight="700" fill="var(--muted)">'+v+'</text>';
+    return '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-dasharray="3 3"/><text x="'+(padL-8)+'" y="'+(Number(y)+5)+'" text-anchor="end" font-size="'+yFont+'" font-weight="700" fill="var(--muted)">'+v+'</text>';
   }).join('');
   const cPts=buckets.map((b,i)=>xAt(i).toFixed(1)+','+yAt(b.c).toFixed(1)).join(' ');
   const dPts=buckets.map((b,i)=>xAt(i).toFixed(1)+','+yAt(b.d).toFixed(1)).join(' ');
   const areaPts=n>1?(dPts+' '+xAt(n-1).toFixed(1)+','+(padT+plotH)+' '+xAt(0).toFixed(1)+','+(padT+plotH)):'';
   const dotsHtml=buckets.map((b,i)=>{
     const x=xAt(i).toFixed(1),yc=yAt(b.c).toFixed(1),yd=yAt(b.d).toFixed(1);
-    const lblY=Math.max(17,Number(yd)-11).toFixed(1);
+    const lblY=Math.max(isMob?21:17,Number(yd)-(isMob?12:11)).toFixed(1);
+    const xLbl=b.sub?(b.label+'('+b.sub+')'):b.label;
     return '<circle cx="'+x+'" cy="'+yc+'" r="4" fill="#f59e0b"/>'
       +'<circle cx="'+x+'" cy="'+yd+'" r="5.5" fill="#2d7ff9" stroke="#fff" stroke-width="1.8"/>'
-      +'<text x="'+x+'" y="'+lblY+'" text-anchor="middle" font-size="16" font-weight="800" fill="#2d7ff9">'+b.d+'</text>'
-      +'<text x="'+x+'" y="'+(H-11)+'" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">'+esc(b.label)+'</text>';
+      +'<text x="'+x+'" y="'+lblY+'" text-anchor="middle" font-size="'+valFont+'" font-weight="800" fill="#2d7ff9">'+b.d+'</text>'
+      +'<text x="'+x+'" y="'+(H-11)+'" text-anchor="middle" font-size="'+xFont+'" font-weight="700" fill="var(--muted)">'+esc(xLbl)+'</text>';
   }).join('');
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="할 일 완료 추세 그래프">'
     +'<defs><linearGradient id="statsAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2d7ff9" stop-opacity="0.26"/><stop offset="100%" stop-color="#2d7ff9" stop-opacity="0.01"/></linearGradient></defs>'
@@ -185,7 +190,8 @@ function openStatsModal(){
     const rateRowsHtml=buckets.slice().reverse().map(b=>{
       const r=b.c?Math.round((b.d/b.c)*100):(b.d?100:0);
       const w=Math.min(100,r);
-      return '<div class="stats-rate-row"><span class="stats-rate-lbl">'+esc(b.label)+'</span><div class="stats-rate-track"><div class="stats-rate-fill" style="width:'+w+'%"></div></div><span class="stats-rate-num">'+b.d+'/'+b.c+' ('+r+'%)</span></div>';
+      const rowLbl=b.sub?(b.label+'('+b.sub+')'):b.label;
+      return '<div class="stats-rate-row"><span class="stats-rate-lbl">'+esc(rowLbl)+'</span><div class="stats-rate-track"><div class="stats-rate-fill" style="width:'+w+'%"></div></div><span class="stats-rate-num">'+b.d+'/'+b.c+' ('+r+'%)</span></div>';
     }).join('');
     back.innerHTML='<div class="modal stats-modal" role="dialog" aria-modal="true">'
       +'<div class="stats-head"><h2>📊 할 일 완료 통계</h2><button type="button" class="stats-close" data-stats-close aria-label="닫기">×</button></div>'

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=362">
+<link rel="stylesheet" href="./styles.css?v=363">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=362"></script>
+<script src="./stats.js?v=363"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3387,8 +3387,9 @@ function mountTaskDetailPanel(container,id,opts={}){
       listSectionHtml='<div class="info-tag-picker-wrap"><div class="tag-picker">'+projBtns+'</div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="toggle-done-btn" data-info-proj-done>닫기</button></div></div>';
     }
     const descHtml=t.description?'<div class="tt-desc-block" data-tap-edit="description">'+esc(t.description)+'</div>':'<div class="tt-desc-block tt-desc-empty" data-tap-edit="description">설명</div>';
+    const subDragSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>';
     const subsEditorHtml=t.subtasks.length
-      ?'<div class="subtask-editor-list">'+t.subtasks.map((s,idx)=>'<div class="subtask-editor-row'+(s.done?' done':'')+'"><button type="button" class="subtask-mini-chk" data-info-sub-tog="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-info-sub-inp="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="list-move-btn" style="width:24px;height:24px;font-size:12px" data-info-sub-up="'+esc(s.id)+'"'+(idx===0?' disabled':'')+' aria-label="위로 이동">↑</button><button type="button" class="list-move-btn" style="width:24px;height:24px;font-size:12px" data-info-sub-down="'+esc(s.id)+'"'+(idx===t.subtasks.length-1?' disabled':'')+' aria-label="아래로 이동">↓</button><button type="button" class="subtask-del-btn" data-info-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button></div>').join('')+'</div>'
+      ?'<div class="subtask-editor-list" data-info-sub-list>'+t.subtasks.map(s=>'<div class="subtask-editor-row tt-sub-row'+(s.done?' done':'')+'" data-info-sub-row="'+esc(s.id)+'"><button type="button" class="subtask-mini-chk" data-info-sub-tog="'+esc(s.id)+'">'+(s.done?'✓':'')+'</button><input type="text" class="subtask-edit-inp" data-info-sub-inp="'+esc(s.id)+'" value="'+esc(s.title)+'" autocomplete="off"><button type="button" class="subtask-del-btn" data-info-sub-del="'+esc(s.id)+'" aria-label="삭제">×</button><button type="button" class="subtask-drag-handle" data-info-sub-drag="'+esc(s.id)+'" aria-label="순서 이동" title="드래그하여 순서 변경">'+subDragSvg+'</button></div>').join('')+'</div>'
       :'';
     const attsEditorHtml=t.attachments.length
       ?'<div class="subtask-editor-list">'+t.attachments.map(a=>{
@@ -3493,21 +3494,64 @@ function mountTaskDetailPanel(container,id,opts={}){
         renderInfoBody();
       };
     });
-    back.querySelectorAll('[data-info-sub-up],[data-info-sub-down]').forEach(btn=>{
-      btn.onclick=()=>{
-        const sid=btn.dataset.infoSubUp||btn.dataset.infoSubDown;
-        const dir=btn.dataset.infoSubUp?-1:1;
-        const idx=t.subtasks.findIndex(s=>s.id===sid);
-        const next=idx+dir;
-        if(idx<0||next<0||next>=t.subtasks.length)return;
-        [t.subtasks[idx],t.subtasks[next]]=[t.subtasks[next],t.subtasks[idx]];
-        t.localUpdated=new Date().toISOString();
-        persist();
-        if(fbUser&&fbReady)scheduleFirebaseSync();
-        render();
-        renderInfoBody();
-      };
-    });
+    const subListEl=back.querySelector('[data-info-sub-list]');
+    if(subListEl){
+      subListEl.querySelectorAll('[data-info-sub-drag]').forEach(handle=>{
+        handle.onpointerdown=e=>{
+          if(e.button&&e.button!==0)return;
+          e.preventDefault();
+          e.stopPropagation();
+          const fromId=handle.dataset.infoSubDrag;
+          const srcRow=handle.closest('[data-info-sub-row]');
+          if(!srcRow)return;
+          try{handle.setPointerCapture(e.pointerId)}catch(_){}
+          srcRow.classList.add('subtask-dragging');
+          let targetId=null,insertAfter=false;
+          const clearMarks=()=>subListEl.querySelectorAll('.subtask-drop-above,.subtask-drop-below').forEach(el=>el.classList.remove('subtask-drop-above','subtask-drop-below'));
+          const onMove=ev=>{
+            ev.preventDefault();
+            clearMarks();
+            targetId=null;
+            const rows=[...subListEl.querySelectorAll('[data-info-sub-row]')].filter(r=>r.dataset.infoSubRow!==fromId);
+            for(const r of rows){
+              const rect=r.getBoundingClientRect();
+              if(ev.clientY>=rect.top-6&&ev.clientY<=rect.bottom+6){
+                targetId=r.dataset.infoSubRow;
+                insertAfter=ev.clientY>(rect.top+rect.height/2);
+                r.classList.add(insertAfter?'subtask-drop-below':'subtask-drop-above');
+                break;
+              }
+            }
+          };
+          const onEnd=()=>{
+            handle.removeEventListener('pointermove',onMove);
+            handle.removeEventListener('pointerup',onEnd);
+            handle.removeEventListener('pointercancel',onEnd);
+            clearMarks();
+            srcRow.classList.remove('subtask-dragging');
+            if(targetId&&targetId!==fromId){
+              const fromIdx=t.subtasks.findIndex(s=>s.id===fromId);
+              if(fromIdx>=0){
+                const [moved]=t.subtasks.splice(fromIdx,1);
+                let toIdx=t.subtasks.findIndex(s=>s.id===targetId);
+                if(toIdx>=0){
+                  if(insertAfter)toIdx+=1;
+                  t.subtasks.splice(toIdx,0,moved);
+                  t.localUpdated=new Date().toISOString();
+                  persist();
+                  if(fbUser&&fbReady)scheduleFirebaseSync();
+                  render();
+                  renderInfoBody();
+                }
+              }
+            }
+          };
+          handle.addEventListener('pointermove',onMove);
+          handle.addEventListener('pointerup',onEnd);
+          handle.addEventListener('pointercancel',onEnd);
+        };
+      });
+    }
     back.querySelectorAll('[data-info-sub-del]').forEach(btn=>{
       btn.onclick=()=>{
         t.subtasks=t.subtasks.filter(s=>s.id!==btn.dataset.infoSubDel);
@@ -7672,7 +7716,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v362')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v363')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

@@ -631,7 +631,7 @@ html.dark .stats-card{background:#161d28;border-color:#263142}
 .stats-svg-wrap{width:100%;overflow:hidden}
 .stats-svg-wrap svg{width:100%;height:auto;display:block}
 .stats-rate-list{display:grid;gap:7px}
-.stats-rate-row{display:grid;grid-template-columns:58px minmax(0,1fr) 74px;align-items:center;gap:8px;font-size:11.5px}
+.stats-rate-row{display:grid;grid-template-columns:72px minmax(0,1fr) 74px;align-items:center;gap:8px;font-size:11.5px}
 .stats-rate-lbl{font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats-rate-track{height:9px;background:#eef2f7;border-radius:999px;overflow:hidden;position:relative}
 html.dark .stats-rate-track{background:#232c3b}
@@ -1149,3 +1149,16 @@ html.dark.todoist-theme .cal-day-allday-task,html.dark.todoist-theme .cal-day-bl
   .cal-day-hero-num{width:38px;height:38px;font-size:20px}
   .cal-day-hero-wd{font-size:15px}
 }
+/* TickTick-style compact subtask rows */
+.subtask-editor-list[data-info-sub-list]{gap:0;max-height:240px}
+.subtask-editor-row.tt-sub-row{background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;border-radius:0!important;padding:7px 2px!important;gap:6px!important;align-items:center}
+.subtask-editor-row.tt-sub-row:last-child{border-bottom:0!important}
+html.dark .subtask-editor-row.tt-sub-row{border-bottom-color:rgba(255,255,255,.07)!important}
+.subtask-editor-row.tt-sub-row .subtask-edit-inp{padding:2px 4px;font-size:14px;border-radius:6px;line-height:1.4}
+.subtask-editor-row.tt-sub-row .subtask-del-btn{width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1;color:var(--muted);opacity:.55;flex:none;border-radius:6px}
+.subtask-editor-row.tt-sub-row .subtask-del-btn:hover{opacity:1;color:#e5484d;background:rgba(229,72,77,.08)}
+.subtask-drag-handle{width:22px;height:24px;padding:0;border:0;background:transparent;color:var(--muted);opacity:.48;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:grab;touch-action:none;border-radius:6px}
+.subtask-drag-handle:hover,.subtask-drag-handle:active{opacity:.95;color:var(--ink);background:rgba(128,128,128,.1);cursor:grabbing}
+.subtask-editor-row.tt-sub-row.subtask-dragging{opacity:.42;background:rgba(45,127,249,.07)!important;border-radius:8px!important}
+.subtask-editor-row.tt-sub-row.subtask-drop-above{box-shadow:inset 0 2px 0 0 var(--blue)}
+.subtask-editor-row.tt-sub-row.subtask-drop-below{box-shadow:inset 0 -2px 0 0 var(--blue)}
