@@ -179,6 +179,7 @@ function openStatsModal(){
   while((byDay.get(dayKey(chkDate))?.d||0)>0){streak++;chkDate=moveDay(chkDate,-1);if(streak>3650)break}
   let mode='daily';
   let subView='overview';
+  let allMonthsLimit=1;
   const collapsedDays=new Set();
   const wdNames=['일','월','화','수','목','금','토'];
   const formatDoneDateHead=dk=>{
@@ -208,8 +209,18 @@ function openStatsModal(){
       groups.get(dk).push(t);
     }
     const sortedKeys=[...groups.keys()].sort((a,b)=>b.localeCompare(a));
+    let visibleKeys=sortedKeys;
+    let hiddenKeys=[];
+    let latestD=null;
+    if(!filterToday&&sortedKeys.length){
+      latestD=new Date(sortedKeys[0]+'T00:00:00');
+      const cutoffD=new Date(latestD.getFullYear(),latestD.getMonth()-allMonthsLimit,latestD.getDate());
+      const cutoffKey=dayKey(cutoffD);
+      visibleKeys=sortedKeys.filter(dk=>dk>=cutoffKey);
+      hiddenKeys=sortedKeys.filter(dk=>dk<cutoffKey);
+    }
     const listsArr=Array.isArray(googleTaskLists)?googleTaskLists:[];
-    const cardsHtml=sortedKeys.map(dk=>{
+    const cardsHtml=visibleKeys.map(dk=>{
       const items=groups.get(dk).slice().sort((a,b)=>getTaskDoneMs(b)-getTaskDoneMs(a));
       const isCol=!filterToday&&collapsedDays.has(dk);
       const rowsHtml=items.map(t=>{
@@ -233,8 +244,10 @@ function openStatsModal(){
         +(isCol?'':'<div class="stats-done-list">'+rowsHtml+'</div>')
         +'</div>';
     }).join('');
+    const hiddenCount=hiddenKeys.reduce((s,dk)=>s+(groups.get(dk)?.length||0),0);
+    const moreBtnHtml=(!filterToday&&hiddenKeys.length)?('<button type="button" class="stats-done-more-btn" data-stats-done-more>이전 1개월 더보기 (남은 '+hiddenKeys.length+'일 · '+hiddenCount+'개)</button>'):'';
     const deletedExtra=(!filterToday&&totalDone>list.length)?('<div class="stats-done-note">삭제된 완료 기록 '+(totalDone-list.length)+'개는 통계 수치에만 포함됩니다.</div>'):'';
-    return '<div class="stats-done-groups">'+cardsHtml+'</div>'+deletedExtra;
+    return '<div class="stats-done-groups">'+cardsHtml+'</div>'+moreBtnHtml+deletedExtra;
   };
   const back=document.createElement('div');
   back.className='modal-back stats-modal-back';
@@ -256,6 +269,33 @@ function openStatsModal(){
           else collapsedDays.add(dk);
           renderModal();
         });
+        const moreBtn=back.querySelector('[data-stats-done-more]');
+        if(moreBtn)moreBtn.onclick=()=>{
+          const modalEl=back.querySelector('.stats-modal');
+          const prevScroll=modalEl?modalEl.scrollTop:0;
+          const allDone=(curTasks||[]).filter(t=>t&&t.done&&!t.isNote);
+          const keys=[...new Set(allDone.map(t=>getTaskCompletedDayKey(t)||todayStr))].sort((a,b)=>b.localeCompare(a));
+          if(keys.length){
+            const lD=new Date(keys[0]+'T00:00:00');
+            allMonthsLimit++;
+            let cKey=dayKey(new Date(lD.getFullYear(),lD.getMonth()-allMonthsLimit,lD.getDate()));
+            const nextHidden=keys.find(dk=>dk<cKey);
+            // If stepping 1 month didn't uncover any new dates due to a gap, advance to include the next date's month
+            const prevCKey=dayKey(new Date(lD.getFullYear(),lD.getMonth()-(allMonthsLimit-1),lD.getDate()));
+            const firstHidden=keys.find(dk=>dk<prevCKey);
+            if(firstHidden&&firstHidden<cKey){
+              while(cKey>firstHidden&&allMonthsLimit<120){
+                allMonthsLimit++;
+                cKey=dayKey(new Date(lD.getFullYear(),lD.getMonth()-allMonthsLimit,lD.getDate()));
+              }
+            }
+          }else{
+            allMonthsLimit++;
+          }
+          renderModal();
+          const newModalEl=back.querySelector('.stats-modal');
+          if(newModalEl)newModalEl.scrollTop=prevScroll;
+        };
       }
       back.querySelectorAll('[data-stats-toggle-task]').forEach(b=>b.onclick=e=>{
         e.stopPropagation();
@@ -308,7 +348,7 @@ function openStatsModal(){
       +'</div>';
     back.querySelector('[data-stats-close]').onclick=()=>back.remove();
     back.querySelectorAll('[data-stats-open]').forEach(card=>{
-      const openSub=()=>{subView=card.dataset.statsOpen;renderModal()};
+      const openSub=()=>{subView=card.dataset.statsOpen;allMonthsLimit=1;renderModal()};
       card.onclick=openSub;
       card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSub()}};
     });
