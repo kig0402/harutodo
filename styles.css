@@ -1174,3 +1174,22 @@ html.dark .tt-sub-add-row{border-bottom-color:rgba(255,255,255,.07)}
 .modal input.tt-sub-add-inp:focus,.pc-task-detail-card input.tt-sub-add-inp:focus,input.tt-sub-add-inp:focus{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
 .tt-sub-add-btn{border:0;background:transparent;color:var(--blue);font-size:13px;font-weight:700;padding:4px 8px;border-radius:7px;flex:none;cursor:pointer}
 .tt-sub-add-btn:hover{background:rgba(45,127,249,.1)}
+/* Flat hairline-divider style for list tasks (excluding post-it cards) */
+.list,.day-popover .list{gap:0}
+.task-swipe-wrap,html.dark .task-swipe-wrap{border-radius:0;background:transparent}
+.task:not(.postit-card){background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.08)!important;border-radius:0!important;box-shadow:none!important;padding:10px 4px!important;min-height:46px}
+.day-popover .task:not(.postit-card){padding:8px 2px!important;min-height:42px}
+html.dark .task:not(.postit-card){border-bottom-color:rgba(255,255,255,.08)!important}
+.task:not(.postit-card).completed,html.dark .task:not(.postit-card).completed{background:transparent!important}
+.task-swipe-wrap.swiping .task:not(.postit-card),.task-swipe-wrap.swipe-open .task:not(.postit-card){background:var(--bg)!important}
+.day-popover .task-swipe-wrap.swiping .task:not(.postit-card),.day-popover .task-swipe-wrap.swipe-open .task:not(.postit-card){background:var(--paper)!important}
+@media (hover:hover){
+  .task:not(.postit-card):hover{background:rgba(15,23,42,.03)!important;border-radius:8px!important}
+  html.dark .task:not(.postit-card):hover{background:rgba(255,255,255,.04)!important}
+}
+.pc-split-view .task:not(.postit-card).active-pane-card{background:#eef4ff!important;border-radius:8px!important;border-bottom-color:transparent!important;box-shadow:none!important}
+html.dark .pc-split-view .task:not(.postit-card).active-pane-card{background:rgba(45,127,249,.16)!important}
+html.todoist-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:#fff5f2!important}
+html.dark.todoist-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:rgba(220,76,62,.18)!important}
+html.navy-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:#eef4fc!important}
+html.dark.navy-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:rgba(79,143,247,.18)!important}
