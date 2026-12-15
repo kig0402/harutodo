@@ -28,18 +28,16 @@ function saveDeletedStatsLog(){
 function recordDeletedTasksStats(removedList){
   if(!Array.isArray(removedList)||!removedList.length)return;
   for(const t of removedList){
-    if(!t)continue;
+    if(!t||!t.done)continue;
     const ck=getTaskCreatedDayKey(t);
     if(ck){
       if(!deletedStatsLog[ck])deletedStatsLog[ck]={c:0,d:0};
       deletedStatsLog[ck].c=(Number(deletedStatsLog[ck].c)||0)+1;
     }
-    if(t.done){
-      const dk=getTaskCompletedDayKey(t);
-      if(dk){
-        if(!deletedStatsLog[dk])deletedStatsLog[dk]={c:0,d:0};
-        deletedStatsLog[dk].d=(Number(deletedStatsLog[dk].d)||0)+1;
-      }
+    const dk=getTaskCompletedDayKey(t);
+    if(dk){
+      if(!deletedStatsLog[dk])deletedStatsLog[dk]={c:0,d:0};
+      deletedStatsLog[dk].d=(Number(deletedStatsLog[dk].d)||0)+1;
     }
   }
   saveDeletedStatsLog();
@@ -165,13 +163,17 @@ function buildStatsSvgChart(buckets){
     +dotsHtml+'</svg>';
 }
 function openStatsModal(){
-  const {now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render}=getCtx();
+  const {tasks:initTasks,now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render}=getCtx();
   document.querySelector('.stats-modal-back')?.remove();
   const byDay=buildTaskStatsByDay();
   const todayStr=dayKey(now);
   const todayEntry=byDay.get(todayStr)||{c:0,d:0};
-  let totalCreated=0,totalDone=0;
-  for(const v of byDay.values()){totalCreated+=v.c;totalDone+=v.d}
+  let totalDone=0,deletedDoneTotal=0;
+  for(const v of byDay.values()){totalDone+=v.d}
+  for(const [k,v] of Object.entries(deletedStatsLog||{})){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v)deletedDoneTotal+=(Number(v.d)||0);
+  }
+  const totalCreated=(initTasks||[]).length+deletedDoneTotal;
   const overallRate=totalCreated?Math.round((totalDone/totalCreated)*100):0;
   let streak=0;
   let chkDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
