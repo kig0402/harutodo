@@ -165,7 +165,7 @@ function buildStatsSvgChart(buckets){
     +dotsHtml+'</svg>';
 }
 function openStatsModal(){
-  const {now,dayKey,moveDay,esc}=getCtx();
+  const {now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render}=getCtx();
   document.querySelector('.stats-modal-back')?.remove();
   const byDay=buildTaskStatsByDay();
   const todayStr=dayKey(now);
@@ -178,9 +178,98 @@ function openStatsModal(){
   if(!((byDay.get(dayKey(chkDate))?.d||0)>0))chkDate=moveDay(chkDate,-1);
   while((byDay.get(dayKey(chkDate))?.d||0)>0){streak++;chkDate=moveDay(chkDate,-1);if(streak>3650)break}
   let mode='daily';
+  let subView='overview';
+  const collapsedDays=new Set();
+  const wdNames=['일','월','화','수','목','금','토'];
+  const formatDoneDateHead=dk=>{
+    if(!dk||!/^\d{4}-\d{2}-\d{2}$/.test(dk))return '날짜 미지정';
+    const d=new Date(dk+'T00:00:00');
+    const yrPrefix=d.getFullYear()!==now.getFullYear()?(d.getFullYear()+'년 '):'';
+    const base=yrPrefix+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+wdNames[d.getDay()]+')';
+    if(dk===todayStr)return '오늘 · '+base;
+    if(dk===dayKey(moveDay(now,-1)))return '어제 · '+base;
+    return base;
+  };
+  const getTaskDoneMs=t=>{
+    const r=t?.completedAt||t?.localUpdated||'';
+    const ms=typeof r==='number'?r:Date.parse(r);
+    return Number.isFinite(ms)&&ms>0?ms:(Number(t?.createdAt)||0);
+  };
+  const renderCompletedListHtml=filterToday=>{
+    const {tasks:curTasks}=getCtx();
+    const list=(curTasks||[]).filter(t=>t&&t.done&&!t.isNote&&(!filterToday||getTaskCompletedDayKey(t)===todayStr));
+    if(!list.length){
+      return '<div class="stats-done-empty">'+(filterToday?'오늘 완료한 할 일이 아직 없어요.':'완료한 할 일이 아직 없어요.')+'</div>';
+    }
+    const groups=new Map();
+    for(const t of list){
+      const dk=getTaskCompletedDayKey(t)||todayStr;
+      if(!groups.has(dk))groups.set(dk,[]);
+      groups.get(dk).push(t);
+    }
+    const sortedKeys=[...groups.keys()].sort((a,b)=>b.localeCompare(a));
+    const listsArr=Array.isArray(googleTaskLists)?googleTaskLists:[];
+    const cardsHtml=sortedKeys.map(dk=>{
+      const items=groups.get(dk).slice().sort((a,b)=>getTaskDoneMs(b)-getTaskDoneMs(a));
+      const isCol=!filterToday&&collapsedDays.has(dk);
+      const rowsHtml=items.map(t=>{
+        let rightTxt='';
+        if(filterToday&&t.completedAt){
+          const cd=new Date(t.completedAt);
+          if(!isNaN(cd.getTime()))rightTxt=String(cd.getHours()).padStart(2,'0')+':'+String(cd.getMinutes()).padStart(2,'0');
+        }else if(t.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&t.date!==dk){
+          const dd=new Date(t.date+'T00:00:00');
+          rightTxt=(dd.getMonth()+1)+'월 '+dd.getDate()+'일';
+        }else{
+          const lst=listsArr.find(x=>x.id===t.googleListId)||listsArr.find(x=>x.isDefault)||listsArr[0];
+          if(lst&&lst.title)rightTxt=lst.title;
+        }
+        const subs=Array.isArray(t.subtasks)?t.subtasks:[];
+        const subsHtml=subs.length?('<div class="stats-done-sublist">'+subs.map(s=>'<div class="stats-done-subrow"><span class="stats-done-chk'+(s.done?'':' unchecked')+'">'+(s.done?'✓':'')+'</span><span class="stats-done-sub-title">'+esc(s.title)+'</span></div>').join('')+'</div>'):'';
+        return '<div class="stats-done-item"><div class="stats-done-row" data-stats-task-id="'+esc(t.id)+'"><button type="button" class="stats-done-chk" data-stats-toggle-task="'+esc(t.id)+'" aria-label="완료 해제" title="완료 해제">✓</button><span class="stats-done-title">'+esc(t.title)+'</span>'+(rightTxt?'<span class="stats-done-right">'+esc(rightTxt)+'</span>':'')+'</div>'+subsHtml+'</div>';
+      }).join('');
+      return '<div class="stats-done-card'+(isCol?' collapsed':'')+'" data-stats-day-card="'+esc(dk)+'">'
+        +'<div class="stats-done-card-head" data-stats-day-toggle="'+esc(dk)+'"><span class="stats-done-date">'+esc(formatDoneDateHead(dk))+'</span><span class="stats-done-meta"><span>'+items.length+'</span>'+(filterToday?'':'<span class="stats-done-chev">⌄</span>')+'</span></div>'
+        +(isCol?'':'<div class="stats-done-list">'+rowsHtml+'</div>')
+        +'</div>';
+    }).join('');
+    const deletedExtra=(!filterToday&&totalDone>list.length)?('<div class="stats-done-note">삭제된 완료 기록 '+(totalDone-list.length)+'개는 통계 수치에만 포함됩니다.</div>'):'';
+    return '<div class="stats-done-groups">'+cardsHtml+'</div>'+deletedExtra;
+  };
   const back=document.createElement('div');
   back.className='modal-back stats-modal-back';
   const renderModal=()=>{
+    if(subView==='today'||subView==='all'){
+      const isTodayView=subView==='today';
+      const {tasks:curTasks}=getCtx();
+      const cnt=(curTasks||[]).filter(t=>t&&t.done&&!t.isNote&&(!isTodayView||getTaskCompletedDayKey(t)===todayStr)).length;
+      back.innerHTML='<div class="modal stats-modal" role="dialog" aria-modal="true">'
+        +'<div class="stats-head"><div class="stats-head-left"><button type="button" class="stats-back" data-stats-back aria-label="통계로 돌아가기">‹</button><h2>'+(isTodayView?'✅ 오늘 완료한 일':'✅ 완료')+' <span class="stats-head-cnt">'+cnt+'개</span></h2></div><button type="button" class="stats-close" data-stats-close aria-label="닫기">×</button></div>'
+        +renderCompletedListHtml(isTodayView)
+        +'</div>';
+      back.querySelector('[data-stats-close]').onclick=()=>back.remove();
+      back.querySelector('[data-stats-back]').onclick=()=>{subView='overview';renderModal()};
+      if(!isTodayView){
+        back.querySelectorAll('[data-stats-day-toggle]').forEach(h=>h.onclick=()=>{
+          const dk=h.dataset.statsDayToggle;
+          if(collapsedDays.has(dk))collapsedDays.delete(dk);
+          else collapsedDays.add(dk);
+          renderModal();
+        });
+      }
+      back.querySelectorAll('[data-stats-toggle-task]').forEach(b=>b.onclick=e=>{
+        e.stopPropagation();
+        const tid=b.dataset.statsToggleTask;
+        if(typeof toggleTask==='function'){toggleTask(tid);if(typeof render==='function')render();renderModal()}
+      });
+      back.querySelectorAll('[data-stats-task-id]').forEach(r=>r.onclick=e=>{
+        if(e.target.closest('[data-stats-toggle-task]'))return;
+        const tid=r.dataset.statsTaskId;
+        back.remove();
+        if(typeof viewTask==='function')viewTask(tid);
+      });
+      return;
+    }
     const buckets=buildStatsBuckets(mode,byDay);
     const pC=buckets.reduce((s,b)=>s+b.c,0),pD=buckets.reduce((s,b)=>s+b.d,0);
     const pRate=pC?Math.round((pD/pC)*100):(pD?100:0);
@@ -196,9 +285,9 @@ function openStatsModal(){
     back.innerHTML='<div class="modal stats-modal" role="dialog" aria-modal="true">'
       +'<div class="stats-head"><h2>📊 할 일 완료 통계</h2><button type="button" class="stats-close" data-stats-close aria-label="닫기">×</button></div>'
       +'<div class="stats-kpis">'
-        +'<div class="stats-kpi"><div class="stats-kpi-lbl">오늘 완료</div><div class="stats-kpi-val">'+todayEntry.d+'개</div><div class="stats-kpi-sub">오늘 생성 '+todayEntry.c+'개</div></div>'
+        +'<div class="stats-kpi stats-kpi-clickable" data-stats-open="today" role="button" tabindex="0"><div class="stats-kpi-lbl">오늘 완료 ›</div><div class="stats-kpi-val">'+todayEntry.d+'개</div><div class="stats-kpi-sub">오늘 생성 '+todayEntry.c+'개</div></div>'
         +'<div class="stats-kpi"><div class="stats-kpi-lbl">연속 달성</div><div class="stats-kpi-val">'+streak+'일</div><div class="stats-kpi-sub">1개 이상 완료</div></div>'
-        +'<div class="stats-kpi"><div class="stats-kpi-lbl">누적 완료</div><div class="stats-kpi-val">'+totalDone+'개</div><div class="stats-kpi-sub">삭제 기록 포함</div></div>'
+        +'<div class="stats-kpi stats-kpi-clickable" data-stats-open="all" role="button" tabindex="0"><div class="stats-kpi-lbl">누적 완료 ›</div><div class="stats-kpi-val">'+totalDone+'개</div><div class="stats-kpi-sub">날짜별 내역 보기</div></div>'
         +'<div class="stats-kpi"><div class="stats-kpi-lbl">전체 완료율</div><div class="stats-kpi-val">'+overallRate+'%</div><div class="stats-kpi-sub">생성 '+totalCreated+'개</div></div>'
       +'</div>'
       +'<div class="stats-tabs">'
@@ -218,6 +307,11 @@ function openStatsModal(){
       +'</div>'
       +'</div>';
     back.querySelector('[data-stats-close]').onclick=()=>back.remove();
+    back.querySelectorAll('[data-stats-open]').forEach(card=>{
+      const openSub=()=>{subView=card.dataset.statsOpen;renderModal()};
+      card.onclick=openSub;
+      card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSub()}};
+    });
     back.querySelectorAll('[data-stats-mode]').forEach(btn=>btn.onclick=()=>{mode=btn.dataset.statsMode;renderModal()});
   };
   back.onclick=e=>{if(e.target===back)back.remove()};
