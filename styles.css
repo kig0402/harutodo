@@ -1193,3 +1193,20 @@ html.todoist-theme .pc-split-view .task:not(.postit-card).active-pane-card{backg
 html.dark.todoist-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:rgba(220,76,62,.18)!important}
 html.navy-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:#eef4fc!important}
 html.dark.navy-theme .pc-split-view .task:not(.postit-card).active-pane-card{background:rgba(79,143,247,.18)!important}
+/* Also flatten untagged task cards, folder/tag list items, and event rows for consistent hairline design on PC & mobile */
+.list-folders-grid{gap:0!important}
+.untagged-task-card,.list-folder-card,.proj-card,.cal-event-card,.next-event-card{background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.08)!important;border-radius:0!important;box-shadow:none!important}
+.untagged-task-card{padding-bottom:6px;margin-bottom:0}
+.list-folder-card,.proj-card{padding:10px 6px!important}
+.cal-event-card,.next-event-card{padding:8px 4px!important;margin-bottom:0!important}
+html.dark .untagged-task-card,html.dark .list-folder-card,html.dark .proj-card,html.dark .cal-event-card,html.dark .next-event-card{border-bottom-color:rgba(255,255,255,.08)!important}
+@media (hover:hover){
+  .list-folder-card:hover,.proj-card:hover,.cal-event-card:hover,.next-event-card:hover{background:rgba(15,23,42,.03)!important;border-radius:8px!important}
+  html.dark .list-folder-card:hover,html.dark .proj-card:hover,html.dark .cal-event-card:hover,html.dark .next-event-card:hover{background:rgba(255,255,255,.04)!important}
+}
+.pc-split-view .list-folder-card.active-pane-card,.pc-split-view .proj-card.active-pane-card{background:#eef4ff!important;border-radius:8px!important;border-bottom-color:transparent!important;box-shadow:none!important}
+html.dark .pc-split-view .list-folder-card.active-pane-card,html.dark .pc-split-view .proj-card.active-pane-card{background:rgba(45,127,249,.16)!important}
+html.todoist-theme .pc-split-view .list-folder-card.active-pane-card,html.todoist-theme .pc-split-view .proj-card.active-pane-card{background:#fff5f2!important}
+html.dark.todoist-theme .pc-split-view .list-folder-card.active-pane-card,html.dark.todoist-theme .pc-split-view .proj-card.active-pane-card{background:rgba(220,76,62,.18)!important}
+html.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.navy-theme .pc-split-view .proj-card.active-pane-card{background:#eef4fc!important}
+html.dark.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.dark.navy-theme .pc-split-view .proj-card.active-pane-card{background:rgba(79,143,247,.18)!important}
