@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=375">
+<link rel="stylesheet" href="./styles.css?v=376">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=375"></script>
+<script src="./stats.js?v=376"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2154,18 +2154,24 @@ function todayView(){
   const todayEvents=getEventsForDate(todayStr);
   const evBlock=todayEvents.length?'<div class="cal-events-today-block"><div class="cal-events-header"><span>📅 오늘의 일정</span><small>'+todayEvents.length+'개</small></div><div class="cal-events-list">'+todayEvents.map(e=>{if(!e.isHoliday&&!e.id){const idx=calendarEvents.indexOf(e);e.id=idx>=0?('ev_idx_'+idx):('ev_'+dayKey(now)+'_'+Math.random().toString(36).slice(2,6));}const evAttr=e.isHoliday?'':(' data-cal-ev-id="'+esc(e.id)+'" style="cursor:pointer"');return '<div class="cal-event-card"'+evAttr+'><span class="cal-event-badge" style="'+eventBadgeStyle(e)+'">'+(e.isHoliday?'공휴일':'일정')+'</span><span class="cal-event-title">'+esc(e.title)+'</span><span class="cal-event-time">'+(e.isAllDay?'종일':esc(e.time+(e.endTime?' ~ '+e.endTime:'')))+'</span></div>'}).join('')+'</div></div>':'';
   const isOverdue=t=>!t.isNote&&Boolean(t.date)&&t.date<todayStr;
-  const todayDaytimeBase=open.filter(t=>isOverdue(t)||priorityRank(t.priority)>0||!t.time||parseInt(t.time.split(':')[0],10)<18);
   const posToday=new Map((undatedOrder||[]).map((id,i)=>[id,i]));
   const todayDefaultCmp=(a,b)=>(isOverdue(b)-isOverdue(a))||(isOverdue(a)?((a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99')):(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const daytimeTasks=todayDaytimeBase.slice().sort((a,b)=>{
+  const priorityTasks=open.filter(t=>priorityRank(t.priority)>0).slice().sort((a,b)=>{
     if(sortMode==='manual'){
       const ia=posToday.has(a.id)?posToday.get(a.id):999999;
       const ib=posToday.has(b.id)?posToday.get(b.id):999999;
       if(ia!==ib)return ia-ib;
     }
-    const pa=priorityRank(a.priority),pb=priorityRank(b.priority);
-    if((pa>0)!==(pb>0))return pb>0?1:-1;
-    if(pa>0&&pb>0&&pa!==pb)return pb-pa;
+    const pd=priorityRank(b.priority)-priorityRank(a.priority);
+    if(pd!==0)return pd;
+    return todayDefaultCmp(a,b);
+  });
+  const daytimeTasks=open.filter(t=>priorityRank(t.priority)===0&&(isOverdue(t)||!t.time||parseInt(t.time.split(':')[0],10)<18)).slice().sort((a,b)=>{
+    if(sortMode==='manual'){
+      const ia=posToday.has(a.id)?posToday.get(a.id):999999;
+      const ib=posToday.has(b.id)?posToday.get(b.id):999999;
+      if(ia!==ib)return ia-ib;
+    }
     return todayDefaultCmp(a,b);
   });
   const eveningTasks=sortWithPriorityIfEnabled(
@@ -2176,16 +2182,18 @@ function todayView(){
     tasks.filter(t=>!t.done&&t.starred),
     (a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99')||(a.time||'99:99').localeCompare(b.time||'99:99')
   );
-  const starredBlock='<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+THINGS_ICONS.today(15)+'별표 할 일 <small>중요 표시</small></span><b>'+starredTasks.length+'개</b></div><div class="'+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list">'+(starredTasks.length?starredTasks.map(t=>todayPostitMode?postitRow(t,{showDate:true}):row(t,{showDate:true})).join(''):'<div class="section-empty">별표 표시한 중요 할 일이 여기에 모여요</div>')+'</div></div>';
+  const starredBlock=starredTasks.length?('<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+THINGS_ICONS.today(15)+'별표 할 일 <small>중요 표시</small></span><b>'+starredTasks.length+'개</b></div><div class="'+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list">'+starredTasks.map(t=>todayPostitMode?postitRow(t,{showDate:true}):row(t,{showDate:true})).join('')+'</div></div>'):'';
+  const priorityBlock=priorityTasks.length?('<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+flagSvg('high',15)+'중요한 일 <small>우선순위</small></span><b>'+priorityTasks.length+'개</b></div><div class="'+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list">'+priorityTasks.map(t=>todayPostitMode?postitRow(t):row(t)).join('')+'</div></div>'):'';
+  const daytimeEmpty=(!starredTasks.length&&!priorityTasks.length)?'<div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div>':'';
   const daytimeBody=todayPostitMode
-    ?(daytimeTasks.length?daytimeTasks.map(t=>postitRow(t)).join(''):'<div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div>')
-    :(daytimeTasks.length?daytimeTasks.map(row).join(''):'<div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div>');
+    ?(daytimeTasks.length?daytimeTasks.map(t=>postitRow(t)).join(''):daytimeEmpty)
+    :(daytimeTasks.length?daytimeTasks.map(row).join(''):daytimeEmpty);
   const todayDoneBody=hideCompletedTasks?'':(todayPostitMode
     ?(done.length?'<div class="postit-grid">'+done.map(t=>postitRow(t)).join('')+'</div>':'<div class="list">'+empty('완료된 할 일이 없어요.')+'</div>')
     :'<div class="list">'+(done.length?done.map(row).join(''):empty('완료된 할 일이 없어요.'))+'</div>');
-  const listInner='<div class="heading"><div><h1><span class="heading-ico">'+THINGS_ICONS.today(22)+'</span>오늘의 할 일</h1></div><div class="score" role="button" tabindex="0" data-open-stats title="할 일 완료 통계 보기" aria-label="할 일 완료 통계 보기"><b>'+done.length+' / '+all.length+'</b><span class="score-sub">통계 ›</span></div></div>'+composer(dayKey(now))+'<div class="bar"><span>할 일 <small>'+open.length+'개</small></span><div style="display:inline-flex;align-items:center;gap:6px">'+renderPostitToggleBtn(todayPostitMode,'data-toggle-today-view-mode')+renderSortBtn()+'</div></div><div class="tab-scroll-area">'+evBlock+starredBlock+'<div class="time-dropzone '+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list" data-section="daytime">'+daytimeBody+'</div>'+timeSection('저녁','18:00 이후','evening',eveningTasks,THINGS_ICONS.evening(15),todayPostitMode)+'<div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+todayDoneBody+'</div>';
+  const listInner='<div class="heading"><div><h1><span class="heading-ico">'+THINGS_ICONS.today(22)+'</span>오늘의 할 일</h1></div><div class="score" role="button" tabindex="0" data-open-stats title="할 일 완료 통계 보기" aria-label="할 일 완료 통계 보기"><b>'+done.length+' / '+all.length+'</b><span class="score-sub">통계 ›</span></div></div>'+composer(dayKey(now))+'<div class="bar"><span>할 일 <small>'+open.length+'개</small></span><div style="display:inline-flex;align-items:center;gap:6px">'+renderPostitToggleBtn(todayPostitMode,'data-toggle-today-view-mode')+renderSortBtn()+'</div></div><div class="tab-scroll-area">'+evBlock+starredBlock+priorityBlock+'<div class="time-dropzone '+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list" data-section="daytime">'+daytimeBody+'</div>'+timeSection('저녁','18:00 이후','evening',eveningTasks,THINGS_ICONS.evening(15),todayPostitMode)+'<div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+todayDoneBody+'</div>';
   if(window.innerWidth>=900){
-    const curTaskId=(activePcTaskId&&tasks.some(t=>t.id===activePcTaskId))?activePcTaskId:(starredTasks[0]?.id||daytimeTasks[0]?.id||eveningTasks[0]?.id||done[0]?.id||'');
+    const curTaskId=(activePcTaskId&&tasks.some(t=>t.id===activePcTaskId))?activePcTaskId:(starredTasks[0]?.id||priorityTasks[0]?.id||daytimeTasks[0]?.id||eveningTasks[0]?.id||done[0]?.id||'');
     return '<section class="view today-view pc-split-view '+(view==='today'?'active':'')+'"><div class="pc-list-pane">'+listInner+'</div><div class="pc-task-detail-pane" data-pc-task-detail-pane="'+esc(curTaskId)+'"></div></section>';
   }
   return '<section class="view today-view '+(view==='today'?'active':'')+'">'+listInner+'</section>';
@@ -6942,7 +6950,7 @@ function openSettingsModal(){
   let attTotalCount=0,attTotalBytes=0;
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v375)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v376)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option></select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -7832,7 +7840,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v375')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v376')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
