@@ -1242,3 +1242,6 @@ html.todoist-theme .pc-split-view .list-folder-card.active-pane-card,html.todois
 html.dark.todoist-theme .pc-split-view .list-folder-card.active-pane-card,html.dark.todoist-theme .pc-split-view .proj-card.active-pane-card{background:rgba(220,76,62,.18)!important}
 html.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.navy-theme .pc-split-view .proj-card.active-pane-card{background:#eef4fc!important}
 html.dark.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.dark.navy-theme .pc-split-view .proj-card.active-pane-card{background:rgba(79,143,247,.18)!important}
+.att-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.att-bulk-btns{display:inline-flex;align-items:center;gap:5px;flex:none}
+.att-bulk-btns .att-dl-btn,.att-bulk-btns .att-del-btn{padding:4px 9px;font-size:11.5px}

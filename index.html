@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=377">
+<link rel="stylesheet" href="./styles.css?v=378">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=377"></script>
+<script src="./stats.js?v=378"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3483,7 +3483,7 @@ function mountTaskDetailPanel(container,id,opts={}){
       +'<textarea class="tt-title-inp'+(t.done?' done':'')+'" data-info-title-inp rows="1" placeholder="할 일 제목" autocomplete="off" spellcheck="false">'+esc(t.title)+'</textarea>'
       +descHtml
       +(subBoxOpen?('<div class="expand-section tt-sub-section">'+subsEditorHtml+'<div class="tt-sub-add-row"><span class="tt-sub-add-plus">+</span><input type="search" id="infoSubInput" class="tt-sub-add-inp" placeholder="하위 할 일 추가…" autocomplete="off"><button type="button" id="infoSubAddBtn" class="tt-sub-add-btn">추가</button></div></div>'):'')
-      +(attBoxOpen?('<div class="expand-section" style="margin-top:8px"><div class="expand-sec-title">첨부파일 (사진 · 문서 · 최대 15MB)</div>'+renderAttDriveStatusHtml()+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'):'')
+      +(attBoxOpen?('<div class="expand-section" style="margin-top:8px"><div class="att-sec-head"><div class="expand-sec-title" style="margin-bottom:0">첨부파일 (사진 · 문서 · 최대 15MB)</div>'+(t.attachments.length>=2?'<div class="att-bulk-btns"><button type="button" class="att-dl-btn" data-info-att-dl-all>일괄 다운</button><button type="button" class="att-del-btn" data-info-att-del-all>일괄 삭제</button></div>':'')+'</div>'+renderAttDriveStatusHtml()+attsEditorHtml+'<input type="file" id="infoAttFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><label for="infoAttFileInput" class="att-upload-btn" id="infoAttPickBtn">📎 파일 또는 사진 첨부</label></div>'):'')
       +tagsSectionHtml
       +bottomBarHtml;
     if(isInline){
@@ -3670,6 +3670,10 @@ function mountTaskDetailPanel(container,id,opts={}){
         confirmAndDeleteAttachment(t.id,btn.dataset.infoAttDel,()=>renderInfoBody());
       };
     });
+    const attDlAllBtn=back.querySelector('[data-info-att-dl-all]');
+    if(attDlAllBtn)attDlAllBtn.onclick=()=>downloadAllTaskAttachments(t,attDlAllBtn);
+    const attDelAllBtn=back.querySelector('[data-info-att-del-all]');
+    if(attDelAllBtn)attDelAllBtn.onclick=()=>confirmAndDeleteAllAttachments(t.id,()=>renderInfoBody());
     const infoFbBtn=back.querySelector('[data-att-connect-fb]');
     if(infoFbBtn)infoFbBtn.onclick=()=>{openFirebaseAccountModal()};
     const infoAttInp=back.querySelector('#infoAttFileInput');
@@ -5786,6 +5790,117 @@ async function deleteFirestoreAttachment(path){
     return {ok:false,reason:e?.message||'Firebase 클라우드 삭제 중 오류가 발생했어요.'};
   }
 }
+function confirmAndDeleteAllAttachments(taskId,onAfterDelete){
+  const curTask=tasks.find(x=>x.id===taskId);
+  const list=Array.isArray(curTask?.attachments)?curTask.attachments.slice():[];
+  if(!curTask||!list.length)return;
+  const totalBytes=list.reduce((s,a)=>s+(Number(a.size)||0),0);
+  const hasCloud=list.some(a=>String(a.path||'').startsWith('fs:')||String(a.path||'').startsWith('gdrive:'));
+  const back=document.createElement('div');
+  back.className='modal-back';
+  back.style.zIndex='96';
+  const cloudSub=hasCloud?'<br><span style="font-size:12.5px;color:var(--muted)">클라우드에 저장된 원본 파일도 함께 삭제됩니다.</span>':'';
+  back.innerHTML='<div class="modal confirm-modal" role="dialog" aria-modal="true"><h2>첨부파일 일괄 삭제</h2><p>첨부파일 <b>'+list.length+'개</b>'+(totalBytes?(' ('+formatBytes(totalBytes)+')'):'')+'를 모두 삭제하시겠어요?'+cloudSub+'</p><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="danger" type="button" data-confirm-del>일괄 삭제</button></div></div>';
+  document.body.appendChild(back);
+  back.onclick=e=>{if(e.target===back)back.remove()};
+  back.querySelector('[data-cancel]').onclick=()=>back.remove();
+  const delBtn=back.querySelector('[data-confirm-del]');
+  delBtn.onclick=async()=>{
+    delBtn.disabled=true;
+    const withTimeout=(p,ms)=>Promise.race([p,new Promise(res=>setTimeout(()=>res({ok:false,reason:'응답 시간 초과'}),ms))]);
+    for(let i=0;i<list.length;i++){
+      const att=list[i];
+      delBtn.textContent='삭제 중 ('+(i+1)+'/'+list.length+')…';
+      const isFs=String(att.path||'').startsWith('fs:');
+      const isDrive=String(att.path||'').startsWith('gdrive:');
+      if(isFs){
+        await withTimeout(deleteFirestoreAttachment(att.path),8000);
+      }else if(isDrive){
+        await withTimeout(deleteDriveAttachmentFile(att.path,true),10000);
+      }else if(att.path&&!String(att.path).startsWith('local:')&&fbUser&&window.firebase?.storage){
+        try{firebase.storage().ref(att.path).delete().catch(()=>{})}catch(_){}
+      }
+    }
+    const liveTask=tasks.find(x=>x.id===taskId)||curTask;
+    liveTask.attachments=[];
+    liveTask.localUpdated=new Date().toISOString();
+    persist();
+    flushFirebaseNow();
+    back.remove();
+    render();
+    if(onAfterDelete)onAfterDelete();
+    showNotice('첨부파일 '+list.length+'개를 모두 삭제했어요.');
+  };
+}
+async function downloadAllTaskAttachments(task,triggerBtn){
+  const list=Array.isArray(task?.attachments)?task.attachments.slice():[];
+  if(!list.length)return;
+  const origLabel=triggerBtn?triggerBtn.textContent:'일괄 다운';
+  if(triggerBtn){triggerBtn.disabled=true}
+  const hn=window.HaruNative;
+  const hasNativeDl=Boolean(hn&&typeof hn.startDownloadFile==='function'&&typeof hn.appendDownloadChunk==='function'&&typeof hn.finishDownloadFile==='function');
+  const resolveBlob=async att=>{
+    const p=String(att.path||'');
+    if(p.startsWith('fs:')){
+      return await downloadFileFromFirestoreChunks(p.slice(3),att.type||'');
+    }
+    if(p.startsWith('gdrive:')&&isGdriveAttachmentReady()){
+      const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(p.slice(7))+'?alt=media',{headers:{Authorization:'Bearer '+gdriveAccessToken}});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      return await res.blob();
+    }
+    const src=att.dataUrl||att.url||'';
+    if(!src)throw new Error('파일 경로 없음');
+    const res=await fetch(src);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    return await res.blob();
+  };
+  let okCnt=0,failCnt=0;
+  try{
+    for(let i=0;i<list.length;i++){
+      const att=list[i];
+      const fileName=att.name||('file_'+(i+1));
+      if(triggerBtn&&triggerBtn.isConnected)triggerBtn.textContent='다운 '+(i+1)+'/'+list.length+'…';
+      try{
+        const blob=await resolveBlob(att);
+        if(hasNativeDl){
+          const mime=blob.type||att.type||'application/octet-stream';
+          const token=hn.startDownloadFile(fileName,mime);
+          if(!token)throw new Error('native start failed');
+          const chunkSz=512*1024;
+          for(let off=0;off<blob.size;off+=chunkSz){
+            const buf=await blob.slice(off,Math.min(blob.size,off+chunkSz)).arrayBuffer();
+            if(!hn.appendDownloadChunk(token,arrayBufferToBase64(buf))){
+              try{if(typeof hn.abortDownloadFile==='function')hn.abortDownloadFile(token)}catch(_){}
+              throw new Error('native chunk failed');
+            }
+          }
+          if(!hn.finishDownloadFile(token))throw new Error('native finish failed');
+        }else{
+          const objUrl=URL.createObjectURL(blob);
+          const a=document.createElement('a');
+          a.href=objUrl;
+          a.download=fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(()=>URL.revokeObjectURL(objUrl),60000);
+          if(i<list.length-1)await new Promise(r=>setTimeout(r,260));
+        }
+        okCnt++;
+      }catch(_){
+        failCnt++;
+      }
+    }
+  }finally{
+    if(triggerBtn&&triggerBtn.isConnected){triggerBtn.disabled=false;triggerBtn.textContent=origLabel}
+  }
+  if(failCnt===0){
+    showNotice(hasNativeDl?('총 '+okCnt+'개 파일을 스마트폰 Download 폴더에 저장했어요.'):('총 '+okCnt+'개 파일 일괄 다운로드를 완료했어요.'));
+  }else{
+    showNotice(okCnt+'개 다운로드 완료 ('+failCnt+'개 실패)');
+  }
+}
 function confirmAndDeleteAttachment(taskId,attId,onAfterDelete){
   const curTask=tasks.find(x=>x.id===taskId);
   const att=curTask?.attachments?.find(a=>a.id===attId);
@@ -7840,7 +7955,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v377')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v378')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
