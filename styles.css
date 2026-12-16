@@ -1260,17 +1260,22 @@ html.dark.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.dark
   html.dark.snoopy-theme .snoopy-bg-wall{background:linear-gradient(180deg,rgba(14,18,28,.74) 0%,rgba(14,18,28,.66) 55%,rgba(14,18,28,.60) 100%),url('./assets/snoopy-mobile-bg.jpg') center 62% / cover no-repeat;filter:blur(2.2px);transform:scale(1.12)}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme):not(.dark) .task:not(.postit-card) .task-title{font-weight:600;color:#0f172a}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) :is(.top,.heading,.bar,.time-section-bar,.forecast-detail-head,.next-agenda-head,.list-reorder-bar,.list,.list-folders-grid,.next-events-wrap,.cal-events-today-block,.empty,.section-empty){background:transparent!important;box-shadow:none!important;border-color:rgba(15,23,42,.12)!important}
-  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .next-agenda-head{background:linear-gradient(180deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.62) 100%)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) :is(.heading h1,.heading .sub,.top,.bar,.time-section-bar,.task:not(.postit-card) .task-title,.task:not(.postit-card) .meta,.list-folder-title,.list-folder-count,.proj-card-title,.cal-event-title,.next-event-title,.next-agenda-num,.next-agenda-sub,.empty,.section-empty){text-shadow:0 0 6px rgba(255,255,255,1),0 0 12px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.95)}
+  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .next-agenda-head{position:static!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) :is(.heading h1,.heading .sub,.top,.bar,.time-section-bar,.task:not(.postit-card) .task-title,.task:not(.postit-card) .meta,.list-folder-title,.list-folder-count,.proj-card-title,.cal-event-title,.next-event-title,.next-agenda-num,.next-agenda-sub,.forecast-lbl,.forecast-cnt,.forecast-detail-title,.forecast-detail-count,.empty,.section-empty){text-shadow:0 0 6px rgba(255,255,255,1),0 0 12px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.95)}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .task:not(.postit-card){border-bottom-color:rgba(15,23,42,.12)!important}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .task:not(.postit-card) .check{background:rgba(255,255,255,.88);border-color:rgba(15,23,42,.28)}
-  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) :is(.composer,.forecast-strip){background:rgba(255,255,255,.76)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .forecast-strip{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:rgba(15,23,42,.14)!important}
+  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .forecast-cell+.forecast-cell{border-left-color:rgba(15,23,42,.12)!important}
+  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .forecast-cell.active{background:rgba(45,127,249,.16)!important}
+  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .composer{background:rgba(255,255,255,.76)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) :is(.calendar,.cal-week-mobile-grid,.cal-day-wrap,.cal-agenda-scroll){background:rgba(255,255,255,.80)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .bottom{background:rgba(255,255,255,.86)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) .next-agenda-head{background:linear-gradient(180deg,rgba(15,22,36,.78) 0%,rgba(15,22,36,.58) 100%)!important}
-  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) :is(.heading h1,.heading .sub,.top,.bar,.time-section-bar,.task:not(.postit-card) .task-title,.task:not(.postit-card) .meta,.list-folder-title,.list-folder-count,.proj-card-title,.cal-event-title,.next-event-title,.next-agenda-num,.next-agenda-sub,.empty,.section-empty){text-shadow:0 0 8px rgba(8,13,24,.98),0 1px 3px rgba(0,0,0,.95)}
+  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) .next-agenda-head{position:static!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) .forecast-strip{background:transparent!important;border-color:rgba(255,255,255,.14)!important}
+  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) .forecast-cell+.forecast-cell{border-left-color:rgba(255,255,255,.12)!important}
+  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) :is(.heading h1,.heading .sub,.top,.bar,.time-section-bar,.task:not(.postit-card) .task-title,.task:not(.postit-card) .meta,.list-folder-title,.list-folder-count,.proj-card-title,.cal-event-title,.next-event-title,.next-agenda-num,.next-agenda-sub,.forecast-lbl,.forecast-cnt,.forecast-detail-title,.forecast-detail-count,.empty,.section-empty){text-shadow:0 0 8px rgba(8,13,24,.98),0 1px 3px rgba(0,0,0,.95)}
   :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) .task:not(.postit-card){border-bottom-color:rgba(255,255,255,.12)!important}
-  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) :is(.composer,.forecast-strip,.calendar,.cal-week-mobile-grid,.cal-day-wrap,.cal-agenda-scroll){background:rgba(16,23,36,.80)!important}
+  :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) :is(.composer,.calendar,.cal-week-mobile-grid,.cal-day-wrap,.cal-agenda-scroll){background:rgba(16,23,36,.80)!important}
   :is(html.dark.winter2-theme,html.dark.xmas-theme,html.dark.snoopy-theme) .bottom{background:rgba(14,20,32,.88)!important}
 }
 /* Paper Texture Theme (PC + Mobile) */
@@ -1293,7 +1298,11 @@ html.paper-theme .completed .check{background:#7c5a36;border-color:#7c5a36}
 html.paper-theme .add,html.paper-theme .save,html.paper-theme .kb-add-btn,html.paper-theme .day-event-submit,html.paper-theme .group-quick-add button,html.paper-theme .mobile-add-fab{background:#7c5a36}
 html.paper-theme .add:hover,html.paper-theme .save:hover{background:#5e4225}
 html.paper-theme .tag,html.paper-theme .cal-item,html.paper-theme .cal-agenda-task{background:rgba(124,90,54,.13);color:#5c3f21}
-html.paper-theme .next-agenda-head{background:rgba(244,239,230,.88)!important;backdrop-filter:blur(6px)}
+html.paper-theme .next-agenda-head{position:static!important;background:transparent!important;backdrop-filter:none!important}
+html.paper-theme .forecast-strip{background:transparent!important;border-color:rgba(104,84,60,.22)!important}
+html.paper-theme .forecast-cell+.forecast-cell{border-left-color:rgba(104,84,60,.18)!important}
+html.paper-theme .forecast-cell.active{background:rgba(124,90,54,.15)!important}
+html.paper-theme .forecast-cell.active .forecast-lbl,html.paper-theme .forecast-cell.active .forecast-cnt{color:#5c3f21}
 html.paper-theme .pc-split-view .task:not(.postit-card).active-pane-card,html.paper-theme .pc-split-view .list-folder-card.active-pane-card,html.paper-theme .pc-split-view .proj-card.active-pane-card{background:rgba(124,90,54,.12)!important}
 html.paper-theme .cal-view-switch-btn.active,html.paper-theme .toggle-done-btn.active,html.paper-theme .sort-toggle-btn.active,html.paper-theme .kb-opt-btn.active{background:rgba(124,90,54,.15);border-color:#7c5a36;color:#5c3f21}
 html.paper-theme .kb-minical-day.selected{background:#7c5a36!important;color:#fff!important}
@@ -1307,5 +1316,8 @@ html.dark.paper-theme .bottom{background:rgba(28,24,21,.94)!important;border-top
 html.dark.paper-theme .composer,html.dark.paper-theme .calendar,html.dark.paper-theme .cal-week-pc-scroll,html.dark.paper-theme .cal-week-mobile-grid,html.dark.paper-theme .cal-day-wrap,html.dark.paper-theme .pc-task-detail-card,html.dark.paper-theme .ag-mini-card,html.dark.paper-theme .ag-mini-summary,html.dark.paper-theme .modal{background:rgba(37,33,29,.92)!important;border-color:rgba(232,216,195,.14)!important}
 html.dark.paper-theme .task:not(.postit-card),html.dark.paper-theme .list-folder-card,html.dark.paper-theme .proj-card,html.dark.paper-theme .cal-event-card,html.dark.paper-theme .next-event-card{border-bottom-color:rgba(232,216,195,.12)!important}
 html.dark.paper-theme .tag,html.dark.paper-theme .cal-item,html.dark.paper-theme .cal-agenda-task{background:rgba(212,163,115,.2);color:#f2d8bc}
-html.dark.paper-theme .next-agenda-head{background:rgba(29,26,23,.92)!important}
+html.dark.paper-theme .next-agenda-head{position:static!important;background:transparent!important}
+html.dark.paper-theme .forecast-strip{background:transparent!important;border-color:rgba(232,216,195,.16)!important}
+html.dark.paper-theme .forecast-cell+.forecast-cell{border-left-color:rgba(232,216,195,.12)!important}
+html.dark.paper-theme .forecast-cell.active{background:rgba(212,163,115,.22)!important;color:#f2d8bc!important}
 html.dark.paper-theme .pc-split-view .task:not(.postit-card).active-pane-card,html.dark.paper-theme .pc-split-view .list-folder-card.active-pane-card,html.dark.paper-theme .pc-split-view .proj-card.active-pane-card{background:rgba(212,163,115,.18)!important}
