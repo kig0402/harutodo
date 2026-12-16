@@ -599,7 +599,8 @@ html.dark .modal .settings-select{background:#141a24;border-color:#2e3a4d;color:
 @media(max-width:680px){
   .deco-top-banner,.deco-side-art,.deco-corner-pc{display:none!important}
 }
-.score[data-open-stats]{cursor:pointer;border-radius:10px;padding:4px 8px;margin:-4px -8px 0 0;transition:background .15s}
+.today-view .heading{align-items:center}
+.score[data-open-stats]{cursor:pointer;border-radius:10px;padding:4px 8px;margin:0 -8px 0 0;justify-content:center;transition:background .15s}
 .score[data-open-stats]:hover{background:rgba(45,127,249,.08)}
 .score-sub{font-size:10.5px;font-weight:700;color:var(--blue);margin-top:1px}
 .stats-modal-back{padding:6px!important}
