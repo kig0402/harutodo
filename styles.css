@@ -1250,7 +1250,7 @@ html.dark.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.dark
 @media (max-width:680px){
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme),:is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) body,:is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) #app,:is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .layout,:is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .main{background:transparent!important;background-color:transparent!important}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .main{position:relative;z-index:1}
-  :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme) .deco-bottom-strip{display:none!important}
+  :is(html.winter2-theme,html.xmas-theme) .deco-bottom-strip{display:none!important}
   :is(html.winter2-theme,html.xmas-theme,html.snoopy-theme):not(.dark){--ink:#0f172a;--muted:#3d4a5d}
   html.winter2-theme .snoopy-bg-wall{display:block!important;position:fixed;inset:-10px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.62) 55%,rgba(255,255,255,.42) 100%),url('./assets/winter2-mobile-bg.jpg') center center / cover no-repeat;filter:blur(2.5px) brightness(1.14) contrast(.78) saturate(.85);opacity:1;transform:scale(1.03)}
   html.dark.winter2-theme .snoopy-bg-wall{background:linear-gradient(180deg,rgba(12,18,30,.72) 0%,rgba(12,18,30,.64) 55%,rgba(12,18,30,.58) 100%),url('./assets/winter2-mobile-bg.jpg') center center / cover no-repeat;filter:blur(2.2px)}
@@ -1285,6 +1285,9 @@ html.paper-theme .nav button.active,html.paper-theme .bottom button.active{backg
 html.paper-theme .bottom{background:rgba(244,239,230,.92)!important;border-top-color:rgba(104,84,60,.18)!important;backdrop-filter:blur(10px)}
 html.paper-theme .composer,html.paper-theme .calendar,html.paper-theme .cal-week-pc-scroll,html.paper-theme .cal-week-mobile-grid,html.paper-theme .cal-day-wrap,html.paper-theme .pc-task-detail-card,html.paper-theme .ag-mini-card,html.paper-theme .ag-mini-summary,html.paper-theme .modal{background:rgba(252,249,243,.88)!important;border-color:rgba(104,84,60,.18)!important}
 html.paper-theme .task:not(.postit-card),html.paper-theme .list-folder-card,html.paper-theme .proj-card,html.paper-theme .cal-event-card,html.paper-theme .next-event-card{border-bottom-color:rgba(104,84,60,.16)!important}
+html.paper-theme .cal-events-today-block,html.dark.paper-theme .cal-events-today-block{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:4px 0!important;margin:10px 0 14px}
+html.paper-theme .cal-events-header{color:#5c4731;padding:0 2px}
+html.dark.paper-theme .cal-events-header{color:#d9c8b4}
 html.paper-theme .check{background:rgba(255,253,249,.82);border-color:rgba(104,84,60,.36)}
 html.paper-theme .completed .check{background:#7c5a36;border-color:#7c5a36}
 html.paper-theme .add,html.paper-theme .save,html.paper-theme .kb-add-btn,html.paper-theme .day-event-submit,html.paper-theme .group-quick-add button,html.paper-theme .mobile-add-fab{background:#7c5a36}
