@@ -14,7 +14,7 @@
         android:layout_height="32dp"
         android:gravity="center"
         android:text="☐"
-        android:textColor="#1B68E4"
+        android:textColor="@color/widget_accent"
         android:textSize="17sp"
         android:textStyle="bold" />
 
@@ -26,7 +26,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="오늘"
-        android:textColor="#1B68E4"
+        android:textColor="@color/widget_accent"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="할 일 제목"
-        android:textColor="#1F2328"
+        android:textColor="@color/widget_text"
         android:textSize="15.5sp" />
 
     <TextView
@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:text="09:30"
-        android:textColor="#6E7781"
+        android:textColor="@color/widget_muted"
         android:textSize="13sp" />
 
 </LinearLayout>

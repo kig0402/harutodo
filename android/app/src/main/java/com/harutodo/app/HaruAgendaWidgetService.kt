@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
 class HaruAgendaWidgetService : RemoteViewsService() {
@@ -80,9 +81,9 @@ class HaruAgendaWidgetService : RemoteViewsService() {
             rv.setTextColor(
                 R.id.item_date,
                 when {
-                    item.overdue -> Color.parseColor("#E5484D")
-                    item.dateLabel == "오늘" -> Color.parseColor("#1B68E4")
-                    else -> Color.parseColor("#6E7781")
+                    item.overdue -> ContextCompat.getColor(context, R.color.widget_sun)
+                    item.dateLabel == "오늘" -> ContextCompat.getColor(context, R.color.widget_accent)
+                    else -> ContextCompat.getColor(context, R.color.widget_muted)
                 }
             )
 
@@ -91,13 +92,28 @@ class HaruAgendaWidgetService : RemoteViewsService() {
             val parsedColor = try {
                 Color.parseColor(item.color)
             } catch (_: Exception) {
-                if (item.kind == "event") Color.parseColor("#1B68E4") else Color.parseColor("#8C959F")
+                if (item.kind == "event") {
+                    ContextCompat.getColor(context, R.color.widget_accent)
+                } else {
+                    ContextCompat.getColor(context, R.color.widget_checkbox)
+                }
             }
-            rv.setTextColor(R.id.item_kind, if (item.kind == "event") parsedColor else (if (item.overdue) Color.parseColor("#E5484D") else Color.parseColor("#8C959F")))
+            rv.setTextColor(
+                R.id.item_kind,
+                if (item.kind == "event") {
+                    parsedColor
+                } else if (item.overdue) {
+                    ContextCompat.getColor(context, R.color.widget_sun)
+                } else {
+                    ContextCompat.getColor(context, R.color.widget_checkbox)
+                }
+            )
 
             val displayTitle = if (item.starred) "★ ${item.title}" else item.title
             rv.setTextViewText(R.id.item_title, displayTitle)
+            rv.setTextColor(R.id.item_title, ContextCompat.getColor(context, R.color.widget_text))
             rv.setTextViewText(R.id.item_time, item.time)
+            rv.setTextColor(R.id.item_time, ContextCompat.getColor(context, R.color.widget_muted))
             val openFill = Intent().apply {
                 putExtra(HaruAgendaWidgetProvider.EXTRA_WIDGET_ACTION, "open")
             }

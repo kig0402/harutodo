@@ -6,8 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -119,10 +119,10 @@ class HaruWeekWidgetProvider : AppWidgetProvider() {
 
                 views.setTextViewText(DAY_IDS[i], label)
                 val dayColor = when {
-                    isToday -> Color.parseColor("#1B68E4")
-                    i == 5 -> Color.parseColor("#2D7FF9")
-                    i == 6 -> Color.parseColor("#E5484D")
-                    else -> Color.parseColor("#1C1E21")
+                    isToday -> ContextCompat.getColor(context, R.color.widget_accent)
+                    i == 5 -> ContextCompat.getColor(context, R.color.widget_sat)
+                    i == 6 -> ContextCompat.getColor(context, R.color.widget_sun)
+                    else -> ContextCompat.getColor(context, R.color.widget_title)
                 }
                 views.setTextColor(DAY_IDS[i], dayColor)
                 views.setInt(
@@ -134,7 +134,7 @@ class HaruWeekWidgetProvider : AppWidgetProvider() {
                 val dayItems = itemsByDate[dKey].orEmpty()
                 if (dayItems.isEmpty()) {
                     views.setTextViewText(BODY_IDS[i], "—")
-                    views.setTextColor(BODY_IDS[i], Color.parseColor("#C4C9D1"))
+                    views.setTextColor(BODY_IDS[i], ContextCompat.getColor(context, R.color.widget_dash))
                 } else {
                     val lines = mutableListOf<String>()
                     val maxLines = if (i < 5) 3 else 2
@@ -151,7 +151,7 @@ class HaruWeekWidgetProvider : AppWidgetProvider() {
                         lines[maxLines - 1] = "${lines[maxLines - 1]} (+${dayItems.size - maxLines})"
                     }
                     views.setTextViewText(BODY_IDS[i], lines.joinToString("\n"))
-                    views.setTextColor(BODY_IDS[i], Color.parseColor("#374151"))
+                    views.setTextColor(BODY_IDS[i], ContextCompat.getColor(context, R.color.widget_body))
                 }
             }
 

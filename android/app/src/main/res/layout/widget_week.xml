@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="📅 이번 주"
-            android:textColor="#1C1E21"
+            android:textColor="@color/widget_title"
             android:textSize="17.5sp"
             android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
             android:paddingRight="9dp"
             android:paddingBottom="3dp"
             android:text=""
-            android:textColor="#1B68E4"
+            android:textColor="@color/widget_accent"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -66,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="월"
-                android:textColor="#1C1E21"
+                android:textColor="@color/widget_title"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -80,14 +80,14 @@
                 android:maxLines="3"
                 android:paddingTop="2dp"
                 android:text=""
-                android:textColor="#374151"
+                android:textColor="@color/widget_week_body"
                 android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#E5E7EB"
+            android:background="@color/widget_divider"
             android:contentDescription="@null" />
 
         <LinearLayout
@@ -107,7 +107,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="목"
-                android:textColor="#1C1E21"
+                android:textColor="@color/widget_title"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -121,7 +121,7 @@
                 android:maxLines="3"
                 android:paddingTop="2dp"
                 android:text=""
-                android:textColor="#374151"
+                android:textColor="@color/widget_week_body"
                 android:textSize="15.5sp" />
         </LinearLayout>
     </LinearLayout>
@@ -129,7 +129,7 @@
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#E5E7EB"
+        android:background="@color/widget_divider"
         android:contentDescription="@null" />
 
     <!-- Row 2: 화 (좌) | 금 (우) -->
@@ -156,7 +156,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="화"
-                android:textColor="#1C1E21"
+                android:textColor="@color/widget_title"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -170,14 +170,14 @@
                 android:maxLines="3"
                 android:paddingTop="2dp"
                 android:text=""
-                android:textColor="#374151"
+                android:textColor="@color/widget_week_body"
                 android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#E5E7EB"
+            android:background="@color/widget_divider"
             android:contentDescription="@null" />
 
         <LinearLayout
@@ -197,7 +197,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="금"
-                android:textColor="#1C1E21"
+                android:textColor="@color/widget_title"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -211,7 +211,7 @@
                 android:maxLines="3"
                 android:paddingTop="2dp"
                 android:text=""
-                android:textColor="#374151"
+                android:textColor="@color/widget_week_body"
                 android:textSize="15.5sp" />
         </LinearLayout>
     </LinearLayout>
@@ -219,7 +219,7 @@
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#E5E7EB"
+        android:background="@color/widget_divider"
         android:contentDescription="@null" />
 
     <!-- Row 3: 수 (좌) | 토·일 상하 분할 (우) -->
@@ -246,7 +246,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="수"
-                android:textColor="#1C1E21"
+                android:textColor="@color/widget_title"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -260,14 +260,14 @@
                 android:maxLines="3"
                 android:paddingTop="2dp"
                 android:text=""
-                android:textColor="#374151"
+                android:textColor="@color/widget_week_body"
                 android:textSize="15.5sp" />
         </LinearLayout>
 
         <ImageView
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#E5E7EB"
+            android:background="@color/widget_divider"
             android:contentDescription="@null" />
 
         <LinearLayout
@@ -307,14 +307,14 @@
                     android:maxLines="2"
                     android:paddingTop="1dp"
                     android:text=""
-                    android:textColor="#374151"
+                    android:textColor="@color/widget_week_body"
                     android:textSize="14.5sp" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#E5E7EB"
+                android:background="@color/widget_divider"
                 android:contentDescription="@null" />
 
             <LinearLayout
@@ -348,7 +348,7 @@
                     android:maxLines="2"
                     android:paddingTop="1dp"
                     android:text=""
-                    android:textColor="#374151"
+                    android:textColor="@color/widget_week_body"
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>

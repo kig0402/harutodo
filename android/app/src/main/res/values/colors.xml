@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_title">#1C1E21</color>
+    <color name="widget_accent">#1B68E4</color>
+    <color name="widget_divider">#E5E7EB</color>
+    <color name="widget_agenda_divider">#F1F3F6</color>
+    <color name="widget_empty">#8A93A2</color>
+    <color name="widget_week_body">#374151</color>
+    <color name="widget_body">#374151</color>
+    <color name="widget_text">#1F2328</color>
+    <color name="widget_muted">#6E7781</color>
+    <color name="widget_checkbox">#8C959F</color>
+    <color name="widget_sat">#2D7FF9</color>
+    <color name="widget_sun">#E5484D</color>
+    <color name="widget_dash">#C4C9D1</color>
+</resources>
