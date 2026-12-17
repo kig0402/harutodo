@@ -1333,12 +1333,12 @@ html.custom-theme.custom-blur .snoopy-bg-wall::after{background:transparent}
 html.dark.custom-theme.custom-blur .snoopy-bg-wall::after{background:rgba(8,12,22,.38)}
 html.custom-theme:not(.dark){--ink:#0f172a;--muted:#334155}
 html.dark.custom-theme{--ink:#ffffff;--muted:rgba(255,255,255,.88)}
-html.custom-theme .side{background:var(--custom-side-bg,rgba(248,249,251,.78))!important;border-right-color:var(--custom-bar-border,rgba(15,23,42,.1))!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-html.dark.custom-theme .side{background:var(--custom-side-bg-dark,rgba(18,24,36,.78))!important;border-right-color:var(--custom-bar-border-dark,rgba(255,255,255,.12))!important}
-html.custom-theme .bottom{background:var(--custom-bar-bg,rgba(255,255,255,.84))!important;border-top-color:var(--custom-bar-border,rgba(15,23,42,.1))!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-html.custom-theme .bottom button.active{background:var(--custom-bar-active,rgba(15,23,42,.08))!important}
-html.dark.custom-theme .bottom{background:var(--custom-bar-bg-dark,rgba(14,20,32,.86))!important;border-top-color:var(--custom-bar-border-dark,rgba(255,255,255,.12))!important}
-html.dark.custom-theme .bottom button.active{background:var(--custom-bar-active-dark,rgba(255,255,255,.16))!important}
+html.custom-theme .side{background:rgba(255,255,255,.36)!important;border-right-color:rgba(255,255,255,.42)!important;backdrop-filter:blur(18px) saturate(1.35)!important;-webkit-backdrop-filter:blur(18px) saturate(1.35)!important}
+html.dark.custom-theme .side{background:rgba(15,20,32,.44)!important;border-right-color:rgba(255,255,255,.14)!important}
+html.custom-theme .bottom{background:rgba(255,255,255,.34)!important;border-top:1px solid rgba(255,255,255,.48)!important;box-shadow:0 -4px 18px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.55)!important;backdrop-filter:blur(18px) saturate(1.35)!important;-webkit-backdrop-filter:blur(18px) saturate(1.35)!important}
+html.custom-theme .bottom button.active{background:rgba(255,255,255,.50)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.58)}
+html.dark.custom-theme .bottom{background:rgba(15,20,32,.42)!important;border-top:1px solid rgba(255,255,255,.14)!important;box-shadow:0 -4px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.10)!important}
+html.dark.custom-theme .bottom button.active{background:rgba(255,255,255,.16)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 html.custom-theme :is(.top,.heading,.bar,.time-section-bar,.done-bar,.forecast-detail-head,.next-agenda-head,.list-reorder-bar,.list,.list-folders-grid,.next-events-wrap,.cal-events-today-block,.forecast-strip,.task:not(.postit-card),.list-folder-card,.proj-card,.cal-event-card,.next-event-card){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:transparent!important}
 html.custom-theme :is(.task:not(.postit-card),.list-folder-card,.proj-card,.cal-event-card,.next-event-card){border-radius:0!important;border-bottom-color:rgba(15,23,42,.12)!important}
 html.dark.custom-theme :is(.task:not(.postit-card),.list-folder-card,.proj-card,.cal-event-card,.next-event-card){border-bottom-color:rgba(255,255,255,.16)!important}
