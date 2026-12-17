@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=395">
+<link rel="stylesheet" href="./styles.css?v=396">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,7 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=395"></script>
+<script src="./stats.js?v=396"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -128,8 +128,75 @@ if(decoTheme===null){
 if(!['none','xmas','winter2','xmas3','snoopy','todoist','navy','paper','custom'].includes(decoTheme))decoTheme='xmas';
 const CUSTOM_BG_IMG_KEY='haru-custom-bg-img-v1';
 const CUSTOM_BG_EFFECT_KEY='haru-custom-bg-effect-v1';
+const CUSTOM_BG_TINT_KEY='haru-custom-bg-tint-v1';
 function getCustomBgImg(){try{return localStorage.getItem(CUSTOM_BG_IMG_KEY)||''}catch(_){return ''}}
 function getCustomBgEffect(){try{return localStorage.getItem(CUSTOM_BG_EFFECT_KEY)==='original'?'original':'blur'}catch(_){return 'blur'}}
+function applyCustomTintVars(rgb){
+  const rootStyle=document.documentElement.style;
+  if(!rgb||!Number.isFinite(rgb.r)){
+    ['--custom-bar-bg','--custom-bar-border','--custom-bar-active','--custom-side-bg','--custom-bar-bg-dark','--custom-bar-border-dark','--custom-bar-active-dark','--custom-side-bg-dark'].forEach(k=>rootStyle.removeProperty(k));
+    return;
+  }
+  const r=Math.max(0,Math.min(255,Math.round(rgb.r)));
+  const g=Math.max(0,Math.min(255,Math.round(rgb.g)));
+  const b=Math.max(0,Math.min(255,Math.round(rgb.b)));
+  const lum=0.299*r+0.587*g+0.114*b;
+  const lift=lum<135?0.45:(lum<185?0.22:0.06);
+  const lr=Math.round(r+(250-r)*lift);
+  const lg=Math.round(g+(249-g)*lift);
+  const lb=Math.round(b+(246-b)*lift);
+  const sr=Math.round(r+(248-r)*Math.max(lift,0.18));
+  const sg=Math.round(g+(247-g)*Math.max(lift,0.18));
+  const sb=Math.round(b+(244-b)*Math.max(lift,0.18));
+  const br=Math.round(lr*0.62),bg=Math.round(lg*0.62),bb=Math.round(lb*0.62);
+  const ar=Math.round(lr*0.72),ag=Math.round(lg*0.72),ab=Math.round(lb*0.72);
+  const dr=Math.round(r*0.16+10),dg=Math.round(g*0.16+10),db=Math.round(b*0.16+12);
+  const dhr=Math.min(255,Math.round(r*0.75+65)),dhg=Math.min(255,Math.round(g*0.75+65)),dhb=Math.min(255,Math.round(b*0.75+65));
+  rootStyle.setProperty('--custom-bar-bg','rgba('+lr+','+lg+','+lb+',.86)');
+  rootStyle.setProperty('--custom-bar-border','rgba('+br+','+bg+','+bb+',.22)');
+  rootStyle.setProperty('--custom-bar-active','rgba('+ar+','+ag+','+ab+',.22)');
+  rootStyle.setProperty('--custom-side-bg','rgba('+sr+','+sg+','+sb+',.82)');
+  rootStyle.setProperty('--custom-bar-bg-dark','rgba('+dr+','+dg+','+db+',.88)');
+  rootStyle.setProperty('--custom-bar-border-dark','rgba('+dhr+','+dhg+','+dhb+',.16)');
+  rootStyle.setProperty('--custom-bar-active-dark','rgba('+dhr+','+dhg+','+dhb+',.20)');
+  rootStyle.setProperty('--custom-side-bg-dark','rgba('+dr+','+dg+','+db+',.84)');
+}
+function syncCustomBgTint(imgSrc){
+  if(!imgSrc){applyCustomTintVars(null);return}
+  const fp=imgSrc.length+':'+imgSrc.slice(-24);
+  try{
+    const cached=JSON.parse(localStorage.getItem(CUSTOM_BG_TINT_KEY)||'null');
+    if(cached&&cached.fp===fp&&Number.isFinite(cached.r)){
+      applyCustomTintVars(cached);
+      return;
+    }
+  }catch(_){}
+  try{
+    const im=new Image();
+    im.onload=()=>{
+      try{
+        const cw=32,ch=32;
+        const c=document.createElement('canvas');
+        c.width=cw;c.height=ch;
+        const ctx=c.getContext('2d');
+        ctx.drawImage(im,0,0,cw,ch);
+        const startY=Math.floor(ch*0.70);
+        const data=ctx.getImageData(0,startY,cw,ch-startY).data;
+        let rs=0,gs=0,bs=0,cnt=0;
+        for(let i=0;i<data.length;i+=4){
+          if(data[i+3]<128)continue;
+          rs+=data[i];gs+=data[i+1];bs+=data[i+2];cnt++;
+        }
+        if(cnt>0){
+          const rgb={fp,r:rs/cnt,g:gs/cnt,b:bs/cnt};
+          try{localStorage.setItem(CUSTOM_BG_TINT_KEY,JSON.stringify(rgb))}catch(_){}
+          if(decoTheme==='custom')applyCustomTintVars(rgb);
+        }
+      }catch(_){}
+    };
+    im.src=imgSrc;
+  }catch(_){}
+}
 function applyCustomThemeState(){
   const img=getCustomBgImg(),eff=getCustomBgEffect();
   const isCustom=decoTheme==='custom';
@@ -137,8 +204,10 @@ function applyCustomThemeState(){
   document.documentElement.classList.toggle('custom-blur',isCustom&&eff==='blur');
   if(isCustom&&img){
     document.documentElement.style.setProperty('--custom-bg-url','url("'+img.replace(/"/g,'\\"')+'")');
+    syncCustomBgTint(img);
   }else{
     document.documentElement.style.removeProperty('--custom-bg-url');
+    applyCustomTintVars(null);
   }
 }
 function processCustomThemeImageFile(file,onDone){
@@ -7121,7 +7190,7 @@ function openSettingsModal(){
   let attTotalCount=0,attTotalBytes=0;
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v395)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v396)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(appTheme==='dark'?'야간 다크':'주간 모드')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(appTheme!=='dark'?' active':'')+'" data-theme-val="light">☀️ 주간 모드</button><button type="button" class="font-scale-btn'+(appTheme==='dark'?' active':'')+'" data-theme-val="dark">🌙 야간 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -8043,7 +8112,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendi
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v395')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v396')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
