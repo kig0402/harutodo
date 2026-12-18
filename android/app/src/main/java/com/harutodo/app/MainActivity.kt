@@ -47,6 +47,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var rootLayout: FrameLayout
     private var popupDialog: Dialog? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pageReady: Boolean = false
@@ -110,20 +111,23 @@ class MainActivity : AppCompatActivity() {
         requestNotificationPermissionIfNeeded()
         HaruBackgroundSyncWorker.schedulePeriodic(applicationContext)
 
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.WHITE)
+        val initialDark = isSystemDarkMode()
+        val initialBg = if (initialDark) Color.parseColor("#0F141C") else Color.WHITE
+        rootLayout = FrameLayout(this).apply {
+            setBackgroundColor(initialBg)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
+        val root = rootLayout
 
         webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(initialBg)
         }
         root.addView(webView)
         setContentView(root)
@@ -251,6 +255,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applySystemBarsDark(dark: Boolean) {
         val barColor = if (dark) Color.parseColor("#0F141C") else Color.WHITE
+        window.decorView.setBackgroundColor(barColor)
         @Suppress("DEPRECATION")
         window.statusBarColor = barColor
         @Suppress("DEPRECATION")
@@ -258,6 +263,9 @@ class MainActivity : AppCompatActivity() {
         val insetsController = WindowInsetsControllerCompat(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = !dark
         insetsController.isAppearanceLightNavigationBars = !dark
+        if (::rootLayout.isInitialized) {
+            rootLayout.setBackgroundColor(barColor)
+        }
         if (::webView.isInitialized) {
             webView.setBackgroundColor(barColor)
         }
