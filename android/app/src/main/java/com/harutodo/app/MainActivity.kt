@@ -127,40 +127,7 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(webView)
         setContentView(root)
-    }
-
-    private fun isSystemDarkMode(): Boolean {
-        val mask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return mask == Configuration.UI_MODE_NIGHT_YES
-    }
-
-    private fun applySystemBarsDark(dark: Boolean) {
-        val barColor = if (dark) Color.parseColor("#0F141C") else Color.WHITE
-        @Suppress("DEPRECATION")
-        window.statusBarColor = barColor
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = barColor
-        val insetsController = WindowInsetsControllerCompat(window, window.decorView)
-        insetsController.isAppearanceLightStatusBars = !dark
-        insetsController.isAppearanceLightNavigationBars = !dark
-        if (::webView.isInitialized) {
-            webView.setBackgroundColor(barColor)
-        }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        val dark = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        applySystemBarsDark(dark)
-        if (::webView.isInitialized && pageReady) {
-            webView.evaluateJavascript(
-                "window.__haruOnSystemThemeChange && window.__haruOnSystemThemeChange()",
-                null
-            )
-        }
-        HaruAgendaWidgetProvider.refreshAll(applicationContext)
-        HaruWeekWidgetProvider.refreshAll(applicationContext)
-    }
+        applySystemBarsDark(isSystemDarkMode())
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, windowInsets ->
             val insets = windowInsets.getInsets(
@@ -275,6 +242,39 @@ class MainActivity : AppCompatActivity() {
             pendingQuickAdd = true
         }
         webView.loadUrl(appUrl)
+    }
+
+    private fun isSystemDarkMode(): Boolean {
+        val mask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return mask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun applySystemBarsDark(dark: Boolean) {
+        val barColor = if (dark) Color.parseColor("#0F141C") else Color.WHITE
+        @Suppress("DEPRECATION")
+        window.statusBarColor = barColor
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = barColor
+        val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = !dark
+        insetsController.isAppearanceLightNavigationBars = !dark
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(barColor)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val dark = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applySystemBarsDark(dark)
+        if (::webView.isInitialized && pageReady) {
+            webView.evaluateJavascript(
+                "window.__haruOnSystemThemeChange && window.__haruOnSystemThemeChange()",
+                null
+            )
+        }
+        HaruAgendaWidgetProvider.refreshAll(applicationContext)
+        HaruWeekWidgetProvider.refreshAll(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {
