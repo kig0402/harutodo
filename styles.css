@@ -1299,7 +1299,8 @@ html.paper-theme .check{background:rgba(255,253,249,.82);border-color:rgba(104,8
 html.paper-theme .completed .check{background:#7c5a36;border-color:#7c5a36}
 html.paper-theme .add,html.paper-theme .save,html.paper-theme .kb-add-btn,html.paper-theme .day-event-submit,html.paper-theme .group-quick-add button,html.paper-theme .mobile-add-fab{background:#7c5a36}
 html.paper-theme .add:hover,html.paper-theme .save:hover{background:#5e4225}
-html.paper-theme .tag,html.paper-theme .cal-item,html.paper-theme .cal-agenda-task{background:rgba(124,90,54,.13);color:#5c3f21}
+html.paper-theme .tag,html.paper-theme .cal-item{background:rgba(124,90,54,.13);color:#5c3f21}
+html.paper-theme .cal-agenda-task{background:#e6eef9;color:#1e3a8a}
 html.paper-theme .next-agenda-head{position:static!important;background:transparent!important;backdrop-filter:none!important}
 html.paper-theme .forecast-strip{background:transparent!important;border-color:rgba(104,84,60,.22)!important}
 html.paper-theme .forecast-cell+.forecast-cell{border-left-color:rgba(104,84,60,.18)!important}
@@ -1317,11 +1318,14 @@ html.dark.paper-theme .nav button.active,html.dark.paper-theme .bottom button.ac
 html.dark.paper-theme .bottom{background:rgba(28,24,21,.94)!important;border-top-color:rgba(232,216,195,.12)!important}
 html.dark.paper-theme .composer,html.dark.paper-theme .calendar,html.dark.paper-theme .cal-week-pc-scroll,html.dark.paper-theme .cal-week-mobile-grid,html.dark.paper-theme .cal-day-wrap,html.dark.paper-theme .pc-task-detail-card,html.dark.paper-theme .ag-mini-card,html.dark.paper-theme .ag-mini-summary,html.dark.paper-theme .modal{background:rgba(37,33,29,.92)!important;border-color:rgba(232,216,195,.14)!important}
 html.dark.paper-theme .task:not(.postit-card),html.dark.paper-theme .list-folder-card,html.dark.paper-theme .proj-card,html.dark.paper-theme .cal-event-card,html.dark.paper-theme .next-event-card{border-bottom-color:rgba(232,216,195,.12)!important}
-html.dark.paper-theme .tag,html.dark.paper-theme .cal-item,html.dark.paper-theme .cal-agenda-task{background:rgba(212,163,115,.2);color:#f2d8bc}
+html.dark.paper-theme .tag,html.dark.paper-theme .cal-item{background:rgba(212,163,115,.2);color:#f2d8bc}
+html.dark.paper-theme .cal-agenda-task{background:rgba(79,115,186,.36);color:#ffffff}
 html.dark.paper-theme .next-agenda-head{position:static!important;background:transparent!important}
 html.dark.paper-theme .forecast-strip{background:transparent!important;border-color:rgba(232,216,195,.16)!important}
 html.dark.paper-theme .forecast-cell+.forecast-cell{border-left-color:rgba(232,216,195,.12)!important}
-html.dark.paper-theme .forecast-cell.active{background:rgba(212,163,115,.22)!important;color:#f2d8bc!important}
+html.dark.paper-theme .forecast-cell.active{background:rgba(212,163,115,.26)!important;color:#fff3e4!important}
+html.dark.paper-theme .forecast-cell.active .forecast-lbl,html.dark.paper-theme .forecast-cell.active .forecast-cnt{color:#fff3e4!important}
+html.dark.paper-theme .forecast-cell.active .forecast-cnt.past-has,html.dark.paper-theme .forecast-cell.active .forecast-cnt.today-has{color:#ff8a8a!important}
 html.dark.paper-theme .pc-split-view .task:not(.postit-card).active-pane-card,html.dark.paper-theme .pc-split-view .list-folder-card.active-pane-card,html.dark.paper-theme .pc-split-view .proj-card.active-pane-card{background:rgba(212,163,115,.18)!important}
 /* Custom Photo Theme (PC + Mobile) */
 html.custom-theme,html.custom-theme body,html.custom-theme #app,html.custom-theme .layout,html.custom-theme .main{background:transparent!important;background-color:transparent!important}
