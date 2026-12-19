@@ -2293,19 +2293,21 @@ function eventBadgeStyle(ev){
 const WEATHER_CACHE_KEY='haru-weather-cache-v1';
 const WEATHER_LOC_KEY='haru-weather-loc-v1';
 const WEATHER_CITY_KEY='haru-weather-city-v1';
+const KMA_KEY_STORE='haru-kma-key-v1';
 const WEATHER_CITIES={
-  ulsan:{name:'울산',lat:35.5384,lon:129.3114},
-  seoul:{name:'서울',lat:37.5665,lon:126.9780},
-  busan:{name:'부산',lat:35.1796,lon:129.0756},
-  daegu:{name:'대구',lat:35.8714,lon:128.6014},
-  incheon:{name:'인천',lat:37.4563,lon:126.7052},
-  gwangju:{name:'광주',lat:35.1595,lon:126.8526},
-  daejeon:{name:'대전',lat:36.3504,lon:127.3845},
-  sejong:{name:'세종',lat:36.4801,lon:127.2890},
-  jeju:{name:'제주',lat:33.4996,lon:126.5312},
-  auto:{name:'현재 위치',lat:35.5384,lon:129.3114}
+  ulsan:{name:'울산',lat:35.5384,lon:129.3114,nx:102,ny:84,midReg:'11H20000',midTemp:'11H20101'},
+  seoul:{name:'서울',lat:37.5665,lon:126.9780,nx:60,ny:127,midReg:'11B00000',midTemp:'11B10101'},
+  busan:{name:'부산',lat:35.1796,lon:129.0756,nx:98,ny:76,midReg:'11H20000',midTemp:'11H20201'},
+  daegu:{name:'대구',lat:35.8714,lon:128.6014,nx:89,ny:90,midReg:'11H10000',midTemp:'11H10701'},
+  incheon:{name:'인천',lat:37.4563,lon:126.7052,nx:55,ny:124,midReg:'11B00000',midTemp:'11B20201'},
+  gwangju:{name:'광주',lat:35.1595,lon:126.8526,nx:58,ny:74,midReg:'11F20000',midTemp:'11F20501'},
+  daejeon:{name:'대전',lat:36.3504,lon:127.3845,nx:67,ny:100,midReg:'11C20000',midTemp:'11C20401'},
+  sejong:{name:'세종',lat:36.4801,lon:127.2890,nx:66,ny:103,midReg:'11C20000',midTemp:'11C20404'},
+  jeju:{name:'제주',lat:33.4996,lon:126.5312,nx:52,ny:38,midReg:'11G00000',midTemp:'11G00201'},
+  auto:{name:'현재 위치',lat:35.5384,lon:129.3114,nx:102,ny:84,midReg:'11H20000',midTemp:'11H20101'}
 };
 let weatherCity=(()=>{const v=localStorage.getItem(WEATHER_CITY_KEY);return (v&&WEATHER_CITIES[v])?v:'ulsan';})();
+let kmaApiKey=(localStorage.getItem(KMA_KEY_STORE)||'').trim();
 let weatherMap={};
 try{
   const wc=JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY)||'null');
@@ -2321,6 +2323,89 @@ function weatherInfoFromCode(code){
   if((c>=71&&c<=77)||c===85||c===86)return {icon:'❄️',label:'눈'};
   if(c>=95&&c<=99)return {icon:'⛈️',label:'뇌우'};
   return {icon:'🌤️',label:'맑음'};
+}
+function kmaTextToWeather(txt){
+  const s=String(txt||'');
+  if(/눈|진눈깨비/.test(s))return {icon:'❄️',label:s||'눈'};
+  if(/비|소나기/.test(s))return {icon:'🌧️',label:s||'비'};
+  if(/흐림/.test(s))return {icon:'☁️',label:'흐림'};
+  if(/구름/.test(s))return {icon:'⛅',label:'구름 많음'};
+  return {icon:'☀️',label:'맑음'};
+}
+async function fetchKmaWeatherMap(cityKey){
+  const rawKey=(kmaApiKey||'').trim();
+  if(!rawKey)return null;
+  const preset=WEATHER_CITIES[cityKey]||WEATHER_CITIES.ulsan;
+  const encKey=rawKey.includes('%')?rawKey:encodeURIComponent(rawKey);
+  const kstNow=new Date(Date.now()+9*3600*1000);
+  const fmtYmd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+  const fmtDash=d=>d.toISOString().slice(0,10);
+  const kstMin=kstNow.getUTCHours()*60+kstNow.getUTCMinutes();
+  const baseTimes=[2,5,8,11,14,17,20,23];
+  let chosenH=-1;
+  for(const h of baseTimes){if(kstMin>=h*60+15)chosenH=h;}
+  let vDate=new Date(kstNow);
+  if(chosenH<0){vDate.setUTCDate(vDate.getUTCDate()-1);chosenH=23;}
+  const baseDate=fmtYmd(vDate);
+  const baseTime=String(chosenH).padStart(2,'0')+'00';
+  let tmDate=new Date(kstNow);
+  let tmHour='0600';
+  if(kstMin<6*60+15){tmDate.setUTCDate(tmDate.getUTCDate()-1);tmHour='1800';}
+  else if(kstMin>=18*60+15){tmHour='1800';}
+  const tmFc=fmtYmd(tmDate)+tmHour;
+  const out={};
+  try{
+    const vUrl='https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey='+encKey+'&pageNo=1&numOfRows=1000&dataType=JSON&base_date='+baseDate+'&base_time='+baseTime+'&nx='+preset.nx+'&ny='+preset.ny;
+    const mLandUrl='https://apis.data.go.kr/1360000/MidFcstInfoService/getMidLandFcst?serviceKey='+encKey+'&pageNo=1&numOfRows=10&dataType=JSON&regId='+preset.midReg+'&tmFc='+tmFc;
+    const mTaUrl='https://apis.data.go.kr/1360000/MidFcstInfoService/getMidTa?serviceKey='+encKey+'&pageNo=1&numOfRows=10&dataType=JSON&regId='+preset.midTemp+'&tmFc='+tmFc;
+    const [vRes,lRes,tRes]=await Promise.all([
+      fetch(vUrl).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(mLandUrl).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(mTaUrl).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    const vItems=vRes?.response?.body?.items?.item;
+    if(Array.isArray(vItems)){
+      const byDay={};
+      for(const it of vItems){
+        const fDate=String(it.fcstDate||'');
+        if(fDate.length!==8)continue;
+        const dk=fDate.slice(0,4)+'-'+fDate.slice(4,6)+'-'+fDate.slice(6,8);
+        if(!byDay[dk])byDay[dk]={skys:[],ptys:[],tmps:[],tmn:null,tmx:null};
+        const d=byDay[dk];
+        if(it.category==='SKY')d.skys.push(Number(it.fcstValue));
+        else if(it.category==='PTY')d.ptys.push(Number(it.fcstValue));
+        else if(it.category==='TMP'){const v=Number(it.fcstValue);if(Number.isFinite(v))d.tmps.push(v);}
+        else if(it.category==='TMN'){const v=Number(it.fcstValue);if(Number.isFinite(v))d.tmn=Math.round(v);}
+        else if(it.category==='TMX'){const v=Number(it.fcstValue);if(Number.isFinite(v))d.tmx=Math.round(v);}
+      }
+      for(const [dk,d] of Object.entries(byDay)){
+        let icon='☀️',label='맑음';
+        if(d.ptys.some(p=>p===3||p===7)){icon='❄️';label='눈';}
+        else if(d.ptys.some(p=>p===1||p===2||p===4||p===5||p===6)){icon='🌧️';label='비';}
+        else if(d.skys.includes(4)){icon='☁️';label='흐림';}
+        else if(d.skys.includes(3)){icon='⛅';label='구름 많음';}
+        const minV=d.tmn!==null?d.tmn:(d.tmps.length?Math.round(Math.min(...d.tmps)):null);
+        const maxV=d.tmx!==null?d.tmx:(d.tmps.length?Math.round(Math.max(...d.tmps)):null);
+        out[dk]={icon,label,min:minV,max:maxV,source:'kma'};
+      }
+    }
+    const lItem=lRes?.response?.body?.items?.item?.[0];
+    const tItem=tRes?.response?.body?.items?.item?.[0];
+    if(lItem||tItem){
+      for(let offset=3;offset<=7;offset++){
+        const dObj=new Date(tmDate);
+        dObj.setUTCDate(dObj.getUTCDate()+offset);
+        const dk=fmtDash(dObj);
+        if(out[dk])continue;
+        const wf=lItem?(lItem['wf'+offset+'Pm']||lItem['wf'+offset+'Am']||lItem['wf'+offset]||''):'';
+        const info=kmaTextToWeather(wf);
+        const minV=tItem&&Number.isFinite(Number(tItem['taMin'+offset]))?Math.round(Number(tItem['taMin'+offset])):null;
+        const maxV=tItem&&Number.isFinite(Number(tItem['taMax'+offset]))?Math.round(Number(tItem['taMax'+offset])):null;
+        out[dk]={icon:info.icon,label:info.label,min:minV,max:maxV,source:'kma'};
+      }
+    }
+  }catch(_){}
+  return Object.keys(out).length?out:null;
 }
 let weatherFetching=false;
 async function fetchWeatherForecast(force=false){
@@ -2371,7 +2456,7 @@ async function fetchWeatherForecast(force=false){
       const codes=data?.daily?.weather_code||[];
       const mins=data?.daily?.temperature_2m_min||[];
       const maxs=data?.daily?.temperature_2m_max||[];
-      const nextMap={};
+      let nextMap={};
       for(let i=0;i<times.length;i++){
         const info=weatherInfoFromCode(codes[i]);
         nextMap[times[i]]={
@@ -2380,6 +2465,10 @@ async function fetchWeatherForecast(force=false){
           min:Number.isFinite(Number(mins[i]))?Math.round(Number(mins[i])):null,
           max:Number.isFinite(Number(maxs[i]))?Math.round(Number(maxs[i])):null
         };
+      }
+      if(kmaApiKey&&cityKey!=='auto'){
+        const kmaMap=await fetchKmaWeatherMap(cityKey);
+        if(kmaMap)nextMap={...nextMap,...kmaMap};
       }
       if(Object.keys(nextMap).length&&cityKey===weatherCity){
         weatherMap=nextMap;
@@ -7496,7 +7585,7 @@ function openSettingsModal(){
   let attTotalCount=0,attTotalBytes=0;
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v400)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">오늘 · 예정 탭 날씨 기준 지역</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v400)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?'기상청 공식 예보 연동 중':'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -7611,6 +7700,16 @@ function openSettingsModal(){
     fetchWeatherForecast(true);
     render();
     showNotice('날씨 지역을 '+WEATHER_CITIES[weatherCity].name+'(으)로 변경했어요.');
+  };
+  const kmaInp=back.querySelector('#kmaApiKeyInp');
+  const kmaBtn=back.querySelector('#kmaKeySaveBtn');
+  if(kmaBtn&&kmaInp)kmaBtn.onclick=()=>{
+    kmaApiKey=kmaInp.value.trim();
+    try{if(kmaApiKey)localStorage.setItem(KMA_KEY_STORE,kmaApiKey);else localStorage.removeItem(KMA_KEY_STORE)}catch(_){}
+    weatherMap={};
+    fetchWeatherForecast(true);
+    showNotice(kmaApiKey?'기상청 공식 API 인증키를 저장하고 날씨를 갱신했어요.':'인증키를 지우고 Open-Meteo로 전환했어요.');
+    if(back.isConnected){back.remove();openSettingsModal();}
   };
   back.querySelectorAll('[data-week-style]').forEach(btn=>{
     btn.onclick=()=>{
