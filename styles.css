@@ -1424,3 +1424,8 @@ html.dark.todoist-theme .cal-wt-allday-task,html.dark.todoist-theme .cal-wt-bloc
   .cal-wt-block-title{font-size:10px}
   .cal-wt-allday-ev,.cal-wt-allday-task{font-size:9.5px;padding:1.5px 3px}
 }
+.weather-mini-badge{display:inline-flex;align-items:center;gap:3px;font-size:13.5px;font-weight:650;padding:2px 7px;border-radius:999px;background:rgba(128,128,128,.09);color:var(--muted);vertical-align:middle;margin-left:6px;line-height:1.2;cursor:pointer;letter-spacing:0;flex:none}
+.weather-mini-temp{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.weather-cell-ico{font-size:11px;margin-left:2px;line-height:1}
+html.dark .weather-mini-badge{background:rgba(255,255,255,.12);color:#cbd5e1}
+html.dark.custom-theme .weather-mini-badge{background:rgba(255,255,255,.16);color:#ffffff}
