@@ -150,7 +150,7 @@ html.dark .cell.month-alt{background:#161d28}
 html.dark .time-section-bar{border-bottom-color:var(--line);color:#9aa6ba}
 html.dark .bar{color:#9aa6ba}
 .heading h1,.cal-head h2{font-weight:700;letter-spacing:-.035em}
-html.dark .check.checked,html.dark .completed .check,html.dark .rep-wd-btn.active,html.dark .font-scale-btn.active{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+html.dark .check.checked,html.dark .completed .check,html.dark .subtask-mini.done .subtask-mini-chk,html.dark .subtask-editor-row.done .subtask-mini-chk,html.dark .rep-wd-btn.active,html.dark .font-scale-btn.active{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
 html.dark .modal input,html.dark .modal textarea,html.dark .modal select,html.dark .kb-date-extra-row input,html.dark .kb-date-extra-row select,html.dark .rep-monthday-sel{background:#141a24!important;border-color:#2e3a4d!important;color:var(--ink)!important}
 html.dark .composer input,html.dark .outline-node-inp,html.dark .group-quick-add input,html.dark .day-popover-add input,html.dark .subtask-edit-inp{background:transparent!important;color:var(--ink)!important}
 html.dark .composer input::placeholder,html.dark .outline-node-inp::placeholder{color:#5e6b80}
@@ -300,7 +300,7 @@ body.is-task-dragging,body.is-task-dragging *{user-select:none!important;-webkit
 .subtask-mini{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#4b525c;line-height:1.35}
 .subtask-mini.done span{text-decoration:line-through;color:#9aa1ab}
 .subtask-mini-chk{width:15px;height:15px;border-radius:4px;border:1.5px solid #c5cbd4;background:#fff;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
-.subtask-mini.done .subtask-mini-chk{background:var(--blue);border-color:var(--blue)}
+.subtask-mini.done .subtask-mini-chk,.subtask-editor-row.done .subtask-mini-chk{background:var(--blue);border-color:var(--blue);color:#fff}
 .task-info-modal .subtask-preview-list{gap:6px;margin-top:8px}
 .task-info-modal .subtask-mini{font-size:15px;gap:9px;padding:3px 0;line-height:1.45;color:var(--ink)}
 .task-info-modal .subtask-mini-chk{width:18px;height:18px;border-radius:5px;font-size:11px}
@@ -1188,6 +1188,7 @@ html.dark.todoist-theme .cal-day-allday-task,html.dark.todoist-theme .cal-day-bl
 .subtask-editor-row.tt-sub-row{background:transparent!important;border:0!important;border-bottom:1px solid rgba(15,23,42,.06)!important;border-radius:0!important;padding:9px 2px!important;gap:10px!important;align-items:center;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
 html.dark .subtask-editor-row.tt-sub-row{border-bottom-color:rgba(255,255,255,.07)!important}
 .subtask-editor-row.tt-sub-row .subtask-mini-chk{width:19px;height:19px;border-radius:5px;border:1.6px solid #c5cbd4;flex:none}
+.subtask-editor-row.tt-sub-row.done .subtask-mini-chk{background:var(--blue);border-color:var(--blue);color:#fff}
 .modal .tt-sub-row input.subtask-edit-inp,.pc-task-detail-card .tt-sub-row input.subtask-edit-inp,.tt-sub-row input.subtask-edit-inp{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:3px 2px!important;margin:0!important;font-size:14.5px!important;line-height:1.45!important;color:var(--ink)!important;flex:1 1 0%!important;min-width:0!important;width:0!important}
 .modal .tt-sub-row input.subtask-edit-inp:focus,.pc-task-detail-card .tt-sub-row input.subtask-edit-inp:focus,.tt-sub-row input.subtask-edit-inp:focus{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
 .subtask-editor-row.tt-sub-row.done input.subtask-edit-inp{text-decoration:line-through;color:var(--muted)!important}
