@@ -2297,7 +2297,7 @@ function todayView(){
         open=all.filter(t=>!t.done).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')),
         done=all.filter(t=>t.done).sort(completedSortCmp);
   const todayEvents=getEventsForDate(todayStr);
-  const evBlock=todayEvents.length?'<div class="cal-events-today-block"><div class="cal-events-header"><span>📅 오늘의 일정</span><small>'+todayEvents.length+'개</small></div><div class="cal-events-list">'+todayEvents.map(e=>{if(!e.isHoliday&&!e.id){const idx=calendarEvents.indexOf(e);e.id=idx>=0?('ev_idx_'+idx):('ev_'+dayKey(now)+'_'+Math.random().toString(36).slice(2,6));}const evAttr=e.isHoliday?'':(' data-cal-ev-id="'+esc(e.id)+'" style="cursor:pointer"');return '<div class="cal-event-card"'+evAttr+'><span class="cal-event-badge" style="'+eventBadgeStyle(e)+'">'+(e.isHoliday?'공휴일':'일정')+'</span><span class="cal-event-title">'+esc(e.title)+'</span><span class="cal-event-time">'+(e.isAllDay?'종일':esc(e.time+(e.endTime?' ~ '+e.endTime:'')))+'</span></div>'}).join('')+'</div></div>':'';
+  const evBlock=todayEvents.length?'<div class="cal-events-today-block"><div class="cal-events-header"><span>📅 오늘의 일정</span><small>'+todayEvents.length+'개</small></div><div class="cal-events-list">'+todayEvents.map(e=>{if(!e.isHoliday&&!e.id){const idx=calendarEvents.indexOf(e);e.id=idx>=0?('ev_idx_'+idx):('ev_'+dayKey(now)+'_'+Math.random().toString(36).slice(2,6));}const evAttr=e.isHoliday?'':(' data-cal-ev-id="'+esc(e.id)+'" style="cursor:pointer"');return '<div class="cal-event-card"'+evAttr+'><span class="cal-event-badge" style="'+eventBadgeStyle(e)+'">'+(e.isHoliday?'공휴일':(getEventCategory(e)==='work'?'업무':'개인'))+'</span><span class="cal-event-title">'+esc(e.title)+'</span><span class="cal-event-time">'+(e.isAllDay?'종일':esc(e.time+(e.endTime?' ~ '+e.endTime:'')))+'</span></div>'}).join('')+'</div></div>':'';
   const isOverdue=t=>!t.isNote&&Boolean(t.date)&&t.date<todayStr;
   const posToday=new Map((undatedOrder||[]).map((id,i)=>[id,i]));
   const todayDefaultCmp=(a,b)=>(isOverdue(b)-isOverdue(a))||(isOverdue(a)?((a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99')):(a.time||'99:99').localeCompare(b.time||'99:99'));
@@ -2390,7 +2390,7 @@ function nextView(){
     composerDefaultDate=forecastSel;
   }
 
-  const evHtml=selectedEvents.length?'<div class="next-events-wrap" style="margin-bottom:10px">'+selectedEvents.map(ev=>{if(!ev.isHoliday&&!ev.id){const idx=calendarEvents.indexOf(ev);ev.id=idx>=0?('ev_idx_'+idx):('ev_'+forecastSel+'_'+Math.random().toString(36).slice(2,6));}const evAttr=ev.isHoliday?'':(' data-cal-ev-id="'+esc(ev.id)+'" style="cursor:pointer"');return '<div class="next-event-card"'+evAttr+'><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">'+(ev.isHoliday?'공휴일':'일정')+'</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">'+(ev.isAllDay?'종일':esc(ev.time+(ev.endTime?' ~ '+ev.endTime:'')))+'</span></div>'}).join('')+'</div>':'';
+  const evHtml=selectedEvents.length?'<div class="next-events-wrap" style="margin-bottom:10px">'+selectedEvents.map(ev=>{if(!ev.isHoliday&&!ev.id){const idx=calendarEvents.indexOf(ev);ev.id=idx>=0?('ev_idx_'+idx):('ev_'+forecastSel+'_'+Math.random().toString(36).slice(2,6));}const evAttr=ev.isHoliday?'':(' data-cal-ev-id="'+esc(ev.id)+'" style="cursor:pointer"');return '<div class="next-event-card"'+evAttr+'><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">'+(ev.isHoliday?'공휴일':(getEventCategory(ev)==='work'?'업무':'개인'))+'</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">'+(ev.isAllDay?'종일':esc(ev.time+(ev.endTime?' ~ '+ev.endTime:'')))+'</span></div>'}).join('')+'</div>':'';
   let scrollContentHtml='';
   if(forecastSel==='undated'){
     if(!undatedTasks.length){
@@ -6550,7 +6550,7 @@ function openQuickSearchModal(){
       }
       if(matchedEvents.length){
         html+='<div style="font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 2px 2px">캘린더 일정</div>';
-        html+=matchedEvents.map(ev=>'<div class="next-event-card"><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">일정</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">'+esc(ev.date)+(ev.isAllDay?' 종일':' '+esc(ev.time||''))+'</span></div>').join('');
+        html+=matchedEvents.map(ev=>'<div class="next-event-card"><span class="cal-event-badge" style="'+eventBadgeStyle(ev)+'">'+(ev.isHoliday?'공휴일':(getEventCategory(ev)==='work'?'업무':'개인'))+'</span><span class="cal-event-title">'+esc(ev.title)+'</span><span class="cal-event-time">'+esc(ev.date)+(ev.isAllDay?' 종일':' '+esc(ev.time||''))+'</span></div>').join('');
       }
     }
     resultsEl.innerHTML=html;
