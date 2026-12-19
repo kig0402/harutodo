@@ -1393,8 +1393,8 @@ html.dark.custom-theme :is(.heading h1,.heading .sub,.top,.bar,.bar small,.score
 .cal-wt-col-events.today{background:rgba(45,127,249,.035)}
 .cal-wt-block{position:absolute;box-sizing:border-box;border-radius:5px;padding:2px 4px;overflow:hidden;pointer-events:auto;cursor:pointer;display:flex;align-items:flex-start;gap:3px;box-shadow:0 1px 2px rgba(15,23,42,.1)}
 .cal-wt-block-ev{border-left:2.5px solid rgba(0,0,0,.22)}
-.cal-event-pill,.cal-span-bar,.cal-wt-block-ev,.cal-wt-allday-ev,.cal-week-ev,.cal-day-block-ev,.cal-day-allday-ev,.cal-agenda-ev{color:#111827!important}
-html.dark .cal-event-pill,html.dark .cal-span-bar,html.dark .cal-wt-block-ev,html.dark .cal-wt-allday-ev,html.dark .cal-week-ev,html.dark .cal-day-block-ev,html.dark .cal-day-allday-ev,html.dark .cal-agenda-ev{color:#ffffff!important}
+.cal-event-badge,.cal-event-pill,.cal-span-bar,.cal-wt-block-ev,.cal-wt-allday-ev,.cal-week-ev,.cal-day-block-ev,.cal-day-allday-ev,.cal-agenda-ev{color:#111827!important}
+html.dark .cal-event-badge,html.dark .cal-event-pill,html.dark .cal-span-bar,html.dark .cal-wt-block-ev,html.dark .cal-wt-allday-ev,html.dark .cal-week-ev,html.dark .cal-day-block-ev,html.dark .cal-day-allday-ev,html.dark .cal-agenda-ev{color:#ffffff!important}
 .cal-wt-block-task{background:#eef4ff;color:#1d4ed8;border:1px solid rgba(45,127,249,.28);border-left:2.5px solid var(--blue)}
 .cal-wt-block-task.late,.cal-wt-allday-task.late{background:#fff1f2;color:#dc2626;border-color:rgba(220,38,38,.3)}
 .cal-wt-block-title{font-size:11px;font-weight:700;line-height:1.2;word-break:break-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1;min-width:0}
