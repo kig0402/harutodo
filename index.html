@@ -2823,7 +2823,7 @@ function buildWeekTimelinePanelHtml(ws,todayStr,tasksByDate,eventsByDate,isMobil
       }
       const t=it.task;
       const overdue=!t.done&&!t.isNote&&t.date&&t.date<todayStr;
-      return '<div class="cal-wt-block cal-wt-block-task'+(overdue?' late':'')+'" data-day-task-id="'+esc(t.id)+'" style="'+posStyle+'"><button type="button" class="cal-wt-chk" data-day-task-toggle="'+esc(t.id)+'" aria-label="할 일 완료"></button><span class="cal-wt-block-title">'+(t.starred?'★':'')+esc(t.title)+'</span></div>';
+      return '<div class="cal-wt-block cal-wt-block-task'+(overdue?' late':'')+'" data-day-task-id="'+esc(t.id)+'" style="'+posStyle+'"><span class="cal-wt-block-title">'+(t.starred?'★':'')+esc(t.title)+'</span></div>';
     }).join('');
     let nowLineHtml='';
     if(isToday){
@@ -2838,7 +2838,7 @@ function buildWeekTimelinePanelHtml(ws,todayStr,tasksByDate,eventsByDate,isMobil
     }).join('');
     const taskPills=untimedTasks.map(t=>{
       const overdue=!t.done&&!t.isNote&&t.date&&t.date<todayStr;
-      return '<div class="cal-wt-allday-task'+(overdue?' late':'')+'" data-day-task-id="'+esc(t.id)+'" title="'+esc(t.title)+'"><button type="button" class="cal-wt-chk" data-day-task-toggle="'+esc(t.id)+'" aria-label="할 일 완료"></button><span>'+(t.starred?'★':'')+esc(t.title)+'</span></div>';
+      return '<div class="cal-wt-allday-task'+(overdue?' late':'')+'" data-day-task-id="'+esc(t.id)+'" title="'+esc(t.title)+'"><span>'+(t.starred?'★':'')+esc(t.title)+'</span></div>';
     }).join('');
     const hdrCls='cal-wt-day-hdr'+(isToday?' today':'')+(wd===0?' sun':'')+(wd===6?' sat':'')+(hol?' hol':'');
     const dateLbl=String(dObj.getDate());
