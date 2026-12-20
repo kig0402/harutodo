@@ -163,6 +163,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        webView.setDownloadListener { url, _, _, _, _ ->
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (_: Exception) {}
+        }
+
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
@@ -437,6 +443,18 @@ class MainActivity : AppCompatActivity() {
                 .edit()
                 .clear()
                 .apply()
+        }
+
+        @JavascriptInterface
+        fun openExternalUrl(url: String): Boolean {
+            return try {
+                runOnUiThread {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
         }
 
         @JavascriptInterface
