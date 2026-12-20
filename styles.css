@@ -1355,7 +1355,8 @@ html.dark.custom-theme .forecast-cell+.forecast-cell{border-left-color:rgba(255,
 html.custom-theme .forecast-cell.active{background:rgba(45,127,249,.14)!important}
 html.dark.custom-theme .forecast-cell.active{background:rgba(96,165,250,.22)!important}
 html.custom-theme .next-agenda-head{position:static!important}
-html.custom-theme .task:not(.postit-card) .check{background:rgba(255,255,255,.88);border-color:rgba(15,23,42,.3)}
+html.custom-theme:not(.dark) .task:not(.postit-card) .check{background:rgba(255,255,255,.32)!important;border-color:rgba(15,23,42,.3)!important}
+html.custom-theme:not(.dark) :is(.search-btn,.settings-gear-btn,.toggle-done-btn,.sort-toggle-btn,.cal-controls button,.cal-side-toggle,.cal-filter-pill:not(.active),.list-back-btn,.outline-undo-btn,.cal-agenda-overdue){background:rgba(15,23,42,.06)!important;border-color:rgba(15,23,42,.14)!important;color:var(--ink)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 html.dark.custom-theme .task:not(.postit-card) .check{background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.55)!important}
 html.dark.custom-theme .task.completed .check{background:var(--blue)!important;border-color:var(--blue)!important}
 html.dark.custom-theme :is(.search-btn,.settings-gear-btn,.toggle-done-btn,.sort-toggle-btn,.cal-controls button,.cal-side-toggle,.cal-filter-pill:not(.active),.list-back-btn,.outline-undo-btn,.cal-agenda-overdue){background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.26)!important;color:#ffffff!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
