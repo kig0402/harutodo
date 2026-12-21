@@ -547,10 +547,14 @@
   function renderMonthlyViewHtml(targetDate, todayKey, readonly){
     const d = parseYmd(targetDate);
     const y = d.getFullYear(), m = d.getMonth();
+    const st = getState();
+    const esc = st.esc || (s => String(s || ''));
     const firstDow = new Date(y, m, 1).getDay();
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const ymPrefix = `${y}-${String(m+1).padStart(2,'0')}-`;
     const allMonthItems = [];
+    const filteredMonthEntries = [];
+    const hasFilter = Boolean(catFilter || starFilter);
 
     const cells = [];
     for(let i = 0; i < firstDow; i++) cells.push('<div class="jcal-cell empty"></div>');
@@ -558,7 +562,10 @@
       const ymd = ymPrefix + String(day).padStart(2, '0');
       const dow = (firstDow + day - 1) % 7;
       const filtered = getLogsForDate(ymd).filter(matchesFilter);
-      filtered.forEach(x => allMonthItems.push(x));
+      filtered.forEach(x => {
+        allMonthItems.push(x);
+        filteredMonthEntries.push({ ymd, item: x });
+      });
       let maxStar = 0;
       for(const it of filtered){
         const sv = Number(it.stars) || 1;
@@ -567,15 +574,51 @@
       const isSelected = ymd === targetDate;
       const isToday = ymd === todayKey;
       const dowCls = dow === 0 ? ' is-sun' : dow === 6 ? ' is-sat' : '';
+      const matchCls = (hasFilter && filtered.length) ? ' has-match' : '';
       let markHtml = '<span class="jcal-mark-empty"></span>';
       if(maxStar === 3) markHtml = '<span class="jcal-mark jcal-mark-3" title="★★★ 핵심 기록">★</span>';
       else if(maxStar === 2) markHtml = '<span class="jcal-mark jcal-mark-2" title="★★ 중요 기록"></span>';
       else if(maxStar === 1) markHtml = '<span class="jcal-mark jcal-mark-1" title="★ 기록"></span>';
 
-      cells.push(`<button type="button" class="jcal-cell${isSelected?' selected':''}${isToday?' today':''}${dowCls}" data-j-select-day="${ymd}">
+      cells.push(`<button type="button" class="jcal-cell${isSelected?' selected':''}${isToday?' today':''}${dowCls}${matchCls}" data-j-select-day="${ymd}">
         <span class="jcal-day-num">${day}</span>
         ${markHtml}
       </button>`);
+    }
+
+    let detailSectionHtml = '';
+    if(hasFilter){
+      const filterDesc = [catFilter === 'work' ? '업무' : catFilter === 'personal' ? '개인' : '', starFilter ? starsText(starFilter) : ''].filter(Boolean).join(' · ');
+      const ordered = filteredMonthEntries.slice().reverse();
+      const rowsHtml = ordered.length ? ordered.map(({ ymd, item }) => {
+        const isWork = item.category !== 'personal';
+        const sVal = Number(item.stars) || 1;
+        const isSelDay = ymd === targetDate;
+        return `<div class="jtimeline-row${isSelDay?' is-sel':''}">
+          <div class="jtimeline-date" data-j-jump-day="${ymd}" role="button" tabindex="0">${fmtDateShort(ymd)}</div>
+          <div class="jtimeline-body" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">
+            <span class="jcat-mini ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
+            <span class="jtimeline-text">${esc(item.text)}</span>
+            <span class="jstar-mini s${sVal}">${starsText(sVal)}</span>
+          </div>
+        </div>`;
+      }).join('') : `<div class="journal-import-empty">${m+1}월에 조건(${esc(filterDesc)})에 맞는 기록이 없어요.</div>`;
+
+      detailSectionHtml = `<section class="journal-card journal-month-detail">
+        <div class="journal-card-head">
+          <span class="journal-card-title">${m+1}월 ${esc(filterDesc)} 기록 <small>${ordered.length}건</small></span>
+          <button type="button" class="journal-link-btn" data-j-clear-filter>필터 해제</button>
+        </div>
+        <div class="jtimeline-list">${rowsHtml}</div>
+      </section>`;
+    } else {
+      detailSectionHtml = `<section class="journal-card journal-month-detail">
+        <div class="journal-card-head">
+          <span class="journal-card-title">${fmtDateFull(targetDate)}</span>
+          <button type="button" class="journal-link-btn" data-j-jump-day="${targetDate}">일정·할일 불러오기 ›</button>
+        </div>
+        ${renderSlotsEditorHtml(targetDate, { compact: true, readonly })}
+      </section>`;
     }
 
     return `<div class="journal-monthly-wrap">
@@ -592,13 +635,7 @@
         </div>
       </section>
 
-      <section class="journal-card journal-month-detail">
-        <div class="journal-card-head">
-          <span class="journal-card-title">${fmtDateFull(targetDate)}</span>
-          <button type="button" class="journal-link-btn" data-j-jump-day="${targetDate}">일정·할일 불러오기 ›</button>
-        </div>
-        ${renderSlotsEditorHtml(targetDate, { compact: true, readonly })}
-      </section>
+      ${detailSectionHtml}
 
       ${renderStatsCardHtml(allMonthItems, '월간')}
     </div>`;
@@ -871,6 +908,14 @@
           flushPendingDrafts();
           const v = Number(btn.dataset.jStar) || 0;
           starFilter = (starFilter === v) ? 0 : v;
+          if(st.render) st.render();
+        };
+      });
+      curPanel.querySelectorAll('[data-j-clear-filter]').forEach(btn => {
+        btn.onclick = () => {
+          flushPendingDrafts();
+          catFilter = '';
+          starFilter = 0;
           if(st.render) st.render();
         };
       });

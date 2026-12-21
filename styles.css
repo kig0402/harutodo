@@ -1652,7 +1652,9 @@ html.dark .journal-week-day-card{background:#18202c;border-color:#2a3444}
 .jcal-cell{height:44px;border:1px solid transparent;border-radius:10px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:background .12s,border-color .12s}
 .jcal-cell:hover:not(.empty){background:rgba(148,163,184,.1)}
 .jcal-cell.today{background:rgba(45,127,249,.09)}
+.jcal-cell.has-match{background:rgba(245,158,11,.13)}
 .jcal-cell.selected{background:rgba(45,127,249,.16);border-color:var(--blue)}
+.jtimeline-row.is-sel{background:rgba(45,127,249,.07);border-radius:8px;padding-left:6px;padding-right:6px}
 .jcal-cell.empty{cursor:default}
 .jcal-day-num{font-size:13px;font-weight:700;color:var(--ink);line-height:1}
 .jcal-mark-empty{height:10px}
