@@ -313,8 +313,17 @@
     }, 245);
   }
 
+  function blurActiveInput(){
+    try{
+      const ae = document.activeElement;
+      if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) ae.blur();
+    }catch(_){}
+    document.body.classList.remove('kb-open');
+  }
+
   function jumpToDate(ymd, nextMode){
     flushPendingDrafts();
+    blurActiveInput();
     monthSelectedDay = '';
     cursorDate = ymd;
     if(nextMode) mode = nextMode;
@@ -322,6 +331,20 @@
     saveUiState();
     const st = getState();
     if(st.render) st.render();
+    setTimeout(() => document.body.classList.remove('kb-open'), 60);
+  }
+
+  function goToday(){
+    flushPendingDrafts();
+    blurActiveInput();
+    const st = getState();
+    const todayKey = st.dayKey ? st.dayKey(st.now || new Date()) : toYmd(new Date());
+    cursorDate = todayKey;
+    monthSelectedDay = '';
+    searchQuery = '';
+    if(st.render) st.render();
+    const panel = document.querySelector('#journalView .journal-panel.current');
+    if(panel) panel.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function renderFilterChipsHtml(){
@@ -847,18 +870,12 @@
     switching = false;
 
     const todayBtn = root.querySelector('[data-j-today]');
-    if(todayBtn) todayBtn.onclick = () => {
-      flushPendingDrafts();
-      const todayKey = st.dayKey ? st.dayKey(st.now || new Date()) : toYmd(new Date());
-      cursorDate = todayKey;
-      monthSelectedDay = '';
-      searchQuery = '';
-      if(st.render) st.render();
-    };
+    if(todayBtn) todayBtn.onclick = () => goToday();
 
     root.querySelectorAll('[data-j-mode]').forEach(btn => {
       btn.onclick = () => {
         flushPendingDrafts();
+        blurActiveInput();
         mode = btn.dataset.jMode;
         monthSelectedDay = '';
         saveUiState();
@@ -891,11 +908,20 @@
         if(pagerBox) pagerBox.hidden = false;
       }
     };
-    if(searchInp) searchInp.addEventListener('input', syncSearchUi);
+    if(searchInp){
+      searchInp.addEventListener('input', syncSearchUi);
+      searchInp.addEventListener('keydown', e => {
+        if(e.key === 'Enter' && !e.isComposing){
+          e.preventDefault();
+          blurActiveInput();
+        }
+      });
+    }
     if(searchClear){
       searchClear.onclick = () => {
-        if(searchInp){ searchInp.value = ''; searchInp.focus(); }
+        if(searchInp) searchInp.value = '';
         syncSearchUi();
+        blurActiveInput();
       };
     }
     if(searchResBox && !searchResBox.hidden) bindSearchResultClicks(searchResBox);
@@ -1101,6 +1127,7 @@
       ensureCursor();
     },
     renderView,
-    bind
+    bind,
+    goToday
   };
 })();

@@ -1465,6 +1465,9 @@ body[data-view="journal"] #app,body[data-view="journal"] .layout{height:100%;min
 }
 @media(max-width:680px){
   .main[data-active-view="journal"]{padding:14px 0 calc(78px + env(safe-area-inset-bottom,0px)) 0}
+  body.kb-open .main[data-active-view="journal"]{padding-bottom:6px}
+  body.kb-open .main[data-active-view="journal"] .tab-scroll-area,
+  body.kb-open .main[data-active-view="journal"] .journal-panel{padding-bottom:10px}
   .main[data-active-view="journal"] .top{margin-bottom:10px}
   .main[data-active-view="journal"] .tab-scroll-area{padding-bottom:32px}
   .journal-card,.journal-stats-card,.journal-week-day-card{padding:11px 10px;border-radius:12px}
