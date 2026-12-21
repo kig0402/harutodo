@@ -390,12 +390,11 @@
       if(item){
         const isWork = item.category !== 'personal';
         const sVal = Number(item.stars) || 1;
-        html += `<div class="journal-slot filled" data-j-slot-id="${esc(item.id)}" data-j-slot-date="${esc(ymd)}">
+        html += `<div class="journal-slot filled" data-j-open-detail="${esc(item.id)}" data-j-date="${esc(ymd)}" role="button" tabindex="0">
           <span class="journal-slot-num">${i+1}</span>
-          <button type="button" class="jcat-badge ${isWork?'work':'personal'}" data-j-toggle-cat="${esc(item.id)}" data-j-date="${esc(ymd)}" title="구분 전환 (업무/개인)">${isWork?'업무':'개인'}</button>
-          <div class="journal-slot-text" data-j-open-detail="${esc(item.id)}" data-j-date="${esc(ymd)}" role="button" tabindex="0">${esc(item.text)}</div>
-          <button type="button" class="jstar-btn s${sVal}" data-j-cycle-star="${esc(item.id)}" data-j-date="${esc(ymd)}" title="별점 변경 (★→★★→★★★)">${starsText(sVal)}</button>
-          <button type="button" class="jslot-del-btn" data-j-del-id="${esc(item.id)}" data-j-date="${esc(ymd)}" aria-label="기록 삭제" title="삭제">×</button>
+          <span class="jcat-badge ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
+          <div class="journal-slot-text">${esc(item.text)}</div>
+          <span class="jstar-btn s${sVal}">${starsText(sVal)}</span>
         </div>`;
       } else {
         const isNextEmpty = i === logs.length;
@@ -529,10 +528,10 @@
         ${filtered.length ? `<div class="journal-week-log-list">${filtered.map(item => {
           const isWork = item.category !== 'personal';
           const sVal = Number(item.stars) || 1;
-          return `<div class="journal-log-line">
-            <button type="button" class="jcat-badge ${isWork?'work':'personal'}" data-j-toggle-cat="${esc(item.id)}" data-j-date="${ymd}">${isWork?'업무':'개인'}</button>
-            <span class="journal-log-text" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">${esc(item.text)}</span>
-            <button type="button" class="jstar-btn s${sVal}" data-j-cycle-star="${esc(item.id)}" data-j-date="${ymd}">${starsText(sVal)}</button>
+          return `<div class="journal-log-line" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">
+            <span class="jcat-badge ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
+            <span class="journal-log-text">${esc(item.text)}</span>
+            <span class="jstar-btn s${sVal}">${starsText(sVal)}</span>
           </div>`;
         }).join('')}</div>` : ''}
       </div>`;
