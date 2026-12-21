@@ -1430,3 +1430,25 @@ html.dark.todoist-theme .cal-wt-allday-task,html.dark.todoist-theme .cal-wt-bloc
 .weather-cell-ico{font-size:11px;margin-left:2px;line-height:1}
 html.dark .weather-mini-badge{background:rgba(255,255,255,.12);color:#cbd5e1}
 html.dark.custom-theme .weather-mini-badge{background:rgba(255,255,255,.16);color:#ffffff}
+/* Today & Upcoming Work/Personal filter pills */
+.today-bar-left{display:inline-flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.next-head-left{display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.next-view .heading{align-items:center}
+.cat-filter-group{display:inline-flex;align-items:center;gap:4px;flex:none}
+.cat-filter-pill{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#ffffff;color:var(--muted);font-size:11.5px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;transition:all .15s}
+.cat-filter-pill:hover{background:#f4f6fa;color:var(--ink)}
+.cat-filter-pill.active.work{background:#f5ede5;border-color:#b07d4f;color:#7a4d24}
+.cat-filter-pill.active.personal{background:#eaf7ee;border-color:#22c55e;color:#15803d}
+html.dark .cat-filter-pill{background:#232c3b;border-color:#2e3a4d;color:#94a3b8}
+html.dark .cat-filter-pill.active.work{background:rgba(212,154,106,.22);border-color:rgba(212,154,106,.55);color:#e8b689}
+html.dark .cat-filter-pill.active.personal{background:rgba(74,222,128,.18);border-color:rgba(74,222,128,.5);color:#4ade80}
+html.custom-theme:not(.dark) .cat-filter-pill{background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.14);color:#334155;backdrop-filter:blur(6px)}
+html.custom-theme:not(.dark) .cat-filter-pill.active.work{background:rgba(245,237,229,.88);border-color:#b07d4f;color:#7a4d24}
+html.custom-theme:not(.dark) .cat-filter-pill.active.personal{background:rgba(234,247,238,.88);border-color:#22c55e;color:#15803d}
+html.dark.custom-theme .cat-filter-pill{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.88)}
+@media (max-width:680px){
+  .today-bar-left{gap:6px}
+  .next-head-left{gap:8px}
+  .cat-filter-pill{height:24px;padding:0 7.5px;font-size:11px;gap:3px}
+  .cat-filter-pill .cal-dot{width:6px;height:6px}
+}
