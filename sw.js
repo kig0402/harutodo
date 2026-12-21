@@ -1,6 +1,6 @@
-const CACHE = 'haru-mobile-v404';
+const CACHE = 'haru-mobile-v405';
 const APP_ROOT = new URL('./', self.registration.scope);
-const CORE = ['', 'index.html', 'styles.css?v=404', 'stats.js?v=404', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
+const CORE = ['', 'index.html', 'styles.css?v=405', 'stats.js?v=405', 'journal.js?v=405', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, APP_ROOT).href);
 const APP_INDEX = new URL('index.html', APP_ROOT).href;
 
@@ -61,7 +61,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (req.mode === 'navigate' || url.pathname.endsWith('/styles.css') || url.pathname.endsWith('/stats.js')) {
+  if (req.mode === 'navigate' || url.pathname.endsWith('/styles.css') || url.pathname.endsWith('/stats.js') || url.pathname.endsWith('/journal.js')) {
     event.respondWith(
       fetch(req).then(res => {
         if (res && res.ok) {
