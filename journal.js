@@ -10,6 +10,8 @@
   let searchQuery = '';
   let draftCategory = 'work';
   let monthSelectedDay = '';
+  let yearChartMode = 'stars'; // 'stars' | 'category'
+  let yearStar3Cat = ''; // '' | 'work' | 'personal'
   let switching = false;
 
   function loadUiState(){
@@ -676,8 +678,13 @@
     const y = parseYmd(targetDate).getFullYear();
     const yearPrefix = `${y}-`;
     const map = getLogsMap();
-    const monthStats = Array.from({ length: 12 }, () => ({ total: 0, star3: 0 }));
-    const timelineItems = [];
+    const nowDate = st.now || new Date();
+    const nowYear = nowDate.getFullYear();
+    const nowMonth = nowDate.getMonth();
+
+    const monthStats = Array.from({ length: 12 }, () => ({ total: 0, s1: 0, s2: 0, s3: 0, work: 0, personal: 0 }));
+    const allYearItems = [];
+    const star3Entries = [];
 
     Object.keys(map).sort().forEach(ymd => {
       if(!ymd.startsWith(yearPrefix)) return;
@@ -685,59 +692,108 @@
       if(mIdx < 0 || mIdx > 11) return;
       const arr = Array.isArray(map[ymd]) ? map[ymd] : [];
       arr.forEach(item => {
-        if(!matchesFilter(item)) return;
-        monthStats[mIdx].total++;
-        if((Number(item.stars) || 1) === 3) monthStats[mIdx].star3++;
-        timelineItems.push({ ymd, item });
+        const sv = Number(item.stars) || 1;
+        const isPersonal = item.category === 'personal';
+        const ms = monthStats[mIdx];
+        ms.total++;
+        if(sv === 3) ms.s3++;
+        else if(sv === 2) ms.s2++;
+        else ms.s1++;
+        if(isPersonal) ms.personal++;
+        else ms.work++;
+        allYearItems.push(item);
+        if(sv === 3) star3Entries.push({ ymd, item });
       });
     });
 
-    const curMonthIdx = parseYmd(targetDate).getMonth();
-    const gridHtml = monthStats.map((ms, idx) => {
+    const maxTotal = Math.max(1, ...monthStats.map(ms => ms.total));
+    const MAX_BAR_H = 104;
+    const isCatMode = yearChartMode === 'category';
+
+    const legendHtml = isCatMode
+      ? `<div class="jychart-legend">
+          <span class="jychart-leg-item"><i class="jychart-leg-dot work"></i>업무</span>
+          <span class="jychart-leg-item"><i class="jychart-leg-dot personal"></i>개인</span>
+        </div>`
+      : `<div class="jychart-legend">
+          <span class="jychart-leg-item"><i class="jychart-leg-dot s1"></i>★</span>
+          <span class="jychart-leg-item"><i class="jychart-leg-dot s2"></i>★★</span>
+          <span class="jychart-leg-item"><i class="jychart-leg-dot s3"></i>★★★</span>
+        </div>`;
+
+    const barsHtml = monthStats.map((ms, idx) => {
       const mStr = String(idx + 1).padStart(2, '0');
-      const density = ms.total === 0 ? 0 : ms.total <= 5 ? 1 : ms.total <= 15 ? 2 : 3;
-      return `<button type="button" class="jyear-month-card density-${density}${idx===curMonthIdx?' is-cur':''}" data-j-jump-month="${y}-${mStr}-01">
-        <div class="jyear-m-name">${idx + 1}월</div>
-        <div class="jyear-m-cnt">${ms.total}건</div>
-        <div class="jyear-m-star3">${ms.star3 > 0 ? '★★★ ' + ms.star3 : '&nbsp;'}</div>
+      const isNowMonth = (y === nowYear && idx === nowMonth);
+      let stackHtml = '<div class="jychart-stack is-empty"></div>';
+      if(ms.total > 0){
+        const totalH = Math.max(8, Math.round((ms.total / maxTotal) * MAX_BAR_H));
+        if(isCatMode){
+          const wPct = (ms.work / ms.total) * 100;
+          const pPct = (ms.personal / ms.total) * 100;
+          stackHtml = `<div class="jychart-stack" style="height:${totalH}px">
+            ${ms.work ? `<div class="jychart-seg-bar work" style="height:${wPct.toFixed(2)}%"></div>` : ''}
+            ${ms.personal ? `<div class="jychart-seg-bar personal" style="height:${pPct.toFixed(2)}%"></div>` : ''}
+          </div>`;
+        } else {
+          const p1 = (ms.s1 / ms.total) * 100;
+          const p2 = (ms.s2 / ms.total) * 100;
+          const p3 = (ms.s3 / ms.total) * 100;
+          stackHtml = `<div class="jychart-stack" style="height:${totalH}px">
+            ${ms.s1 ? `<div class="jychart-seg-bar s1" style="height:${p1.toFixed(2)}%"></div>` : ''}
+            ${ms.s2 ? `<div class="jychart-seg-bar s2" style="height:${p2.toFixed(2)}%"></div>` : ''}
+            ${ms.s3 ? `<div class="jychart-seg-bar s3" style="height:${p3.toFixed(2)}%"></div>` : ''}
+          </div>`;
+        }
+      }
+      return `<button type="button" class="jychart-col${isNowMonth?' is-now-month':''}" data-j-jump-month="${y}-${mStr}-01" aria-label="${idx+1}월 ${ms.total}건">
+        <div class="jychart-plot">
+          <span class="jychart-cnt">${ms.total > 0 ? ms.total : ''}</span>
+          ${stackHtml}
+        </div>
+        <span class="jychart-lbl">${idx + 1}${isNowMonth ? '<i class="jychart-now-dot"></i>' : ''}</span>
       </button>`;
     }).join('');
 
-    const timelineTitle = starFilter === 3
-      ? `🏆 ${y}년 핵심 사건 연표 (★★★)`
-      : `📜 ${y}년 기록 타임라인`;
+    const shownStar3 = star3Entries.filter(({ item }) => {
+      if(!yearStar3Cat) return true;
+      return yearStar3Cat === 'personal' ? item.category === 'personal' : item.category !== 'personal';
+    });
 
-    const timelineHtml = timelineItems.length ? timelineItems.map(({ ymd, item }) => {
+    const star3Html = shownStar3.length ? shownStar3.map(({ ymd, item }) => {
       const isWork = item.category !== 'personal';
-      const sVal = Number(item.stars) || 1;
-      return `<div class="jtimeline-row">
-        <div class="jtimeline-date" data-j-jump-day="${ymd}" role="button" tabindex="0">${fmtDateShort(ymd)}</div>
-        <div class="jtimeline-body" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">
-          <span class="jcat-mini ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
-          <span class="jtimeline-text">${esc(item.text)}</span>
-          <span class="jstar-mini s${sVal}">${starsText(sVal)}</span>
-        </div>
+      const mmdd = `${ymd.slice(5, 7)}.${ymd.slice(8, 10)}`;
+      return `<div class="jy3-row" data-j-jump-day="${ymd}" role="button" tabindex="0">
+        <span class="jy3-date">${mmdd}</span>
+        <span class="jcat-mini ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
+        <span class="jy3-text">${esc(item.text)}</span>
       </div>`;
-    }).join('') : `<div class="journal-import-empty">${starFilter === 3 ? '아직 ★★★ 핵심 사건 기록이 없어요.' : '조건에 맞는 연간 기록이 없어요.'}</div>`;
+    }).join('') : `<div class="jy3-empty">${star3Entries.length ? '선택한 구분에 해당하는 ★★★ 핵심 사건이 없어요.' : '별 3개(★★★)로 표시한 올해의 핵심 사건이 여기에 모입니다.'}</div>`;
 
     return `<div class="journal-yearly-wrap">
-      ${renderFilterChipsHtml()}
       <section class="journal-card">
-        <div class="journal-card-head">
-          <span class="journal-card-title">${y}년 월별 기록</span>
-          <small style="color:var(--muted)">월을 누르면 월간 보기로 이동</small>
+        <div class="jychart-head">
+          <span class="journal-card-title">${y}년 월별 기록 흐름</span>
+          <div class="jychart-seg" role="group" aria-label="차트 기준 선택">
+            <button type="button" class="jychart-seg-btn${!isCatMode?' active':''}" data-j-ychart-mode="stars">별점별</button>
+            <button type="button" class="jychart-seg-btn${isCatMode?' active':''}" data-j-ychart-mode="category">업무·개인</button>
+          </div>
         </div>
-        <div class="jyear-grid">${gridHtml}</div>
+        ${legendHtml}
+        <div class="jychart-bars">${barsHtml}</div>
       </section>
 
-      ${renderStatsCardHtml(timelineItems.map(x => x.item), `${y}년`)}
+      ${renderStatsCardHtml(allYearItems, `${y}년`)}
 
       <section class="journal-card">
-        <div class="journal-card-head">
-          <span class="journal-card-title">${timelineTitle}</span>
-          <small style="color:var(--muted)">${timelineItems.length}건</small>
+        <div class="jy3-head">
+          <span class="journal-card-title">🏆 ★★★ 핵심 사건 연표 <small>${shownStar3.length}건</small></span>
+          <div class="jy3-chips" role="group" aria-label="핵심 사건 구분 필터">
+            <button type="button" class="jy3-chip${yearStar3Cat===''?' active':''}" data-j-y3-cat="">전체</button>
+            <button type="button" class="jy3-chip work${yearStar3Cat==='work'?' active':''}" data-j-y3-cat="work">업무</button>
+            <button type="button" class="jy3-chip personal${yearStar3Cat==='personal'?' active':''}" data-j-y3-cat="personal">개인</button>
+          </div>
         </div>
-        <div class="jtimeline-list">${timelineHtml}</div>
+        <div class="jtimeline-list">${star3Html}</div>
       </section>
     </div>`;
   }
@@ -1052,6 +1108,20 @@
 
       curPanel.querySelectorAll('[data-j-jump-month]').forEach(btn => {
         btn.onclick = () => jumpToDate(btn.dataset.jJumpMonth, 'monthly');
+      });
+
+      curPanel.querySelectorAll('[data-j-ychart-mode]').forEach(btn => {
+        btn.onclick = () => {
+          yearChartMode = btn.dataset.jYchartMode === 'category' ? 'category' : 'stars';
+          if(st.render) st.render();
+        };
+      });
+
+      curPanel.querySelectorAll('[data-j-y3-cat]').forEach(btn => {
+        btn.onclick = () => {
+          yearStar3Cat = btn.dataset.jY3Cat || '';
+          if(st.render) st.render();
+        };
       });
     }
 
