@@ -698,9 +698,9 @@
       <div class="journal-search-results tab-scroll-area" id="journalSearchResults" ${searchQuery.trim() ? '' : 'hidden'}>${searchResHtml}</div>
       <div class="journal-pager" id="journalPager" ${searchQuery.trim() ? 'hidden' : ''}>
         <div class="journal-track" id="journalTrack">
-          <div class="journal-panel prev tab-scroll-area" aria-hidden="true">${prevHtml}</div>
-          <div class="journal-panel current tab-scroll-area">${curHtml}</div>
-          <div class="journal-panel next tab-scroll-area" aria-hidden="true">${nextHtml}</div>
+          <div class="journal-panel prev" aria-hidden="true">${prevHtml}</div>
+          <div class="journal-panel current">${curHtml}</div>
+          <div class="journal-panel next" aria-hidden="true">${nextHtml}</div>
         </div>
       </div>
     </section>`;
