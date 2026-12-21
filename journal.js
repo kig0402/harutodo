@@ -163,19 +163,106 @@
     if(!skipRender && st.render) st.render();
   }
 
+  function openLogDetailModal(ymd, id){
+    flushPendingDrafts();
+    const st = getState();
+    const esc = st.esc || (s => String(s || ''));
+    const logs = getLogsForDate(ymd);
+    const item = logs.find(x => x.id === id);
+    if(!item) return;
+
+    let editCat = item.category === 'personal' ? 'personal' : 'work';
+    let editStars = [1, 2, 3].includes(Number(item.stars)) ? Number(item.stars) : 1;
+
+    document.querySelector('.journal-detail-back')?.remove();
+    const back = document.createElement('div');
+    back.className = 'modal-back journal-detail-back';
+    back.innerHTML = `<div class="modal journal-detail-modal" role="dialog" aria-modal="true" aria-label="기록 상세정보">
+      <div class="jmodal-head">
+        <div>
+          <div class="jmodal-date">${esc(fmtDateFull(ymd))}</div>
+          <h2>기록 상세정보</h2>
+        </div>
+        <button type="button" class="jmodal-close" data-jmodal-close aria-label="닫기">×</button>
+      </div>
+      <div class="jmodal-controls">
+        <div class="jmodal-ctrl-row">
+          <span class="jmodal-lbl">구분</span>
+          <div class="jmodal-seg">
+            <button type="button" class="jmodal-pill work${editCat==='work'?' active':''}" data-jm-cat="work">업무</button>
+            <button type="button" class="jmodal-pill personal${editCat==='personal'?' active':''}" data-jm-cat="personal">개인</button>
+          </div>
+        </div>
+        <div class="jmodal-ctrl-row">
+          <span class="jmodal-lbl">중요도</span>
+          <div class="jmodal-seg">
+            <button type="button" class="jmodal-pill star${editStars===1?' active':''}" data-jm-star="1">★</button>
+            <button type="button" class="jmodal-pill star${editStars===2?' active':''}" data-jm-star="2">★★</button>
+            <button type="button" class="jmodal-pill star${editStars===3?' active':''}" data-jm-star="3">★★★</button>
+          </div>
+        </div>
+      </div>
+      <label class="jmodal-lbl" for="journalDetailText" style="display:block;margin-bottom:6px">기록 내용</label>
+      <textarea id="journalDetailText" class="jmodal-textarea" rows="5" placeholder="기록 내용을 입력하세요...">${esc(item.text)}</textarea>
+      <div class="jmodal-actions">
+        <button type="button" class="danger jmodal-del-btn" data-jm-delete>삭제</button>
+        <div class="jmodal-actions-right">
+          <button type="button" class="cancel" data-jmodal-close>취소</button>
+          <button type="button" class="save" data-jm-save>저장</button>
+        </div>
+      </div>
+    </div>`;
+
+    document.body.appendChild(back);
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKey);
+      back.remove();
+    };
+    const onKey = e => { if(e.key === 'Escape') closeModal(); };
+    document.addEventListener('keydown', onKey);
+    back.onclick = e => { if(e.target === back) closeModal(); };
+    back.querySelectorAll('[data-jmodal-close]').forEach(b => b.onclick = closeModal);
+
+    back.querySelectorAll('[data-jm-cat]').forEach(b => {
+      b.onclick = () => {
+        editCat = b.dataset.jmCat === 'personal' ? 'personal' : 'work';
+        back.querySelectorAll('[data-jm-cat]').forEach(x => x.classList.toggle('active', x.dataset.jmCat === editCat));
+      };
+    });
+    back.querySelectorAll('[data-jm-star]').forEach(b => {
+      b.onclick = () => {
+        editStars = Number(b.dataset.jmStar) || 1;
+        back.querySelectorAll('[data-jm-star]').forEach(x => x.classList.toggle('active', Number(x.dataset.jmStar) === editStars));
+      };
+    });
+
+    const ta = back.querySelector('#journalDetailText');
+    const saveBtn = back.querySelector('[data-jm-save]');
+    if(saveBtn){
+      saveBtn.onclick = () => {
+        const nextText = String(ta?.value || '').trim();
+        if(!nextText){
+          if(st.showNotice) st.showNotice('기록 내용을 입력해 주세요.');
+          return;
+        }
+        updateLogEntry(ymd, id, { text: nextText, category: editCat, stars: editStars });
+        closeModal();
+      };
+    }
+    const delBtn = back.querySelector('[data-jm-delete]');
+    if(delBtn){
+      delBtn.onclick = () => {
+        if(!confirm('이 기록을 삭제할까요?')) return;
+        deleteLogEntry(ymd, id);
+        closeModal();
+      };
+    }
+  }
+
   function flushPendingDrafts(){
     const root = document.getElementById('journalView');
     if(!root) return false;
     let savedAny = false;
-    root.querySelectorAll('.journal-panel.current .journal-slot-inp').forEach(inp => {
-      const orig = inp.dataset.origVal ?? '';
-      const val = inp.value.trim();
-      if(val !== orig){
-        inp.dataset.origVal = val;
-        updateLogEntry(inp.dataset.jDate, inp.dataset.jEditId, { text: val }, true);
-        savedAny = true;
-      }
-    });
     root.querySelectorAll('.journal-panel.current .journal-slot-add-inp').forEach(inp => {
       const val = inp.value.trim();
       if(val){
@@ -306,7 +393,7 @@
         html += `<div class="journal-slot filled" data-j-slot-id="${esc(item.id)}" data-j-slot-date="${esc(ymd)}">
           <span class="journal-slot-num">${i+1}</span>
           <button type="button" class="jcat-badge ${isWork?'work':'personal'}" data-j-toggle-cat="${esc(item.id)}" data-j-date="${esc(ymd)}" title="구분 전환 (업무/개인)">${isWork?'업무':'개인'}</button>
-          <input type="text" class="journal-slot-inp" value="${esc(item.text)}" data-orig-val="${esc(item.text)}" data-j-edit-id="${esc(item.id)}" data-j-date="${esc(ymd)}" placeholder="기록 내용 입력" aria-label="핵심 기록 ${i+1}"${readonly?' tabindex="-1"':''}>
+          <div class="journal-slot-text" data-j-open-detail="${esc(item.id)}" data-j-date="${esc(ymd)}" role="button" tabindex="0">${esc(item.text)}</div>
           <button type="button" class="jstar-btn s${sVal}" data-j-cycle-star="${esc(item.id)}" data-j-date="${esc(ymd)}" title="별점 변경 (★→★★→★★★)">${starsText(sVal)}</button>
           <button type="button" class="jslot-del-btn" data-j-del-id="${esc(item.id)}" data-j-date="${esc(ymd)}" aria-label="기록 삭제" title="삭제">×</button>
         </div>`;
@@ -444,7 +531,7 @@
           const sVal = Number(item.stars) || 1;
           return `<div class="journal-log-line">
             <button type="button" class="jcat-badge ${isWork?'work':'personal'}" data-j-toggle-cat="${esc(item.id)}" data-j-date="${ymd}">${isWork?'업무':'개인'}</button>
-            <span class="journal-log-text" data-j-jump-day="${ymd}">${esc(item.text)}</span>
+            <span class="journal-log-text" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">${esc(item.text)}</span>
             <button type="button" class="jstar-btn s${sVal}" data-j-cycle-star="${esc(item.id)}" data-j-date="${ymd}">${starsText(sVal)}</button>
           </div>`;
         }).join('')}</div>` : ''}
@@ -558,9 +645,9 @@
     const timelineHtml = timelineItems.length ? timelineItems.map(({ ymd, item }) => {
       const isWork = item.category !== 'personal';
       const sVal = Number(item.stars) || 1;
-      return `<div class="jtimeline-row" data-j-jump-day="${ymd}" role="button" tabindex="0">
-        <div class="jtimeline-date">${fmtDateShort(ymd)}</div>
-        <div class="jtimeline-body">
+      return `<div class="jtimeline-row">
+        <div class="jtimeline-date" data-j-jump-day="${ymd}" role="button" tabindex="0">${fmtDateShort(ymd)}</div>
+        <div class="jtimeline-body" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">
           <span class="jcat-mini ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
           <span class="jtimeline-text">${esc(item.text)}</span>
           <span class="jstar-mini s${sVal}">${starsText(sVal)}</span>
@@ -833,21 +920,11 @@
         });
       });
 
-      curPanel.querySelectorAll('.journal-slot-inp').forEach(inp => {
-        const commit = () => {
-          const orig = inp.dataset.origVal ?? '';
-          const val = inp.value.trim();
-          if(val === orig) return;
-          inp.dataset.origVal = val;
-          updateLogEntry(inp.dataset.jDate, inp.dataset.jEditId, { text: val });
+      curPanel.querySelectorAll('[data-j-open-detail]').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          openLogDetailModal(el.dataset.jDate, el.dataset.jOpenDetail);
         };
-        inp.addEventListener('blur', commit);
-        inp.addEventListener('keydown', e => {
-          if(e.key === 'Enter' && !e.isComposing){
-            e.preventDefault();
-            inp.blur();
-          }
-        });
       });
 
       curPanel.querySelectorAll('[data-j-toggle-cat]').forEach(btn => {

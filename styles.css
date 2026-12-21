@@ -1517,7 +1517,39 @@ html.dark .journal-slot.filled,html.dark .journal-slot.empty.next-empty{backgrou
 .journal-slot-num{width:20px;height:20px;border-radius:50%;background:rgba(148,163,184,.18);color:var(--muted);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .journal-slot.filled .journal-slot-num{background:rgba(245,158,11,.16);color:#d97706}
 .journal-slot-inp,.journal-slot-add-inp{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font-size:14px;font-weight:550;outline:none;padding:3px 2px}
+.journal-slot-text{flex:1;min-width:0;color:var(--ink);font-size:14px;font-weight:550;line-height:1.38;padding:3px 2px;cursor:pointer;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .journal-slot-add-inp::placeholder,.journal-slot-placeholder{color:var(--muted);font-size:13px}
+/* Journal Detail Modal */
+.journal-detail-modal{max-width:460px;width:calc(100vw - 24px);padding:18px 16px}
+.jmodal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.jmodal-date{font-size:12px;font-weight:750;color:var(--muted);margin-bottom:2px}
+.jmodal-head h2{margin:0;font-size:18px;font-weight:800;color:var(--ink)}
+.jmodal-close{width:32px;height:32px;border:0;border-radius:50%;background:#f3f5f8;color:var(--muted);font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+html.dark .jmodal-close{background:#232c3b;color:#cbd5e1}
+.jmodal-controls{display:flex;flex-direction:column;gap:9px;margin-bottom:14px;padding:10px 12px;border-radius:12px;background:#f8f9fb;border:1px solid var(--line)}
+html.dark .jmodal-controls{background:#141a24;border-color:#2a3444}
+.jmodal-ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.jmodal-lbl{font-size:12.5px;font-weight:750;color:var(--muted)}
+.jmodal-seg{display:inline-flex;align-items:center;gap:6px}
+.jmodal-pill{height:29px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12.5px;font-weight:750;cursor:pointer;transition:all .15s}
+.jmodal-pill.work.active{background:#b07d4f;border-color:#b07d4f;color:#fff}
+.jmodal-pill.personal.active{background:#16a34a;border-color:#16a34a;color:#fff}
+.jmodal-pill.star.active{background:#f59e0b;border-color:#f59e0b;color:#fff}
+html.dark .jmodal-pill{background:#1d2636;border-color:#2e3a4d;color:#94a3b8}
+html.dark .jmodal-pill.work.active{background:#b07d4f;border-color:#b07d4f;color:#fff}
+html.dark .jmodal-pill.personal.active{background:#16a34a;border-color:#16a34a;color:#fff}
+html.dark .jmodal-pill.star.active{background:#d97706;border-color:#d97706;color:#fff}
+.jmodal-textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink);font-family:inherit;font-size:14.5px;line-height:1.5;resize:vertical;min-height:110px;outline:none}
+.jmodal-textarea:focus{border-color:var(--blue)}
+html.dark .jmodal-textarea{background:#141a24;border-color:#2e3a4d;color:#f1f5f9}
+.jmodal-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+.jmodal-actions-right{display:inline-flex;align-items:center;gap:8px}
+.jmodal-actions button{height:38px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:750;cursor:pointer;border:0}
+.jmodal-actions .cancel{background:#f1f5f9;color:var(--ink)}
+.jmodal-actions .save{background:var(--blue);color:#fff}
+.jmodal-actions .danger{background:rgba(239,68,68,.12);color:#dc2626}
+html.dark .jmodal-actions .cancel{background:#232c3b;color:#e2e8f0}
+html.dark .jmodal-actions .danger{background:rgba(239,68,68,.2);color:#f87171}
 .jcat-badge{height:24px;padding:0 8px;border-radius:999px;border:1px solid transparent;font-size:11px;font-weight:800;cursor:pointer;flex:none;white-space:nowrap;transition:transform .1s}
 .jcat-badge:active{transform:scale(.94)}
 .jcat-badge.work{background:#f5ede5;border-color:#d4b18e;color:#7a4d24}
