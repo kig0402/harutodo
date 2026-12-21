@@ -9,6 +9,7 @@
   let starFilter = 0; // 0 | 1 | 2 | 3
   let searchQuery = '';
   let draftCategory = 'work';
+  let monthSelectedDay = '';
   let switching = false;
 
   function loadUiState(){
@@ -293,6 +294,7 @@
   function animateStepPeriod(dir){
     if(switching || !dir) return;
     flushPendingDrafts();
+    monthSelectedDay = '';
     const track = document.querySelector('#journalView .journal-track');
     const nextDate = shiftCursor(cursorDate, mode, dir);
     const st = getState();
@@ -313,6 +315,7 @@
 
   function jumpToDate(ymd, nextMode){
     flushPendingDrafts();
+    monthSelectedDay = '';
     cursorDate = ymd;
     if(nextMode) mode = nextMode;
     searchQuery = '';
@@ -555,6 +558,7 @@
     const allMonthItems = [];
     const filteredMonthEntries = [];
     const hasFilter = Boolean(catFilter || starFilter);
+    const activeSelDay = (!readonly && monthSelectedDay && monthSelectedDay.startsWith(ymPrefix)) ? monthSelectedDay : '';
 
     const cells = [];
     for(let i = 0; i < firstDow; i++) cells.push('<div class="jcal-cell empty"></div>');
@@ -571,7 +575,7 @@
         const sv = Number(it.stars) || 1;
         if(sv > maxStar) maxStar = sv;
       }
-      const isSelected = ymd === targetDate;
+      const isSelected = Boolean(activeSelDay && ymd === activeSelDay);
       const isToday = ymd === todayKey;
       const dowCls = dow === 0 ? ' is-sun' : dow === 6 ? ' is-sat' : '';
       const matchCls = (hasFilter && filtered.length) ? ' has-match' : '';
@@ -587,14 +591,24 @@
     }
 
     let detailSectionHtml = '';
-    if(hasFilter){
+    if(activeSelDay){
+      detailSectionHtml = `<section class="journal-card journal-month-detail">
+        <div class="journal-card-head">
+          <span class="journal-card-title">${fmtDateFull(activeSelDay)}</span>
+          <div style="display:inline-flex;align-items:center;gap:8px">
+            <button type="button" class="journal-link-btn" data-j-clear-month-day>월 전체</button>
+            <button type="button" class="journal-link-btn" data-j-jump-day="${activeSelDay}">일간 ›</button>
+          </div>
+        </div>
+        ${renderSlotsEditorHtml(activeSelDay, { compact: true, readonly })}
+      </section>`;
+    } else {
       const filterDesc = [catFilter === 'work' ? '업무' : catFilter === 'personal' ? '개인' : '', starFilter ? starsText(starFilter) : ''].filter(Boolean).join(' · ');
       const ordered = filteredMonthEntries;
       const rowsHtml = ordered.length ? ordered.map(({ ymd, item }) => {
         const isWork = item.category !== 'personal';
         const sVal = Number(item.stars) || 1;
-        const isSelDay = ymd === targetDate;
-        return `<div class="jtimeline-row${isSelDay?' is-sel':''}">
+        return `<div class="jtimeline-row">
           <div class="jtimeline-date" data-j-jump-day="${ymd}" role="button" tabindex="0">${fmtDateShort(ymd)}</div>
           <div class="jtimeline-body" data-j-open-detail="${esc(item.id)}" data-j-date="${ymd}" role="button" tabindex="0">
             <span class="jcat-mini ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
@@ -602,22 +616,14 @@
             <span class="jstar-mini s${sVal}">${starsText(sVal)}</span>
           </div>
         </div>`;
-      }).join('') : `<div class="journal-import-empty">${m+1}월에 조건(${esc(filterDesc)})에 맞는 기록이 없어요.</div>`;
+      }).join('') : `<div class="journal-import-empty">${hasFilter ? `${m+1}월에 조건(${esc(filterDesc)})에 맞는 기록이 없어요.` : `${m+1}월에 등록된 기록이 없어요. 날짜를 눌러 기록을 추가해 보세요.`}</div>`;
 
       detailSectionHtml = `<section class="journal-card journal-month-detail">
         <div class="journal-card-head">
-          <span class="journal-card-title">${m+1}월 ${esc(filterDesc)} 기록 <small>${ordered.length}건</small></span>
-          <button type="button" class="journal-link-btn" data-j-clear-filter>필터 해제</button>
+          <span class="journal-card-title">${m+1}월 ${hasFilter ? esc(filterDesc) + ' ' : '전체 '}기록 <small>${ordered.length}건</small></span>
+          ${hasFilter ? '<button type="button" class="journal-link-btn" data-j-clear-filter>필터 해제</button>' : '<small style="color:var(--muted)">날짜 터치 시 해당일만 보기</small>'}
         </div>
         <div class="jtimeline-list">${rowsHtml}</div>
-      </section>`;
-    } else {
-      detailSectionHtml = `<section class="journal-card journal-month-detail">
-        <div class="journal-card-head">
-          <span class="journal-card-title">${fmtDateFull(targetDate)}</span>
-          <button type="button" class="journal-link-btn" data-j-jump-day="${targetDate}">일정·할일 불러오기 ›</button>
-        </div>
-        ${renderSlotsEditorHtml(targetDate, { compact: true, readonly })}
       </section>`;
     }
 
@@ -845,6 +851,7 @@
       flushPendingDrafts();
       const todayKey = st.dayKey ? st.dayKey(st.now || new Date()) : toYmd(new Date());
       cursorDate = todayKey;
+      monthSelectedDay = '';
       searchQuery = '';
       if(st.render) st.render();
     };
@@ -853,6 +860,7 @@
       btn.onclick = () => {
         flushPendingDrafts();
         mode = btn.dataset.jMode;
+        monthSelectedDay = '';
         saveUiState();
         if(st.render) st.render();
       };
@@ -900,6 +908,7 @@
           flushPendingDrafts();
           const v = btn.dataset.jCat || '';
           catFilter = (catFilter === v) ? '' : v;
+          monthSelectedDay = '';
           if(st.render) st.render();
         };
       });
@@ -908,6 +917,7 @@
           flushPendingDrafts();
           const v = Number(btn.dataset.jStar) || 0;
           starFilter = (starFilter === v) ? 0 : v;
+          monthSelectedDay = '';
           if(st.render) st.render();
         };
       });
@@ -916,6 +926,14 @@
           flushPendingDrafts();
           catFilter = '';
           starFilter = 0;
+          monthSelectedDay = '';
+          if(st.render) st.render();
+        };
+      });
+      curPanel.querySelectorAll('[data-j-clear-month-day]').forEach(btn => {
+        btn.onclick = () => {
+          flushPendingDrafts();
+          monthSelectedDay = '';
           if(st.render) st.render();
         };
       });
@@ -995,7 +1013,13 @@
       curPanel.querySelectorAll('[data-j-select-day]').forEach(btn => {
         btn.onclick = () => {
           flushPendingDrafts();
-          cursorDate = btn.dataset.jSelectDay;
+          const clicked = btn.dataset.jSelectDay || '';
+          if(monthSelectedDay === clicked){
+            monthSelectedDay = '';
+          } else {
+            monthSelectedDay = clicked;
+            cursorDate = clicked;
+          }
           if(st.render) st.render();
         };
       });
