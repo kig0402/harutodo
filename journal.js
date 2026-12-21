@@ -9,6 +9,7 @@
   let starFilter = 0; // 0 | 1 | 2 | 3
   let searchQuery = '';
   let draftCategory = 'work';
+  let switching = false;
 
   function loadUiState(){
     try{
@@ -58,9 +59,15 @@
     d.setDate(Math.min(day, maxDay));
     return toYmd(d);
   }
+  function shiftCursor(ymd, m, dir){
+    if(m === 'daily') return addDays(ymd, dir);
+    if(m === 'weekly') return addDays(ymd, dir * 7);
+    if(m === 'monthly') return addMonths(ymd, dir);
+    return addYears(ymd, dir);
+  }
   function getWeekRange(ymd){
     const d = parseYmd(ymd);
-    const dow = d.getDay(); // 0=Sun..6=Sat
+    const dow = d.getDay();
     const diffToMon = dow === 0 ? -6 : 1 - dow;
     const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon);
     const days = [];
@@ -100,14 +107,14 @@
     return true;
   }
 
-  function addLogEntry(ymd, text, category, sourceType){
+  function addLogEntry(ymd, text, category, sourceType, skipRender){
     const st = getState();
     const clean = String(text || '').trim();
     if(!clean) return false;
     const map = getLogsMap();
     const cur = Array.isArray(map[ymd]) ? [...map[ymd]] : [];
     if(cur.length >= 3){
-      if(st.showNotice) st.showNotice('하루 핵심 기록은 최대 3개까지 작성할 수 있어요.');
+      if(!skipRender && st.showNotice) st.showNotice('하루 핵심 기록은 최대 3개까지 작성할 수 있어요.');
       return false;
     }
     const entry = {
@@ -116,16 +123,16 @@
       category: category === 'personal' ? 'personal' : 'work',
       stars: 1,
       sourceType: sourceType === 'event' || sourceType === 'todo' ? sourceType : 'manual',
-      createdAt: new Date().toISOString()
+      createdAt: Date.now()
     };
     cur.push(entry);
     map[ymd] = cur;
     if(st.saveDailyLogs) st.saveDailyLogs();
-    if(st.render) st.render();
+    if(!skipRender && st.render) st.render();
     return true;
   }
 
-  function updateLogEntry(ymd, id, patch){
+  function updateLogEntry(ymd, id, patch, skipRender){
     const st = getState();
     const map = getLogsMap();
     const cur = Array.isArray(map[ymd]) ? map[ymd] : [];
@@ -134,7 +141,7 @@
     const next = { ...cur[idx], ...patch };
     next.text = String(next.text || '').trim();
     if(!next.text){
-      deleteLogEntry(ymd, id);
+      deleteLogEntry(ymd, id, skipRender);
       return;
     }
     next.category = next.category === 'personal' ? 'personal' : 'work';
@@ -142,10 +149,10 @@
     cur[idx] = next;
     map[ymd] = cur;
     if(st.saveDailyLogs) st.saveDailyLogs();
-    if(st.render) st.render();
+    if(!skipRender && st.render) st.render();
   }
 
-  function deleteLogEntry(ymd, id){
+  function deleteLogEntry(ymd, id, skipRender){
     const st = getState();
     const map = getLogsMap();
     const cur = Array.isArray(map[ymd]) ? map[ymd] : [];
@@ -153,10 +160,34 @@
     if(filtered.length) map[ymd] = filtered;
     else delete map[ymd];
     if(st.saveDailyLogs) st.saveDailyLogs();
-    if(st.render) st.render();
+    if(!skipRender && st.render) st.render();
+  }
+
+  function flushPendingDrafts(){
+    const root = document.getElementById('journalView');
+    if(!root) return false;
+    let savedAny = false;
+    root.querySelectorAll('.journal-panel.current .journal-slot-inp').forEach(inp => {
+      const orig = inp.dataset.origVal ?? '';
+      const val = inp.value.trim();
+      if(val !== orig){
+        inp.dataset.origVal = val;
+        updateLogEntry(inp.dataset.jDate, inp.dataset.jEditId, { text: val }, true);
+        savedAny = true;
+      }
+    });
+    root.querySelectorAll('.journal-panel.current .journal-slot-add-inp').forEach(inp => {
+      const val = inp.value.trim();
+      if(val){
+        inp.value = '';
+        if(addLogEntry(inp.dataset.jAddDate, val, draftCategory, 'manual', true)) savedAny = true;
+      }
+    });
+    return savedAny;
   }
 
   function cycleStars(ymd, id){
+    flushPendingDrafts();
     const cur = getLogsForDate(ymd);
     const item = cur.find(x => x.id === id);
     if(!item) return;
@@ -165,22 +196,36 @@
   }
 
   function toggleCategory(ymd, id){
+    flushPendingDrafts();
     const cur = getLogsForDate(ymd);
     const item = cur.find(x => x.id === id);
     if(!item) return;
     updateLogEntry(ymd, id, { category: item.category === 'work' ? 'personal' : 'work' });
   }
 
-  function stepPeriod(dir){
-    if(mode === 'daily') cursorDate = addDays(cursorDate, dir);
-    else if(mode === 'weekly') cursorDate = addDays(cursorDate, dir * 7);
-    else if(mode === 'monthly') cursorDate = addMonths(cursorDate, dir);
-    else if(mode === 'yearly') cursorDate = addYears(cursorDate, dir);
+  function animateStepPeriod(dir){
+    if(switching || !dir) return;
+    flushPendingDrafts();
+    const track = document.querySelector('#journalView .journal-track');
+    const nextDate = shiftCursor(cursorDate, mode, dir);
     const st = getState();
-    if(st.render) st.render();
+    if(!track){
+      cursorDate = nextDate;
+      if(st.render) st.render();
+      return;
+    }
+    switching = true;
+    track.style.transition = 'transform .24s cubic-bezier(.22,.8,.36,1)';
+    track.style.transform = dir > 0 ? 'translate3d(-66.666667%,0,0)' : 'translate3d(0,0,0)';
+    setTimeout(() => {
+      cursorDate = nextDate;
+      switching = false;
+      if(st.render) st.render();
+    }, 245);
   }
 
   function jumpToDate(ymd, nextMode){
+    flushPendingDrafts();
     cursorDate = ymd;
     if(nextMode) mode = nextMode;
     searchQuery = '';
@@ -252,6 +297,7 @@
     const esc = st.esc || (s => String(s || ''));
     const logs = getLogsForDate(ymd);
     const compact = Boolean(opts.compact);
+    const readonly = Boolean(opts.readonly);
     let html = `<div class="journal-slots${compact?' compact':''}" data-j-slots-date="${esc(ymd)}">`;
     for(let i = 0; i < 3; i++){
       const item = logs[i];
@@ -261,7 +307,7 @@
         html += `<div class="journal-slot filled" data-j-slot-id="${esc(item.id)}" data-j-slot-date="${esc(ymd)}">
           <span class="journal-slot-num">${i+1}</span>
           <button type="button" class="jcat-badge ${isWork?'work':'personal'}" data-j-toggle-cat="${esc(item.id)}" data-j-date="${esc(ymd)}" title="구분 전환 (업무/개인)">${isWork?'업무':'개인'}</button>
-          <input type="text" class="journal-slot-inp" value="${esc(item.text)}" data-j-edit-id="${esc(item.id)}" data-j-date="${esc(ymd)}" placeholder="기록 내용 입력" aria-label="핵심 기록 ${i+1}">
+          <input type="text" class="journal-slot-inp" value="${esc(item.text)}" data-orig-val="${esc(item.text)}" data-j-edit-id="${esc(item.id)}" data-j-date="${esc(ymd)}" placeholder="기록 내용 입력" aria-label="핵심 기록 ${i+1}"${readonly?' tabindex="-1"':''}>
           <button type="button" class="jstar-btn s${sVal}" data-j-cycle-star="${esc(item.id)}" data-j-date="${esc(ymd)}" title="별점 변경 (★→★★→★★★)">${starsText(sVal)}</button>
           <button type="button" class="jslot-del-btn" data-j-del-id="${esc(item.id)}" data-j-date="${esc(ymd)}" aria-label="기록 삭제" title="삭제">×</button>
         </div>`;
@@ -271,7 +317,7 @@
           <span class="journal-slot-num">${i+1}</span>
           ${isNextEmpty ? `
             <button type="button" class="jcat-badge ${draftCategory==='work'?'work':'personal'}" data-j-draft-cat title="새 기록 구분 전환">${draftCategory==='work'?'업무':'개인'}</button>
-            <input type="text" class="journal-slot-add-inp" data-j-add-date="${esc(ymd)}" placeholder="오늘의 핵심 기록을 입력하세요..." aria-label="새 핵심 기록 입력">
+            <input type="text" class="journal-slot-add-inp" data-j-add-date="${esc(ymd)}" placeholder="오늘의 핵심 기록을 입력하세요..." aria-label="새 핵심 기록 입력"${readonly?' tabindex="-1"':''}>
             <button type="button" class="jslot-add-btn" data-j-add-submit="${esc(ymd)}">추가</button>
           ` : `<span class="journal-slot-placeholder">핵심 기록 ${i+1} (비어 있음)</span>`}
         </div>`;
@@ -295,35 +341,49 @@
     });
   }
 
-  function renderDailyViewHtml(todayKey){
+  function renderDailyViewHtml(targetDate, todayKey, readonly){
     const st = getState();
     const esc = st.esc || (s => String(s || ''));
-    const logs = getLogsForDate(cursorDate);
-    const events = st.getEventsForDate ? st.getEventsForDate(cursorDate) : [];
-    const doneTodos = getCompletedTodosForDate(cursorDate);
-    const isToday = cursorDate === todayKey;
+    const logs = getLogsForDate(targetDate);
+    const events = st.getEventsForDate ? st.getEventsForDate(targetDate) : [];
+    const doneTodos = getCompletedTodosForDate(targetDate);
+    const isToday = targetDate === todayKey;
 
-    const eventsHtml = events.length ? events.map((ev, idx) => {
-      const cat = st.getEventCategory ? st.getEventCategory(ev) : 'work';
+    const eventsHtml = events.length ? events.map(ev => {
+      const cat = st.getEventCategory ? st.getEventCategory(ev) : 'personal';
+      const isWork = cat === 'work';
       const timeStr = ev.allDay ? '종일' : (ev.time ? (ev.endTime ? `${ev.time}~${ev.endTime}` : ev.time) : '');
       return `<div class="journal-import-row">
         <div class="journal-import-main">
-          <span class="jcat-mini ${cat==='personal'?'personal':'work'}">${cat==='personal'?'개인':'업무'}</span>
+          <span class="jcat-mini ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
           <span class="journal-import-title">${esc(ev.title || '(제목 없음)')}</span>
           ${timeStr ? `<span class="journal-import-meta">${esc(timeStr)}</span>` : ''}
         </div>
-        <button type="button" class="journal-import-btn" data-j-import-text="${esc(ev.title||'')}" data-j-import-cat="${cat==='personal'?'personal':'work'}" data-j-import-src="event">+ 기록</button>
+        <button type="button" class="journal-import-btn" data-j-import-date="${esc(targetDate)}" data-j-import-text="${esc(ev.title||'')}" data-j-import-cat="${isWork?'work':'personal'}" data-j-import-src="event">+ 기록</button>
       </div>`;
     }).join('') : `<div class="journal-import-empty">이 날 예정된 캘린더 일정이 없어요.</div>`;
 
     const todosHtml = doneTodos.length ? doneTodos.map(t => {
-      const cat = st.getTaskCategory ? st.getTaskCategory(t) : 'work';
+      const cat = st.getTaskCategory ? st.getTaskCategory(t) : '';
+      const listTitle = st.getTaskListTitle ? st.getTaskListTitle(t) : '';
+      let badgeCls = 'neutral';
+      let badgeTxt = listTitle || '기본함';
+      let importCat = 'personal';
+      if(cat === 'work'){
+        badgeCls = 'work';
+        badgeTxt = '업무';
+        importCat = 'work';
+      } else if(cat === 'personal'){
+        badgeCls = 'personal';
+        badgeTxt = '개인';
+        importCat = 'personal';
+      }
       return `<div class="journal-import-row">
         <div class="journal-import-main">
-          <span class="jcat-mini ${cat==='personal'?'personal':'work'}">${cat==='personal'?'개인':'업무'}</span>
+          <span class="jcat-mini ${badgeCls}">${esc(badgeTxt)}</span>
           <span class="journal-import-title">${esc(t.title || '(제목 없음)')}</span>
         </div>
-        <button type="button" class="journal-import-btn" data-j-import-text="${esc(t.title||'')}" data-j-import-cat="${cat==='personal'?'personal':'work'}" data-j-import-src="todo">+ 기록</button>
+        <button type="button" class="journal-import-btn" data-j-import-date="${esc(targetDate)}" data-j-import-text="${esc(t.title||'')}" data-j-import-cat="${importCat}" data-j-import-src="todo">+ 기록</button>
       </div>`;
     }).join('') : `<div class="journal-import-empty">이 날 완료된 할 일이 없어요.</div>`;
 
@@ -331,9 +391,9 @@
       <section class="journal-card">
         <div class="journal-card-head">
           <span class="journal-card-title">✨ 하루 핵심 기록 <small>${logs.length} / 3</small></span>
-          ${isToday ? '<span class="journal-today-pill">오늘</span>' : ''}
+          ${isToday ? '<span class="journal-today-pill">오늘</span>' : `<span class="journal-sub-date">${fmtDateShort(targetDate)}</span>`}
         </div>
-        ${renderSlotsEditorHtml(cursorDate)}
+        ${renderSlotsEditorHtml(targetDate, { readonly })}
       </section>
 
       <section class="journal-card journal-import-card">
@@ -358,10 +418,10 @@
     </div>`;
   }
 
-  function renderWeeklyViewHtml(todayKey){
+  function renderWeeklyViewHtml(targetDate, todayKey){
     const st = getState();
     const esc = st.esc || (s => String(s || ''));
-    const weekDays = getWeekRange(cursorDate);
+    const weekDays = getWeekRange(targetDate);
     const allWeekItems = [];
     const cardsHtml = weekDays.map(ymd => {
       const d = parseYmd(ymd);
@@ -399,9 +459,8 @@
     </div>`;
   }
 
-  function renderMonthlyViewHtml(todayKey){
-    const st = getState();
-    const d = parseYmd(cursorDate);
+  function renderMonthlyViewHtml(targetDate, todayKey, readonly){
+    const d = parseYmd(targetDate);
     const y = d.getFullYear(), m = d.getMonth();
     const firstDow = new Date(y, m, 1).getDay();
     const daysInMonth = new Date(y, m + 1, 0).getDate();
@@ -420,7 +479,7 @@
         const sv = Number(it.stars) || 1;
         if(sv > maxStar) maxStar = sv;
       }
-      const isSelected = ymd === cursorDate;
+      const isSelected = ymd === targetDate;
       const isToday = ymd === todayKey;
       const dowCls = dow === 0 ? ' is-sun' : dow === 6 ? ' is-sat' : '';
       let markHtml = '<span class="jcal-mark-empty"></span>';
@@ -450,20 +509,20 @@
 
       <section class="journal-card journal-month-detail">
         <div class="journal-card-head">
-          <span class="journal-card-title">${fmtDateFull(cursorDate)}</span>
-          <button type="button" class="journal-link-btn" data-j-jump-day="${cursorDate}">일정·할일 불러오기 ›</button>
+          <span class="journal-card-title">${fmtDateFull(targetDate)}</span>
+          <button type="button" class="journal-link-btn" data-j-jump-day="${targetDate}">일정·할일 불러오기 ›</button>
         </div>
-        ${renderSlotsEditorHtml(cursorDate, { compact: true })}
+        ${renderSlotsEditorHtml(targetDate, { compact: true, readonly })}
       </section>
 
       ${renderStatsCardHtml(allMonthItems, '월간')}
     </div>`;
   }
 
-  function renderYearlyViewHtml(){
+  function renderYearlyViewHtml(targetDate){
     const st = getState();
     const esc = st.esc || (s => String(s || ''));
-    const y = parseYmd(cursorDate).getFullYear();
+    const y = parseYmd(targetDate).getFullYear();
     const yearPrefix = `${y}-`;
     const map = getLogsMap();
     const monthStats = Array.from({ length: 12 }, () => ({ total: 0, star3: 0 }));
@@ -482,7 +541,7 @@
       });
     });
 
-    const curMonthIdx = parseYmd(cursorDate).getMonth();
+    const curMonthIdx = parseYmd(targetDate).getMonth();
     const gridHtml = monthStats.map((ms, idx) => {
       const mStr = String(idx + 1).padStart(2, '0');
       const density = ms.total === 0 ? 0 : ms.total <= 5 ? 1 : ms.total <= 15 ? 2 : 3;
@@ -532,6 +591,13 @@
     </div>`;
   }
 
+  function renderPanelBody(targetDate, todayKey, readonly){
+    if(mode === 'daily') return renderDailyViewHtml(targetDate, todayKey, readonly);
+    if(mode === 'weekly') return renderWeeklyViewHtml(targetDate, todayKey);
+    if(mode === 'monthly') return renderMonthlyViewHtml(targetDate, todayKey, readonly);
+    return renderYearlyViewHtml(targetDate);
+  }
+
   function buildSearchResultsHtml(q){
     const st = getState();
     const esc = st.esc || (s => String(s || ''));
@@ -566,18 +632,18 @@
     }).join('');
   }
 
-  function getPeriodHeading(){
-    if(mode === 'daily') return fmtDateFull(cursorDate);
+  function getPeriodHeading(targetDate){
+    if(mode === 'daily') return fmtDateFull(targetDate);
     if(mode === 'weekly'){
-      const days = getWeekRange(cursorDate);
+      const days = getWeekRange(targetDate);
       const a = parseYmd(days[0]), b = parseYmd(days[6]);
       return `${a.getMonth()+1}월 ${a.getDate()}일 ~ ${b.getMonth()+1}월 ${b.getDate()}일`;
     }
     if(mode === 'monthly'){
-      const d = parseYmd(cursorDate);
+      const d = parseYmd(targetDate);
       return `${d.getFullYear()}년 ${d.getMonth()+1}월`;
     }
-    const d = parseYmd(cursorDate);
+    const d = parseYmd(targetDate);
     return `${d.getFullYear()}년`;
   }
 
@@ -597,11 +663,11 @@
       { id: 'yearly', label: '연간' }
     ];
 
-    let bodyHtml = '';
-    if(mode === 'daily') bodyHtml = renderDailyViewHtml(todayKey);
-    else if(mode === 'weekly') bodyHtml = renderWeeklyViewHtml(todayKey);
-    else if(mode === 'monthly') bodyHtml = renderMonthlyViewHtml(todayKey);
-    else bodyHtml = renderYearlyViewHtml();
+    const prevDate = shiftCursor(cursorDate, mode, -1);
+    const nextDate = shiftCursor(cursorDate, mode, 1);
+    const prevHtml = renderPanelBody(prevDate, todayKey, true);
+    const curHtml = renderPanelBody(cursorDate, todayKey, false);
+    const nextHtml = renderPanelBody(nextDate, todayKey, true);
 
     const searchResHtml = searchQuery.trim() ? buildSearchResultsHtml(searchQuery) : '';
 
@@ -624,14 +690,18 @@
 
         <div class="journal-period-nav">
           <button type="button" class="journal-nav-arrow" data-j-step="-1" aria-label="이전 기간">‹</button>
-          <div class="journal-period-label">${getPeriodHeading()}</div>
+          <div class="journal-period-label">${getPeriodHeading(cursorDate)}</div>
           <button type="button" class="journal-nav-arrow" data-j-step="1" aria-label="다음 기간">›</button>
         </div>
       </div>
 
-      <div class="tab-scroll-area journal-swipe-area" id="journalSwipeArea">
-        <div class="journal-search-results" id="journalSearchResults" ${searchQuery.trim() ? '' : 'hidden'}>${searchResHtml}</div>
-        <div class="journal-body-content" id="journalBodyContent" ${searchQuery.trim() ? 'hidden' : ''}>${bodyHtml}</div>
+      <div class="journal-search-results tab-scroll-area" id="journalSearchResults" ${searchQuery.trim() ? '' : 'hidden'}>${searchResHtml}</div>
+      <div class="journal-pager" id="journalPager" ${searchQuery.trim() ? 'hidden' : ''}>
+        <div class="journal-track" id="journalTrack">
+          <div class="journal-panel prev tab-scroll-area" aria-hidden="true">${prevHtml}</div>
+          <div class="journal-panel current tab-scroll-area">${curHtml}</div>
+          <div class="journal-panel next tab-scroll-area" aria-hidden="true">${nextHtml}</div>
+        </div>
       </div>
     </section>`;
   }
@@ -646,35 +716,35 @@
     const root = document.getElementById('journalView');
     if(!root || !root.classList.contains('active')) return;
     const st = getState();
+    switching = false;
 
-    // Today button
     const todayBtn = root.querySelector('[data-j-today]');
     if(todayBtn) todayBtn.onclick = () => {
+      flushPendingDrafts();
       const todayKey = st.dayKey ? st.dayKey(st.now || new Date()) : toYmd(new Date());
       cursorDate = todayKey;
       searchQuery = '';
       if(st.render) st.render();
     };
 
-    // Mode tabs
     root.querySelectorAll('[data-j-mode]').forEach(btn => {
       btn.onclick = () => {
+        flushPendingDrafts();
         mode = btn.dataset.jMode;
         saveUiState();
         if(st.render) st.render();
       };
     });
 
-    // Prev/Next arrows
     root.querySelectorAll('[data-j-step]').forEach(btn => {
-      btn.onclick = () => stepPeriod(Number(btn.dataset.jStep) || 0);
+      btn.onclick = () => animateStepPeriod(Number(btn.dataset.jStep) || 0);
     });
 
-    // Search input (IME-safe live update without re-rendering input)
+    // Search input (IME-safe live update)
     const searchInp = root.querySelector('#journalSearchInp');
     const searchClear = root.querySelector('#journalSearchClear');
     const searchResBox = root.querySelector('#journalSearchResults');
-    const bodyBox = root.querySelector('#journalBodyContent');
+    const pagerBox = root.querySelector('#journalPager');
     const syncSearchUi = () => {
       const q = searchInp ? searchInp.value : '';
       searchQuery = q;
@@ -685,15 +755,13 @@
           searchResBox.hidden = false;
           bindSearchResultClicks(searchResBox);
         }
-        if(bodyBox) bodyBox.hidden = true;
+        if(pagerBox) pagerBox.hidden = true;
       } else {
         if(searchResBox){ searchResBox.innerHTML = ''; searchResBox.hidden = true; }
-        if(bodyBox) bodyBox.hidden = false;
+        if(pagerBox) pagerBox.hidden = false;
       }
     };
-    if(searchInp){
-      searchInp.addEventListener('input', syncSearchUi);
-    }
+    if(searchInp) searchInp.addEventListener('input', syncSearchUi);
     if(searchClear){
       searchClear.onclick = () => {
         if(searchInp){ searchInp.value = ''; searchInp.focus(); }
@@ -702,118 +770,172 @@
     }
     if(searchResBox && !searchResBox.hidden) bindSearchResultClicks(searchResBox);
 
-    // Filter chips
-    root.querySelectorAll('[data-j-cat]').forEach(btn => {
-      btn.onclick = () => { catFilter = btn.dataset.jCat || ''; if(st.render) st.render(); };
-    });
-    root.querySelectorAll('[data-j-star]').forEach(btn => {
-      btn.onclick = () => { starFilter = Number(btn.dataset.jStar) || 0; if(st.render) st.render(); };
-    });
-
-    // Draft category toggle
-    root.querySelectorAll('[data-j-draft-cat]').forEach(btn => {
-      btn.onclick = () => {
-        draftCategory = draftCategory === 'work' ? 'personal' : 'work';
-        saveUiState();
-        btn.classList.toggle('work', draftCategory === 'work');
-        btn.classList.toggle('personal', draftCategory === 'personal');
-        btn.textContent = draftCategory === 'work' ? '업무' : '개인';
-      };
-    });
-
-    // Add new log entry
-    root.querySelectorAll('[data-j-add-submit]').forEach(btn => {
-      btn.onclick = () => {
-        const ymd = btn.dataset.jAddSubmit;
-        const inp = root.querySelector(`.journal-slot-add-inp[data-j-add-date="${ymd}"]`);
-        if(inp && inp.value.trim()) addLogEntry(ymd, inp.value, draftCategory, 'manual');
-      };
-    });
-    root.querySelectorAll('.journal-slot-add-inp').forEach(inp => {
-      inp.addEventListener('keydown', e => {
-        if(e.key === 'Enter' && !e.isComposing){
-          e.preventDefault();
-          const ymd = inp.dataset.jAddDate;
-          if(inp.value.trim()) addLogEntry(ymd, inp.value, draftCategory, 'manual');
-        }
+    // Bind only inside .journal-panel.current
+    const curPanel = root.querySelector('.journal-panel.current');
+    if(curPanel){
+      curPanel.querySelectorAll('[data-j-cat]').forEach(btn => {
+        btn.onclick = () => { flushPendingDrafts(); catFilter = btn.dataset.jCat || ''; if(st.render) st.render(); };
       });
-    });
-
-    // Inline edit existing log entry
-    root.querySelectorAll('.journal-slot-inp').forEach(inp => {
-      let orig = inp.value;
-      const commit = () => {
-        const val = inp.value.trim();
-        if(val === orig) return;
-        orig = val;
-        updateLogEntry(inp.dataset.jDate, inp.dataset.jEditId, { text: val });
-      };
-      inp.addEventListener('blur', commit);
-      inp.addEventListener('keydown', e => {
-        if(e.key === 'Enter' && !e.isComposing){
-          e.preventDefault();
-          inp.blur();
-        }
+      curPanel.querySelectorAll('[data-j-star]').forEach(btn => {
+        btn.onclick = () => { flushPendingDrafts(); starFilter = Number(btn.dataset.jStar) || 0; if(st.render) st.render(); };
       });
-    });
 
-    // Category badge toggle, star cycle, delete
-    root.querySelectorAll('[data-j-toggle-cat]').forEach(btn => {
-      btn.onclick = e => { e.stopPropagation(); toggleCategory(btn.dataset.jDate, btn.dataset.jToggleCat); };
-    });
-    root.querySelectorAll('[data-j-cycle-star]').forEach(btn => {
-      btn.onclick = e => { e.stopPropagation(); cycleStars(btn.dataset.jDate, btn.dataset.jCycleStar); };
-    });
-    root.querySelectorAll('[data-j-del-id]').forEach(btn => {
-      btn.onclick = e => { e.stopPropagation(); deleteLogEntry(btn.dataset.jDate, btn.dataset.jDelId); };
-    });
+      curPanel.querySelectorAll('[data-j-draft-cat]').forEach(btn => {
+        btn.addEventListener('pointerdown', e => e.preventDefault());
+        btn.onclick = () => {
+          draftCategory = draftCategory === 'work' ? 'personal' : 'work';
+          saveUiState();
+          btn.classList.toggle('work', draftCategory === 'work');
+          btn.classList.toggle('personal', draftCategory === 'personal');
+          btn.textContent = draftCategory === 'work' ? '업무' : '개인';
+        };
+      });
 
-    // Import event or completed todo
-    root.querySelectorAll('[data-j-import-text]').forEach(btn => {
-      btn.onclick = () => {
-        addLogEntry(cursorDate, btn.dataset.jImportText, btn.dataset.jImportCat, btn.dataset.jImportSrc);
-      };
-    });
+      curPanel.querySelectorAll('[data-j-add-submit]').forEach(btn => {
+        btn.addEventListener('pointerdown', e => e.preventDefault());
+        btn.onclick = () => {
+          const ymd = btn.dataset.jAddSubmit;
+          const inp = curPanel.querySelector(`.journal-slot-add-inp[data-j-add-date="${ymd}"]`);
+          if(inp && inp.value.trim()){
+            const val = inp.value;
+            inp.value = '';
+            addLogEntry(ymd, val, draftCategory, 'manual');
+          }
+        };
+      });
+      curPanel.querySelectorAll('.journal-slot-add-inp').forEach(inp => {
+        let committed = false;
+        const commitAdd = () => {
+          if(committed) return;
+          const val = inp.value.trim();
+          if(!val) return;
+          committed = true;
+          inp.value = '';
+          addLogEntry(inp.dataset.jAddDate, val, draftCategory, 'manual');
+        };
+        inp.addEventListener('keydown', e => {
+          if(e.key === 'Enter' && !e.isComposing){
+            e.preventDefault();
+            commitAdd();
+          }
+        });
+        inp.addEventListener('blur', () => {
+          setTimeout(commitAdd, 0);
+        });
+      });
 
-    // Jump to day (from weekly / monthly / yearly timeline)
-    root.querySelectorAll('[data-j-jump-day]').forEach(el => {
-      el.onclick = () => jumpToDate(el.dataset.jJumpDay, 'daily');
-    });
+      curPanel.querySelectorAll('.journal-slot-inp').forEach(inp => {
+        const commit = () => {
+          const orig = inp.dataset.origVal ?? '';
+          const val = inp.value.trim();
+          if(val === orig) return;
+          inp.dataset.origVal = val;
+          updateLogEntry(inp.dataset.jDate, inp.dataset.jEditId, { text: val });
+        };
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', e => {
+          if(e.key === 'Enter' && !e.isComposing){
+            e.preventDefault();
+            inp.blur();
+          }
+        });
+      });
 
-    // Select day in monthly mini calendar (stay in monthly view)
-    root.querySelectorAll('[data-j-select-day]').forEach(btn => {
-      btn.onclick = () => {
-        cursorDate = btn.dataset.jSelectDay;
-        if(st.render) st.render();
-      };
-    });
+      curPanel.querySelectorAll('[data-j-toggle-cat]').forEach(btn => {
+        btn.onclick = e => { e.stopPropagation(); toggleCategory(btn.dataset.jDate, btn.dataset.jToggleCat); };
+      });
+      curPanel.querySelectorAll('[data-j-cycle-star]').forEach(btn => {
+        btn.onclick = e => { e.stopPropagation(); cycleStars(btn.dataset.jDate, btn.dataset.jCycleStar); };
+      });
+      curPanel.querySelectorAll('[data-j-del-id]').forEach(btn => {
+        btn.onclick = e => { e.stopPropagation(); flushPendingDrafts(); deleteLogEntry(btn.dataset.jDate, btn.dataset.jDelId); };
+      });
 
-    // Jump to month from yearly 12-month grid
-    root.querySelectorAll('[data-j-jump-month]').forEach(btn => {
-      btn.onclick = () => jumpToDate(btn.dataset.jJumpMonth, 'monthly');
-    });
+      curPanel.querySelectorAll('[data-j-import-text]').forEach(btn => {
+        btn.onclick = () => {
+          flushPendingDrafts();
+          addLogEntry(btn.dataset.jImportDate || cursorDate, btn.dataset.jImportText, btn.dataset.jImportCat, btn.dataset.jImportSrc);
+        };
+      });
 
-    // Touch swipe left/right (angle-guarded against vertical scroll)
-    const swipeEl = root.querySelector('#journalSwipeArea');
-    if(swipeEl){
-      let sx = 0, sy = 0, tracking = false;
-      swipeEl.addEventListener('touchstart', e => {
-        if(e.touches.length !== 1) return;
+      curPanel.querySelectorAll('[data-j-jump-day]').forEach(el => {
+        el.onclick = () => jumpToDate(el.dataset.jJumpDay, 'daily');
+      });
+
+      curPanel.querySelectorAll('[data-j-select-day]').forEach(btn => {
+        btn.onclick = () => {
+          flushPendingDrafts();
+          cursorDate = btn.dataset.jSelectDay;
+          if(st.render) st.render();
+        };
+      });
+
+      curPanel.querySelectorAll('[data-j-jump-month]').forEach(btn => {
+        btn.onclick = () => jumpToDate(btn.dataset.jJumpMonth, 'monthly');
+      });
+    }
+
+    // Smooth 3-panel swipe (matching Calendar pager feel)
+    const pager = root.querySelector('#journalPager');
+    const track = root.querySelector('#journalTrack');
+    if(pager && track){
+      let swipeStart = null, swiping = false, lastDx = 0, lastDy = 0;
+      pager.addEventListener('touchstart', e => {
+        if(switching || e.touches.length !== 1 || searchQuery.trim()) return;
         const tag = (e.target && e.target.tagName) || '';
         if(tag === 'INPUT' || tag === 'TEXTAREA') return;
-        sx = e.touches[0].clientX;
-        sy = e.touches[0].clientY;
-        tracking = true;
+        const t = e.touches[0];
+        swipeStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+        swiping = false;
+        lastDx = 0;
+        lastDy = 0;
       }, { passive: true });
-      swipeEl.addEventListener('touchend', e => {
-        if(!tracking || !e.changedTouches.length) return;
-        tracking = false;
-        if(searchQuery.trim()) return;
-        const dx = e.changedTouches[0].clientX - sx;
-        const dy = e.changedTouches[0].clientY - sy;
-        if(Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.45){
-          stepPeriod(dx < 0 ? 1 : -1);
+
+      pager.addEventListener('touchmove', e => {
+        if(!swipeStart || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        lastDx = t.clientX - swipeStart.x;
+        lastDy = t.clientY - swipeStart.y;
+        if(!swiping){
+          if(Math.abs(lastDx) > 8 && Math.abs(lastDx) > Math.abs(lastDy) * 1.15){
+            swiping = true;
+          } else if(Math.abs(lastDy) > 8 && Math.abs(lastDy) >= Math.abs(lastDx)){
+            swipeStart = null;
+            return;
+          }
         }
+        if(swiping){
+          if(e.cancelable) e.preventDefault();
+          track.style.transition = 'none';
+          track.style.transform = `translate3d(calc(-33.333333% + ${lastDx}px),0,0)`;
+        }
+      }, { passive: false });
+
+      const finishSwipe = () => {
+        if(!swipeStart) return;
+        const dt = Date.now() - swipeStart.time;
+        const vx = Math.abs(lastDx) / Math.max(1, dt);
+        const shouldSwitch = swiping && (Math.abs(lastDx) >= 40 || (Math.abs(lastDx) >= 18 && vx > 0.28)) && Math.abs(lastDx) > Math.abs(lastDy);
+        const dir = lastDx < 0 ? 1 : -1;
+        swipeStart = null;
+        if(shouldSwitch){
+          swiping = false;
+          animateStepPeriod(dir);
+          return;
+        }
+        if(swiping){
+          swiping = false;
+          track.style.transition = 'transform .22s ease-out';
+          track.style.transform = 'translate3d(-33.333333%,0,0)';
+        }
+      };
+
+      pager.addEventListener('touchend', finishSwipe, { passive: true });
+      pager.addEventListener('touchcancel', () => {
+        swipeStart = null;
+        swiping = false;
+        track.style.transition = 'transform .2s ease';
+        track.style.transform = 'translate3d(-33.333333%,0,0)';
       }, { passive: true });
     }
   }

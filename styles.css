@@ -1464,10 +1464,18 @@ body[data-view="journal"] #app,body[data-view="journal"] .layout{height:100%;min
   .main[data-active-view="journal"] .top{margin-bottom:12px}
 }
 @media(max-width:680px){
-  .main[data-active-view="journal"]{padding:14px 14px calc(78px + env(safe-area-inset-bottom,0px)) 14px}
+  .main[data-active-view="journal"]{padding:14px 0 calc(78px + env(safe-area-inset-bottom,0px)) 0}
   .main[data-active-view="journal"] .top{margin-bottom:10px}
   .main[data-active-view="journal"] .tab-scroll-area{padding-bottom:32px}
+  .journal-card,.journal-stats-card,.journal-week-day-card{padding:11px 10px;border-radius:12px}
+  .journal-slot{padding:5px 6px;gap:5px}
 }
+.journal-pager{flex:1;min-height:0;overflow:hidden;position:relative;width:100%}
+.journal-track{display:flex;width:300%;height:100%;transform:translate3d(-33.333333%,0,0);will-change:transform}
+.journal-panel{width:33.333333%;height:100%;flex:none;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;box-sizing:border-box;padding:0 1px 36px 1px}
+.journal-sub-date{font-size:12px;font-weight:700;color:var(--muted)}
+.jcat-mini.neutral{background:rgba(148,163,184,.16);color:var(--muted)}
+html.dark .jcat-mini.neutral{background:rgba(148,163,184,.2);color:#cbd5e1}
 .journal-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex:none}
 .journal-today-btn{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer;transition:background .15s}
 .journal-today-btn:hover{background:#f3f5f8}
