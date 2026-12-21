@@ -236,20 +236,19 @@
 
   function renderFilterChipsHtml(){
     const cats = [
-      { id: '', label: '전체' },
       { id: 'work', label: '업무' },
       { id: 'personal', label: '개인' }
     ];
     const stars = [
-      { id: 0, label: '전체' },
       { id: 1, label: '★' },
       { id: 2, label: '★★' },
       { id: 3, label: '★★★' }
     ];
     return `<div class="journal-filters">
       <div class="journal-chip-group" role="group" aria-label="구분 필터">
-        ${cats.map(c => `<button type="button" class="journal-chip${catFilter===c.id?' active':''}${c.id==='work'?' is-work':c.id==='personal'?' is-personal':''}" data-j-cat="${c.id}">${c.label}</button>`).join('')}
+        ${cats.map(c => `<button type="button" class="journal-chip${catFilter===c.id?' active':''}${c.id==='work'?' is-work':' is-personal'}" data-j-cat="${c.id}">${c.label}</button>`).join('')}
       </div>
+      <span class="journal-filter-sep" aria-hidden="true"></span>
       <div class="journal-chip-group" role="group" aria-label="별점 필터">
         ${stars.map(s => `<button type="button" class="journal-chip journal-chip-star${starFilter===s.id?' active':''}" data-j-star="${s.id}">${s.label}</button>`).join('')}
       </div>
@@ -774,10 +773,20 @@
     const curPanel = root.querySelector('.journal-panel.current');
     if(curPanel){
       curPanel.querySelectorAll('[data-j-cat]').forEach(btn => {
-        btn.onclick = () => { flushPendingDrafts(); catFilter = btn.dataset.jCat || ''; if(st.render) st.render(); };
+        btn.onclick = () => {
+          flushPendingDrafts();
+          const v = btn.dataset.jCat || '';
+          catFilter = (catFilter === v) ? '' : v;
+          if(st.render) st.render();
+        };
       });
       curPanel.querySelectorAll('[data-j-star]').forEach(btn => {
-        btn.onclick = () => { flushPendingDrafts(); starFilter = Number(btn.dataset.jStar) || 0; if(st.render) st.render(); };
+        btn.onclick = () => {
+          flushPendingDrafts();
+          const v = Number(btn.dataset.jStar) || 0;
+          starFilter = (starFilter === v) ? 0 : v;
+          if(st.render) st.render();
+        };
       });
 
       curPanel.querySelectorAll('[data-j-draft-cat]').forEach(btn => {

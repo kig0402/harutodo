@@ -1557,9 +1557,11 @@ html.dark .jstar-btn.s3{background:rgba(245,158,11,.26);color:#fcd34d}
 .journal-import-btn{height:26px;padding:0 9px;border-radius:8px;border:1px solid rgba(45,127,249,.35);background:rgba(45,127,249,.08);color:var(--blue);font-size:11.5px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}
 .journal-import-btn:hover{background:rgba(45,127,249,.16)}
 .journal-import-empty{font-size:12.5px;color:var(--muted);padding:6px 2px}
-.journal-filters{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.journal-chip-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.journal-chip{height:27px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
+.journal-filters{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.journal-filters::-webkit-scrollbar{display:none}
+.journal-chip-group{display:inline-flex;align-items:center;gap:4px;flex:none}
+.journal-filter-sep{width:1px;height:14px;background:var(--line);flex:none;margin:0 1px}
+.journal-chip{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;transition:all .15s}
 .journal-chip.active{background:var(--ink);border-color:var(--ink);color:#fff}
 .journal-chip.active.is-work{background:#b07d4f;border-color:#b07d4f;color:#fff}
 .journal-chip.active.is-personal{background:#16a34a;border-color:#16a34a;color:#fff}
