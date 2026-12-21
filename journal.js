@@ -589,7 +589,7 @@
     let detailSectionHtml = '';
     if(hasFilter){
       const filterDesc = [catFilter === 'work' ? '업무' : catFilter === 'personal' ? '개인' : '', starFilter ? starsText(starFilter) : ''].filter(Boolean).join(' · ');
-      const ordered = filteredMonthEntries.slice().reverse();
+      const ordered = filteredMonthEntries;
       const rowsHtml = ordered.length ? ordered.map(({ ymd, item }) => {
         const isWork = item.category !== 'personal';
         const sVal = Number(item.stars) || 1;
@@ -650,7 +650,7 @@
     const monthStats = Array.from({ length: 12 }, () => ({ total: 0, star3: 0 }));
     const timelineItems = [];
 
-    Object.keys(map).sort().reverse().forEach(ymd => {
+    Object.keys(map).sort().forEach(ymd => {
       if(!ymd.startsWith(yearPrefix)) return;
       const mIdx = Number(ymd.slice(5, 7)) - 1;
       if(mIdx < 0 || mIdx > 11) return;
