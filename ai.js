@@ -284,12 +284,18 @@
       `오늘 날짜: ${todayStr}`,
       `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
       `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
-      `기본 예정일(있을 경우): ${defaults.defaultDate || '없음'}`,
+      `기본 예정일(날짜 언급 없는 단순 할 일일 때만 참고): ${defaults.defaultDate || '없음'}`,
       '',
       '아래 사용자 입력을 분석해서 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.',
       '- 여러 할 일이 섞여 있으면 각각 분리하세요.',
-      '- 큰 업무나 프로젝트성 입력이면 준비 → 실행 → 마무리 순서로 2~5개의 구체적인 세부 단계로 쪼개어 제안하세요.',
-      '- 각 항목의 date는 YYYY-MM-DD 형식(알 수 없으면 "")으로 지정하세요.',
+      '- 큰 업무나 프로젝트·여행·행사 준비성 입력이면 준비 → 실행 → 마무리 순서로 2~5개의 구체적인 세부 단계로 쪼개어 제안하세요.',
+      '- [중요 날짜 분산 규칙] 큰 목표나 준비 과정에 특정 시점(예: "1월 중", "다음 달", "연말까지", "2월 발표" 등)이 언급되면, 모든 항목에 오늘 날짜를 넣지 말고 오늘 날짜부터 목표 시점 직전까지의 기간에 단계별·우선순위에 맞게 날짜(date)를 현실적으로 분산 배정하세요:',
+      '  * 1단계(예약·핵심 확인 등 급한 일): 오늘~3일 이내',
+      '  * 2단계(사전 신청·보험·서류 등): 1주일 이내',
+      '  * 3단계(세부 계획·물품 구매 등): 목표 시점 1~2주 전',
+      '  * 4단계(최종 점검·마무리): 목표 시점 직전',
+      '  * 각 단계의 date는 반드시 YYYY-MM-DD 형식으로 흐름에 맞게 순차적으로 다른 날짜를 배정하세요.',
+      '- 목표 시점이나 날짜 언급이 전혀 없는 단발성 할 일인 경우에만 위 기본 예정일(또는 "")을 사용하세요.',
       '- time은 사용자가 입력 문장에 구체적인 시각(예: "오후 3시", "14:30", "아침 9시")을 직접 명시한 경우에만 24시간제 HH:MM 형식(예: "15:00", "14:30", "09:00")으로 채우세요. 시간이 명시되지 않았으면 반드시 빈 문자열("")로 두고 임의로 시간을 추측하지 마세요.',
       '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요.',
       '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
@@ -355,11 +361,12 @@
         .map(n => tags.find(tg => tg.name === String(n).replace(/^#/, '')))
         .filter(Boolean)
         .map(tg => tg.id);
+      const rawDate = String(it.date || it.dueDate || '').trim();
       return {
         uid: 'd_' + idx,
         checked: true,
         title: String(it.title || it.name || it.task || '').trim(),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : (defaults.defaultDate || ''),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (defaults.defaultDate || ''),
         time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(it.time || '').trim()) ? String(it.time).trim() : '',
         listId: matchedList ? matchedList.id : '',
         tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : [])
