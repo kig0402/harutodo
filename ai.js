@@ -289,7 +289,8 @@
       '아래 사용자 입력을 분석해서 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.',
       '- 여러 할 일이 섞여 있으면 각각 분리하세요.',
       '- 큰 업무나 프로젝트성 입력이면 준비 → 실행 → 마무리 순서로 2~5개의 구체적인 세부 단계로 쪼개어 제안하세요.',
-      '- 각 항목의 date는 YYYY-MM-DD 형식(알 수 없으면 "")으로, time은 24시간 HH:MM 형식(없으면 "")으로 지정하세요.',
+      '- 각 항목의 date는 YYYY-MM-DD 형식(알 수 없으면 "")으로 지정하세요.',
+      '- time은 사용자가 입력 문장에 구체적인 시각(예: "오후 3시", "14:30", "아침 9시")을 직접 명시한 경우에만 24시간제 HH:MM 형식(예: "15:00", "14:30", "09:00")으로 채우세요. 시간이 명시되지 않았으면 반드시 빈 문자열("")로 두고 임의로 시간을 추측하지 마세요.',
       '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요.',
       '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
       '',
@@ -328,7 +329,9 @@
       });
       loader.remove();
       const parsed = extractJson(data);
-      const items = Array.isArray(parsed?.items) ? parsed.items.filter(it => it && String(it.title || '').trim()) : [];
+      const items = Array.isArray(parsed?.items)
+        ? parsed.items.filter(it => it && String(it.title || it.name || it.task || '').trim())
+        : [];
       if(!items.length){
         ctx.showNotice('추출할 할 일을 찾지 못했어요. 조금 더 구체적으로 입력해 보세요.');
         return;
@@ -355,9 +358,9 @@
       return {
         uid: 'd_' + idx,
         checked: true,
-        title: String(it.title || '').trim(),
+        title: String(it.title || it.name || it.task || '').trim(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : (defaults.defaultDate || ''),
-        time: /^\d{2}:\d{2}$/.test(String(it.time || '')) ? String(it.time) : '',
+        time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(it.time || '').trim()) ? String(it.time).trim() : '',
         listId: matchedList ? matchedList.id : '',
         tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : [])
       };
