@@ -18,7 +18,10 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Message
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Base64
+import android.webkit.MimeTypeMap
+import java.io.RandomAccessFile
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -52,6 +55,9 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pageReady: Boolean = false
     private var pendingQuickAdd: Boolean = false
+    @Volatile
+    private var pendingShareJson: String? = null
+    private val sharedIncomingFiles = ConcurrentHashMap<String, File>()
     private val appUrl = "https://kig0402.github.io/harutodo/"
 
     companion object {
@@ -160,6 +166,9 @@ class MainActivity : AppCompatActivity() {
                     pendingQuickAdd = false
                     triggerQuickAddInWebView()
                 }
+                if (pendingShareJson != null) {
+                    triggerNativeShareInWebView()
+                }
             }
         }
 
@@ -251,6 +260,7 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(EXTRA_QUICK_ADD, false) == true) {
             pendingQuickAdd = true
         }
+        handleIncomingShareIntent(intent)
         webView.loadUrl(appUrl)
     }
 
@@ -297,6 +307,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra(EXTRA_QUICK_ADD, false)) {
             if (pageReady) triggerQuickAddInWebView() else pendingQuickAdd = true
         }
+        handleIncomingShareIntent(intent)
     }
 
     override fun onDestroy() {
@@ -314,6 +325,153 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }, 220L)
+    }
+
+    private fun triggerNativeShareInWebView() {
+        webView.postDelayed({
+            try {
+                webView.evaluateJavascript(
+                    "window.__haruOnNativeShare && window.__haruOnNativeShare()",
+                    null
+                )
+            } catch (_: Exception) {
+            }
+        }, 260L)
+    }
+
+    private fun handleIncomingShareIntent(intent: Intent?) {
+        if (intent == null) return
+        val action = intent.action ?: return
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
+
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        val uris = extractSharedUris(intent)
+        if (subject.isEmpty() && text.isEmpty() && uris.isEmpty()) return
+
+        val filesArr = org.json.JSONArray()
+        val maxBytes = 15L * 1024L * 1024L
+        var skippedLarge = 0
+
+        for (uri in uris) {
+            val meta = copySharedUriToCache(uri, maxBytes)
+            if (meta != null) {
+                filesArr.put(meta)
+            } else {
+                skippedLarge++
+            }
+        }
+
+        if (skippedLarge > 0 && filesArr.length() == 0 && text.isEmpty() && subject.isEmpty()) {
+            runOnUiThread {
+                Toast.makeText(
+                    applicationContext,
+                    "15MB 이하 파일만 첨부할 수 있어요.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            return
+        }
+
+        val payload = org.json.JSONObject().apply {
+            put("subject", subject)
+            put("text", text)
+            put("files", filesArr)
+            put("skippedLarge", skippedLarge)
+        }
+        pendingShareJson = payload.toString()
+        if (pageReady) {
+            triggerNativeShareInWebView()
+        }
+    }
+
+    private fun extractSharedUris(intent: Intent): List<Uri> {
+        val result = ArrayList<Uri>()
+        if (intent.action == Intent.ACTION_SEND) {
+            val single = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            }
+            if (single != null) result.add(single)
+        } else if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            }
+            if (list != null) result.addAll(list)
+        }
+        if (result.isEmpty()) {
+            val clip = intent.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) {
+                    val u = clip.getItemAt(i)?.uri
+                    if (u != null && !result.contains(u)) result.add(u)
+                }
+            }
+        }
+        return result
+    }
+
+    private fun copySharedUriToCache(uri: Uri, maxBytes: Long): org.json.JSONObject? {
+        return try {
+            val resolver = applicationContext.contentResolver
+            val mimeType = resolver.getType(uri)?.trim().orEmpty().ifBlank { "application/octet-stream" }
+            var displayName = ""
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIdx >= 0) displayName = c.getString(nameIdx)?.trim().orEmpty()
+                }
+            }
+            if (displayName.isBlank()) {
+                val seg = uri.lastPathSegment?.substringAfterLast('/')?.trim().orEmpty()
+                val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+                displayName = if (seg.isNotBlank()) seg else "공유파일"
+                if (!displayName.contains('.') && !ext.isNullOrBlank()) {
+                    displayName = "$displayName.$ext"
+                }
+            }
+            displayName = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+
+            val fileId = "sh_" + UUID.randomUUID().toString().replace("-", "")
+            val tempFile = File(applicationContext.cacheDir, "$fileId.bin")
+            var total = 0L
+            var exceeded = false
+            resolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(tempFile).use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        total += n
+                        if (total > maxBytes) {
+                            exceeded = true
+                            break
+                        }
+                        out.write(buf, 0, n)
+                    }
+                }
+            } ?: return null
+
+            if (exceeded || total <= 0L) {
+                if (tempFile.exists()) tempFile.delete()
+                return null
+            }
+
+            sharedIncomingFiles[fileId] = tempFile
+            org.json.JSONObject().apply {
+                put("id", fileId)
+                put("name", displayName)
+                put("type", mimeType)
+                put("size", total)
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -588,6 +746,41 @@ class MainActivity : AppCompatActivity() {
                     if (item.tempFile.exists()) item.tempFile.delete()
                 } catch (_: Exception) {
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun consumePendingShare(): String {
+            val json = pendingShareJson
+            pendingShareJson = null
+            return json ?: ""
+        }
+
+        @JavascriptInterface
+        fun readSharedFileChunk(fileId: String, offset: Int, length: Int): String {
+            val file = sharedIncomingFiles[fileId] ?: return ""
+            if (!file.exists() || offset < 0 || length <= 0) return ""
+            return try {
+                RandomAccessFile(file, "r").use { raf ->
+                    val fileLen = raf.length()
+                    if (offset.toLong() >= fileLen) return ""
+                    val toRead = minOf(length.toLong(), fileLen - offset.toLong()).toInt()
+                    val buf = ByteArray(toRead)
+                    raf.seek(offset.toLong())
+                    raf.readFully(buf)
+                    Base64.encodeToString(buf, Base64.NO_WRAP)
+                }
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun clearSharedFile(fileId: String) {
+            val file = sharedIncomingFiles.remove(fileId) ?: return
+            try {
+                if (file.exists()) file.delete()
+            } catch (_: Exception) {
             }
         }
     }

@@ -1737,6 +1737,44 @@ html.dark .jy3-chip.active.personal{background:#16a34a;border-color:#16a34a}
 .jy3-date{width:42px;flex:none;font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
 .jy3-text{flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--ink);word-break:break-word}
 .jy3-empty{padding:18px 8px;text-align:center;font-size:13px;color:var(--muted);line-height:1.5}
+/* Native Share Receive Modal */
+.nshare-modal{max-width:460px;width:calc(100vw - 24px);padding:18px 16px}
+.nshare-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nshare-head h2{margin:0;font-size:17.5px;font-weight:800;color:var(--ink)}
+.nshare-close{width:30px;height:30px;border:0;border-radius:50%;background:#f3f5f8;color:var(--muted);font-size:19px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+html.dark .nshare-close{background:#232c3b;color:#cbd5e1}
+.nshare-files{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;max-height:110px;overflow-y:auto}
+.nshare-file-chip{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:9px;background:#f4f7fb;border:1px solid var(--line);font-size:12.5px;color:var(--ink)}
+html.dark .nshare-file-chip{background:#141a24;border-color:#2a3444}
+.nshare-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.nshare-file-chip small{color:var(--muted);flex:none;font-size:11px}
+.nshare-text-preview{padding:8px 10px;border-radius:9px;background:#f8f9fb;border:1px solid var(--line);font-size:12.5px;color:var(--muted);margin-bottom:10px;word-break:break-word;line-height:1.4}
+html.dark .nshare-text-preview{background:#141a24;border-color:#2a3444}
+.nshare-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(148,163,184,.16);padding:3px;border-radius:10px;margin-bottom:12px}
+html.dark .nshare-tabs{background:#141a24}
+.nshare-tab{height:32px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:12.5px;font-weight:750;cursor:pointer}
+.nshare-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+html.dark .nshare-tab.active{background:#232c3b;color:#f8fafc}
+.nshare-lbl{display:block;font-size:12px;font-weight:750;color:var(--muted);margin-bottom:4px}
+.nshare-inp,.nshare-ta{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink);font-family:inherit;font-size:14px;outline:none}
+.nshare-inp:focus,.nshare-ta:focus{border-color:var(--blue)}
+html.dark .nshare-inp,html.dark .nshare-ta{background:#141a24;border-color:#2e3a4d;color:#f1f5f9}
+.nshare-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.nshare-date-pills{display:inline-flex;align-items:center;gap:4px}
+.nshare-pill{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer}
+.nshare-pill.active{background:var(--blue);border-color:var(--blue);color:#fff}
+html.dark .nshare-pill{background:#1d2636;border-color:#2e3a4d;color:#94a3b8}
+html.dark .nshare-pill.active{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.nshare-select{height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:700}
+html.dark .nshare-select{background:#141a24;border-color:#2e3a4d;color:#f1f5f9}
+.nshare-task-list{margin-top:8px;max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.nshare-task-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);text-align:left;cursor:pointer;font-size:13.5px}
+.nshare-task-item.selected{background:rgba(45,127,249,.12);border-color:var(--blue)}
+html.dark .nshare-task-item{background:#141a24;border-color:#2a3444}
+html.dark .nshare-task-item.selected{background:rgba(59,130,246,.22);border-color:#3b82f6}
+.nshare-task-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.nshare-task-date{font-size:11.5px;color:var(--muted);flex:none}
+.nshare-empty{padding:20px 8px;text-align:center;font-size:13px;color:var(--muted)}
 /* Unified Stats Card */
 .journal-stats-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:10px}
 html.dark .journal-stats-card{background:#18202c;border-color:#2a3444}

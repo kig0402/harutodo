@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=415">
+<link rel="stylesheet" href="./styles.css?v=416">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,8 +22,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=415"></script>
-<script src="./journal.js?v=415"></script>
+<script src="./stats.js?v=416"></script>
+<script src="./journal.js?v=416"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -7802,7 +7802,7 @@ function openSettingsModal(){
   let attTotalCount=0,attTotalBytes=0;
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v415)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📲 최신 APK 다운로드</div><div class="settings-item-sub">안드로이드 앱 최신 설치 파일 받기</div></div><button type="button" class="settings-item-btn" data-set-apk-download>다운로드</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🔔 하루 기록 알림</div><div class="settings-item-sub">매일 정해진 시간에 기록 알림 받기</div></div><button type="button" class="settings-item-btn" data-jrem-add-open>+ 추가</button></div><div class="jrem-add-box" id="jremAddBox" style="display:none"><div class="jrem-add-row"><input type="time" id="jremTimeInp" value="21:30" aria-label="알림 시간"><input type="text" id="jremLabelInp" placeholder="'+esc(DEFAULT_JOURNAL_REM_LABEL)+'" aria-label="알림 문구"></div><div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="settings-item-btn" data-jrem-add-cancel style="padding:5px 10px;font-size:12px">취소</button><button type="button" class="settings-item-btn" data-jrem-add-save style="padding:5px 12px;font-size:12px;background:var(--blue);color:#fff;border-color:var(--blue)">저장</button></div></div><div class="jrem-list" id="jremList"></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?(Object.values(weatherMap||{}).some(w=>w&&w.source==='kma')?'기상청 공식 예보 수신 중':'기상청 키 저장됨 (반영 대기 시 Open-Meteo 표시)'):'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v416)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📲 최신 APK 다운로드</div><div class="settings-item-sub">안드로이드 앱 최신 설치 파일 받기</div></div><button type="button" class="settings-item-btn" data-set-apk-download>다운로드</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🔔 하루 기록 알림</div><div class="settings-item-sub">매일 정해진 시간에 기록 알림 받기</div></div><button type="button" class="settings-item-btn" data-jrem-add-open>+ 추가</button></div><div class="jrem-add-box" id="jremAddBox" style="display:none"><div class="jrem-add-row"><input type="time" id="jremTimeInp" value="21:30" aria-label="알림 시간"><input type="text" id="jremLabelInp" placeholder="'+esc(DEFAULT_JOURNAL_REM_LABEL)+'" aria-label="알림 문구"></div><div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="settings-item-btn" data-jrem-add-cancel style="padding:5px 10px;font-size:12px">취소</button><button type="button" class="settings-item-btn" data-jrem-add-save style="padding:5px 12px;font-size:12px;background:var(--blue);color:#fff;border-color:var(--blue)">저장</button></div></div><div class="jrem-list" id="jremList"></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?(Object.values(weatherMap||{}).some(w=>w&&w.source==='kma')?'기상청 공식 예보 수신 중':'기상청 키 저장됨 (반영 대기 시 Open-Meteo 표시)'):'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -8860,13 +8860,211 @@ window.__haruOpenQuickAddFromWidget=function(){
     }
   },120);
 };
+function readNativeSharedFile(meta){
+  if(!window.HaruNative||typeof window.HaruNative.readSharedFileChunk!=='function')return null;
+  const total=Number(meta?.size)||0;
+  const chunkSize=512*1024;
+  const parts=[];
+  let offset=0;
+  while(offset<total){
+    const b64=window.HaruNative.readSharedFileChunk(meta.id,offset,chunkSize);
+    if(!b64)break;
+    const bin=atob(b64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    parts.push(bytes);
+    offset+=bytes.length;
+  }
+  try{if(typeof window.HaruNative.clearSharedFile==='function')window.HaruNative.clearSharedFile(meta.id)}catch(_){}
+  if(!parts.length)return null;
+  return new File(parts,meta.name||'공유파일',{type:meta.type||'application/octet-stream'});
+}
+function clearNativeSharedFiles(files){
+  if(!Array.isArray(files)||!window.HaruNative||typeof window.HaruNative.clearSharedFile!=='function')return;
+  files.forEach(f=>{try{if(f?.id)window.HaruNative.clearSharedFile(f.id)}catch(_){}});
+}
+function openNativeShareModal(payload){
+  if(!payload)return;
+  const filesMeta=Array.isArray(payload.files)?payload.files:[];
+  const sharedSubject=String(payload.subject||'').trim();
+  const sharedText=String(payload.text||'').trim();
+  if(!filesMeta.length&&!sharedSubject&&!sharedText)return;
+  if(Number(payload.skippedLarge)>0){
+    showNotice('15MB를 초과한 파일 '+payload.skippedLarge+'개는 제외되었어요.');
+  }
+  document.querySelector('.native-share-back')?.remove();
+  const back=document.createElement('div');
+  back.className='modal-back native-share-back';
+  let mode='new';
+  let datePreset='today';
+  let selectedTaskId='';
+  let taskSearch='';
+  let consumed=false;
+
+  const firstFileBase=filesMeta.length?String(filesMeta[0].name||'').replace(/\.[^.]+$/,''):'';
+  const textLines=sharedText?sharedText.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):[];
+  const defaultTitle=sharedSubject||(textLines[0]?textLines[0].slice(0,80):'')||firstFileBase||'공유된 항목';
+  const defaultDesc=sharedText&&(sharedText!==defaultTitle)?sharedText:'';
+  const availLists=getOrderedTaskLists();
+  const defaultListId=(availLists.find(l=>l.isDefault)||availLists[0])?.id||'';
+
+  const previewHtml=(filesMeta.length?('<div class="nshare-files">'+filesMeta.map(f=>{
+    const isImg=String(f.type||'').startsWith('image/')||/\.(png|jpe?g|gif|webp|heic)$/i.test(f.name||'');
+    return '<div class="nshare-file-chip"><span>'+(isImg?'🖼️':'📎')+'</span><span class="nshare-file-name">'+esc(f.name)+'</span><small>'+formatBytes(f.size||0)+'</small></div>';
+  }).join('')+'</div>'):'')+(sharedText?('<div class="nshare-text-preview">'+esc(sharedText.slice(0,180))+(sharedText.length>180?'…':'')+'</div>'):'');
+
+  back.innerHTML='<div class="modal nshare-modal" role="dialog" aria-modal="true" aria-label="공유 항목 받기"><div class="nshare-head"><h2>📥 하루로 공유 받기</h2><button type="button" class="nshare-close" data-ns-close aria-label="닫기">×</button></div>'+previewHtml+'<div class="nshare-tabs"><button type="button" class="nshare-tab active" data-ns-mode="new">+ 새 할 일로 추가</button><button type="button" class="nshare-tab" data-ns-mode="existing">📎 기존 할 일에 첨부</button></div><div class="nshare-pane" id="nsNewPane"><label class="nshare-lbl" for="nsTitleInp">할 일 제목</label><input type="text" id="nsTitleInp" class="nshare-inp" value="'+esc(defaultTitle)+'" placeholder="할 일 제목 입력"><label class="nshare-lbl" for="nsDescInp" style="margin-top:8px">설명 (선택)</label><textarea id="nsDescInp" class="nshare-ta" rows="2" placeholder="메모 또는 링크">'+esc(defaultDesc)+'</textarea><div class="nshare-row"><div class="nshare-date-pills"><button type="button" class="nshare-pill active" data-ns-date="today">오늘</button><button type="button" class="nshare-pill" data-ns-date="tomorrow">내일</button><button type="button" class="nshare-pill" data-ns-date="none">날짜 미정</button></div><select id="nsListSel" class="nshare-select">'+availLists.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===defaultListId?' selected':'')+'>'+esc(l.title)+'</option>').join('')+'</select></div></div><div class="nshare-pane" id="nsExistPane" style="display:none"><input type="search" id="nsTaskSearch" class="nshare-inp" placeholder="첨부할 할 일 검색..." autocomplete="off"><div class="nshare-task-list" id="nsTaskList"></div></div><div class="actions" style="margin-top:14px"><button type="button" class="cancel" data-ns-close>취소</button><button type="button" class="save" id="nsSubmitBtn">'+(filesMeta.length?'추가 및 파일 첨부':'할 일 추가')+'</button></div></div>';
+
+  document.body.appendChild(back);
+  const closeModal=()=>{
+    if(!consumed)clearNativeSharedFiles(filesMeta);
+    back.remove();
+  };
+  back.onclick=e=>{if(e.target===back)closeModal()};
+  back.querySelectorAll('[data-ns-close]').forEach(b=>b.onclick=closeModal);
+
+  const newPane=back.querySelector('#nsNewPane');
+  const existPane=back.querySelector('#nsExistPane');
+  const submitBtn=back.querySelector('#nsSubmitBtn');
+  const taskListEl=back.querySelector('#nsTaskList');
+  const taskSearchInp=back.querySelector('#nsTaskSearch');
+
+  const renderTaskChoices=()=>{
+    if(!taskListEl)return;
+    const q=taskSearch.trim().toLowerCase();
+    const todayStr=dayKey(now);
+    const open=tasks.filter(t=>t&&!t.done&&!t.isNote&&(!q||String(t.title||'').toLowerCase().includes(q))).sort((a,b)=>{
+      const rank=x=>!x.date?2:(x.date<=todayStr?0:1);
+      const ra=rank(a),rb=rank(b);
+      if(ra!==rb)return ra-rb;
+      return (a.date||'9999').localeCompare(b.date||'9999');
+    }).slice(0,40);
+    if(!open.length){
+      taskListEl.innerHTML='<div class="nshare-empty">선택할 수 있는 미완료 할 일이 없어요.</div>';
+      return;
+    }
+    taskListEl.innerHTML=open.map(t=>{
+      const isSel=t.id===selectedTaskId;
+      const dLbl=t.date?(t.date===todayStr?'오늘':t.date.slice(5)):'미정';
+      return '<button type="button" class="nshare-task-item'+(isSel?' selected':'')+'" data-ns-pick-task="'+esc(t.id)+'"><span class="nshare-task-title">'+esc(t.title)+'</span><span class="nshare-task-date">'+esc(dLbl)+'</span></button>';
+    }).join('');
+    taskListEl.querySelectorAll('[data-ns-pick-task]').forEach(btn=>{
+      btn.onclick=()=>{
+        selectedTaskId=btn.dataset.nsPickTask;
+        taskListEl.querySelectorAll('[data-ns-pick-task]').forEach(x=>x.classList.toggle('selected',x.dataset.nsPickTask===selectedTaskId));
+      };
+    });
+  };
+
+  back.querySelectorAll('[data-ns-mode]').forEach(btn=>{
+    btn.onclick=()=>{
+      mode=btn.dataset.nsMode;
+      back.querySelectorAll('[data-ns-mode]').forEach(x=>x.classList.toggle('active',x.dataset.nsMode===mode));
+      if(newPane)newPane.style.display=mode==='new'?'block':'none';
+      if(existPane)existPane.style.display=mode==='existing'?'block':'none';
+      if(submitBtn)submitBtn.textContent=mode==='new'?(filesMeta.length?'추가 및 파일 첨부':'할 일 추가'):'선택한 할 일에 첨부';
+      if(mode==='existing')renderTaskChoices();
+    };
+  });
+
+  back.querySelectorAll('[data-ns-date]').forEach(btn=>{
+    btn.onclick=()=>{
+      datePreset=btn.dataset.nsDate;
+      back.querySelectorAll('[data-ns-date]').forEach(x=>x.classList.toggle('active',x.dataset.nsDate===datePreset));
+    };
+  });
+
+  if(taskSearchInp){
+    taskSearchInp.addEventListener('input',()=>{taskSearch=taskSearchInp.value;renderTaskChoices()});
+  }
+
+  if(submitBtn){
+    submitBtn.onclick=async()=>{
+      submitBtn.disabled=true;
+      const buildFiles=()=>{
+        const out=[];
+        for(const fm of filesMeta){
+          const f=readNativeSharedFile(fm);
+          if(f)out.push(f);
+        }
+        consumed=true;
+        return out;
+      };
+      if(mode==='new'){
+        const title=String(back.querySelector('#nsTitleInp')?.value||'').trim();
+        if(!title){submitBtn.disabled=false;showNotice('할 일 제목을 입력해 주세요.');return}
+        const desc=String(back.querySelector('#nsDescInp')?.value||'').trim();
+        const listId=String(back.querySelector('#nsListSel')?.value||'');
+        const targetDate=datePreset==='today'?dayKey(now):(datePreset==='tomorrow'?dayKey(moveDay(now,1)):'');
+        const newTask={
+          id:'t_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+          title,
+          description:desc,
+          date:targetDate,
+          time:'',
+          remindOffset:0,
+          repeat:'',
+          done:false,
+          starred:false,
+          priority:'',
+          googleListId:listId==='__default__'?'':listId,
+          tags:[],
+          subtasks:[],
+          attachments:[],
+          createdAt:Date.now(),
+          localUpdated:new Date().toISOString()
+        };
+        tasks.unshift(newTask);
+        persist();
+        if(fbUser&&fbReady)scheduleFirebaseSync();
+        const files=buildFiles();
+        back.remove();
+        view='today';
+        render();
+        if(files.length){
+          await uploadTaskAttachments(newTask,files);
+        }else{
+          showNotice('“'+title+'” 할 일을 추가했어요.');
+        }
+      }else{
+        const target=tasks.find(x=>x.id===selectedTaskId);
+        if(!target){submitBtn.disabled=false;showNotice('첨부할 할 일을 먼저 선택해 주세요.');return}
+        if(sharedText){
+          target.description=target.description?(target.description+'\n'+sharedText):sharedText;
+          target.localUpdated=new Date().toISOString();
+          persist();
+        }
+        const files=buildFiles();
+        back.remove();
+        if(files.length){
+          await uploadTaskAttachments(target,files);
+        }else{
+          if(fbUser&&fbReady)scheduleFirebaseSync();
+          render();
+          showNotice('“'+target.title+'”에 공유 내용을 추가했어요.');
+        }
+      }
+    };
+  }
+}
+function checkPendingNativeShare(){
+  try{
+    if(!window.HaruNative||typeof window.HaruNative.consumePendingShare!=='function')return;
+    const raw=window.HaruNative.consumePendingShare();
+    if(!raw)return;
+    const payload=JSON.parse(raw);
+    if(payload)openNativeShareModal(payload);
+  }catch(_){}
+}
+window.__haruOnNativeShare=checkPendingNativeShare;
 applyPendingWidgetCompletions();
+setTimeout(checkPendingNativeShare,350);
 fetchWeatherForecast(false);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyPendingWidgetCompletions()});
-window.addEventListener('focus',()=>{applyPendingWidgetCompletions()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPendingWidgetCompletions();checkPendingNativeShare()}});
+window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v415')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v416')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
