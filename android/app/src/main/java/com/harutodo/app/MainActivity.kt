@@ -58,10 +58,12 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var pendingShareJson: String? = null
     private val sharedIncomingFiles = ConcurrentHashMap<String, File>()
+    private var pendingWeeklyBriefing: Boolean = false
     private val appUrl = "https://kig0402.github.io/harutodo/"
 
     companion object {
         const val EXTRA_QUICK_ADD = "haru_quick_add"
+        const val EXTRA_WEEKLY_BRIEFING = "haru_weekly_briefing"
 
         @Volatile
         private var activeInstance: MainActivity? = null
@@ -169,6 +171,10 @@ class MainActivity : AppCompatActivity() {
                 if (pendingShareJson != null) {
                     triggerNativeShareInWebView()
                 }
+                if (pendingWeeklyBriefing) {
+                    pendingWeeklyBriefing = false
+                    webView.evaluateJavascript("window.__haruOpenWeeklyBriefing && window.__haruOpenWeeklyBriefing()", null)
+                }
             }
         }
 
@@ -261,6 +267,9 @@ class MainActivity : AppCompatActivity() {
             pendingQuickAdd = true
         }
         handleIncomingShareIntent(intent)
+        if (intent?.getBooleanExtra(EXTRA_WEEKLY_BRIEFING, false) == true) {
+            pendingWeeklyBriefing = true
+        }
         webView.loadUrl(appUrl)
     }
 
@@ -308,6 +317,10 @@ class MainActivity : AppCompatActivity() {
             if (pageReady) triggerQuickAddInWebView() else pendingQuickAdd = true
         }
         handleIncomingShareIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_WEEKLY_BRIEFING, false)) {
+            if (pageReady) webView.evaluateJavascript("window.__haruOpenWeeklyBriefing && window.__haruOpenWeeklyBriefing()", null)
+            else pendingWeeklyBriefing = true
+        }
     }
 
     override fun onDestroy() {

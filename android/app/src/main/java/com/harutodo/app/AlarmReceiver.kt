@@ -19,6 +19,7 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        val taskId = intent.getStringExtra("task_id") ?: ""
         val title = intent.getStringExtra("task_title") ?: "할 일 알림"
         val time = intent.getStringExtra("task_time") ?: ""
         val notifId = intent.getIntExtra("notif_id", System.currentTimeMillis().toInt())
@@ -33,8 +34,10 @@ class AlarmReceiver : BroadcastReceiver() {
             }
         }
 
+        val isBriefing = taskId.startsWith("ai_weekly_briefing_")
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (isBriefing) putExtra(MainActivity.EXTRA_WEEKLY_BRIEFING, true)
         }
         val contentPi = PendingIntent.getActivity(
             context,
@@ -43,9 +46,10 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val contentText = if (time.isNotEmpty()) "$time · $title" else title
+        val contentText = if (isBriefing) title else if (time.isNotEmpty()) "$time · $title" else title
         val isEvent = title.contains("📅")
         val notifTitle = when {
+            isBriefing -> "하루 · 주간 AI 브리핑"
             title.startsWith("[15분전]") -> if (isEvent) "하루 · 15분 전 일정 알림" else "하루 · 15분 전 알림"
             title.startsWith("[30분전]") -> if (isEvent) "하루 · 30분 전 일정 알림" else "하루 · 30분 전 알림"
             isEvent -> "하루 · 일정 시간이에요"

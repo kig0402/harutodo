@@ -1,0 +1,849 @@
+/* HaruTodo AI Assistant Module (Gemini Free Tier) */
+(function(){
+  let getCtx = () => ({});
+
+  const STORAGE_AI_KEY = 'haru-gemini-key-v1';
+  const STORAGE_AI_MODEL = 'haru-gemini-model-v1';
+  const STORAGE_AI_BLOCKED = 'haru-gemini-blocked-v1';
+  const STORAGE_BRIEFING_CACHE = 'haru-ai-briefing-cache-v1';
+  const STORAGE_BRIEFING_SEEN = 'haru-ai-briefing-seen-v1';
+  const STORAGE_BRIEFING_CFG = 'haru-ai-briefing-cfg-v1';
+
+  const FALLBACK_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const AI_PER_MODEL_TIMEOUT_MS = 18000;
+  const AI_TOTAL_BUDGET_MS = 40000;
+
+  let aiMode = false;
+
+  function getApiKey(){
+    try{
+      const saved = (localStorage.getItem(STORAGE_AI_KEY) || '').trim();
+      if(saved) return saved;
+    }catch(_){}
+    try{
+      const envKey = (window.HARU_ENV && window.HARU_ENV.GEMINI_API_KEY) ? String(window.HARU_ENV.GEMINI_API_KEY).trim() : '';
+      if(envKey) return envKey;
+    }catch(_){}
+    return '';
+  }
+
+  function setApiKey(key){
+    try{
+      const v = String(key || '').trim();
+      if(v) localStorage.setItem(STORAGE_AI_KEY, v);
+      else localStorage.removeItem(STORAGE_AI_KEY);
+    }catch(_){}
+  }
+
+  function getPreferredModel(){
+    try{
+      return (localStorage.getItem(STORAGE_AI_MODEL) || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+    }catch(_){ return 'gemini-2.5-flash'; }
+  }
+
+  function setPreferredModel(m){
+    try{
+      const v = String(m || '').trim();
+      if(v) localStorage.setItem(STORAGE_AI_MODEL, v);
+      else localStorage.removeItem(STORAGE_AI_MODEL);
+    }catch(_){}
+  }
+
+  function getBriefingCfg(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(STORAGE_BRIEFING_CFG) || 'null');
+      if(raw && typeof raw === 'object'){
+        return {
+          enabled: raw.enabled !== false,
+          time: /^\d{2}:\d{2}$/.test(String(raw.time || '')) ? String(raw.time) : '08:30'
+        };
+      }
+    }catch(_){}
+    return { enabled: true, time: '08:30' };
+  }
+
+  function setBriefingCfg(cfg){
+    try{
+      localStorage.setItem(STORAGE_BRIEFING_CFG, JSON.stringify({
+        enabled: cfg.enabled !== false,
+        time: /^\d{2}:\d{2}$/.test(String(cfg.time || '')) ? String(cfg.time) : '08:30'
+      }));
+    }catch(_){}
+  }
+
+  function loadBlockedModels(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(STORAGE_AI_BLOCKED) || '{}');
+      const now = Date.now();
+      const clean = {};
+      for(const [k, exp] of Object.entries(raw)){
+        if(typeof exp === 'number' && exp > now) clean[k] = exp;
+      }
+      localStorage.setItem(STORAGE_AI_BLOCKED, JSON.stringify(clean));
+      return clean;
+    }catch(_){ return {}; }
+  }
+
+  function blockModel(model, ttlMs){
+    try{
+      const cur = loadBlockedModels();
+      cur[model] = Date.now() + ttlMs;
+      localStorage.setItem(STORAGE_AI_BLOCKED, JSON.stringify(cur));
+    }catch(_){}
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs){
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try{
+      return await fetch(url, { ...(options || {}), ...(ctrl ? { signal: ctrl.signal } : {}) });
+    }finally{
+      if(timer) clearTimeout(timer);
+    }
+  }
+
+  function classifyAiError(err){
+    const status = err?.status || 0;
+    const msg = String(err?.message || '').toLowerCase();
+    if(err?.name === 'AbortError' || msg.includes('abort') || msg.includes('timeout')) return { kind: 'timeout', retryable: true };
+    if(status === 401 || status === 403 || msg.includes('api key') || msg.includes('permission')) return { kind: 'key', retryable: false };
+    if(status === 429 || msg.includes('quota') || msg.includes('rate limit') || msg.includes('resource_exhausted')) return { kind: 'quota', retryable: true };
+    if(status === 404 || status === 400 || msg.includes('not found') || msg.includes('not supported')) return { kind: 'unsupported', retryable: true };
+    if(!status && (msg.includes('failed to fetch') || msg.includes('network'))) return { kind: 'network', retryable: false };
+    return { kind: 'other', retryable: true };
+  }
+
+  async function discoverGeminiModels(apiKey){
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { method: 'GET' },
+      7000
+    );
+    if(!res.ok){
+      const errData = await res.json().catch(() => ({}));
+      const e = new Error(errData?.error?.message || `HTTP ${res.status}`);
+      e.status = res.status;
+      throw e;
+    }
+    const data = await res.json();
+    const list = Array.isArray(data?.models) ? data.models : [];
+    return list
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(n => n && /gemini/i.test(n) && !/embedding|imagen|veo|tts|audio/i.test(n))
+      .sort((a, b) => {
+        const score = s => (/2\.5.*flash/i.test(s) ? 0 : /flash/i.test(s) ? 1 : /pro/i.test(s) ? 2 : 3);
+        return score(a) - score(b);
+      });
+  }
+
+  async function requestGeminiEndpoint(model, apiKey, payload, timeoutMs){
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetchWithTimeout(
+      url,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) },
+      timeoutMs
+    );
+    if(!res.ok){
+      const errData = await res.json().catch(() => ({}));
+      const err = new Error(errData?.error?.message || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    if(data?.promptFeedback?.blockReason){
+      const err = new Error(`안전 필터로 차단됨 (${data.promptFeedback.blockReason})`);
+      err.status = 400;
+      throw err;
+    }
+    return data;
+  }
+
+  async function runGemini(payload, apiKeyOverride = ''){
+    const apiKey = (apiKeyOverride || getApiKey()).trim();
+    if(!apiKey){
+      const e = new Error('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      e.kind = 'nokey';
+      throw e;
+    }
+    const blocked = loadBlockedModels();
+    let discovered = [];
+    try{
+      discovered = await discoverGeminiModels(apiKey);
+    }catch(err){
+      if(classifyAiError(err).kind === 'key'){
+        const e = new Error('Gemini API 키가 유효하지 않아요. 설정에서 다시 확인해 주세요.');
+        e.kind = 'key';
+        throw e;
+      }
+      discovered = [];
+    }
+    const pref = getPreferredModel();
+    const ordered = Array.from(new Set([
+      ...(pref ? [pref] : []),
+      ...FALLBACK_GEMINI_MODELS,
+      ...discovered
+    ]));
+    const usable = ordered.filter(m => !blocked[m]);
+    const candidates = usable.length ? usable : ordered;
+
+    const started = Date.now();
+    const attempts = [];
+    for(const model of candidates.slice(0, 8)){
+      const remaining = AI_TOTAL_BUDGET_MS - (Date.now() - started);
+      if(remaining < 3000) break;
+      try{
+        let data;
+        try{
+          data = await requestGeminiEndpoint(model, apiKey, payload, Math.min(AI_PER_MODEL_TIMEOUT_MS, remaining));
+        }catch(firstErr){
+          // Some models reject strict responseSchema; retry once with plain JSON mimeType
+          if(firstErr?.status === 400 && payload?.generationConfig?.responseSchema){
+            const relaxed = {
+              ...payload,
+              generationConfig: { ...payload.generationConfig }
+            };
+            delete relaxed.generationConfig.responseSchema;
+            data = await requestGeminiEndpoint(model, apiKey, relaxed, Math.min(AI_PER_MODEL_TIMEOUT_MS, remaining));
+          }else{
+            throw firstErr;
+          }
+        }
+        return { data, model };
+      }catch(err){
+        const c = classifyAiError(err);
+        attempts.push({ model, ...c });
+        if(c.kind === 'key'){
+          const e = new Error('Gemini API 키가 유효하지 않아요. 설정에서 키를 확인해 주세요.');
+          e.kind = 'key';
+          throw e;
+        }
+        if(c.kind === 'network'){
+          const e = new Error('네트워크 연결을 확인해 주세요.');
+          e.kind = 'network';
+          throw e;
+        }
+        if(c.kind === 'quota') blockModel(model, 5 * 60 * 1000);
+        else if(c.kind === 'unsupported') blockModel(model, 24 * 60 * 60 * 1000);
+      }
+    }
+    const allQuota = attempts.length > 0 && attempts.every(a => a.kind === 'quota');
+    const e = new Error(allQuota
+      ? '무료 Gemini 호출 한도를 잠시 초과했어요. 잠시 후 다시 시도해 주세요.'
+      : 'AI 응답을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    e.kind = allQuota ? 'quota' : 'failed';
+    throw e;
+  }
+
+  function extractJson(data){
+    const parts = data?.candidates?.[0]?.content?.parts;
+    if(!Array.isArray(parts)) return null;
+    const text = parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n').trim()
+      || parts.map(p => p.text || '').join('\n').trim();
+    const cleaned = text.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+    try{ return JSON.parse(cleaned); }catch(_){}
+    const s = cleaned.indexOf('{');
+    const e = cleaned.lastIndexOf('}');
+    if(s !== -1 && e > s){
+      try{ return JSON.parse(cleaned.slice(s, e + 1)); }catch(_){}
+    }
+    return null;
+  }
+
+  async function testGeminiKey(apiKey){
+    const { model } = await runGemini({
+      contents: [{ parts: [{ text: 'Reply with OK' }] }],
+      generationConfig: { maxOutputTokens: 64 }
+    }, apiKey);
+    return model;
+  }
+
+  function showLoadingModal(title, subtitle){
+    const ctx = getCtx();
+    const back = document.createElement('div');
+    back.className = 'modal-back ai-modal-back';
+    back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true"><div class="ai-loading-box"><div class="ai-spinner"></div><div><div style="font-size:15.5px;font-weight:800;color:var(--ink)">${ctx.esc(title)}</div><div style="font-size:12.5px;color:var(--muted);margin-top:4px">${ctx.esc(subtitle)}</div></div></div></div>`;
+    document.body.appendChild(back);
+    return back;
+  }
+
+  // ===== 1. 자연어 입력 분석 & 초안 승인 모달 =====
+  async function analyzeAndPropose(rawText, defaults = {}){
+    const ctx = getCtx();
+    const text = String(rawText || '').trim();
+    if(!text) return;
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const todayStr = ctx.dayKey(ctx.now || new Date());
+    const lists = (ctx.googleTaskLists || []).map(l => ({ id: l.id, title: l.title }));
+    const tags = (ctx.userTags || []).map(t => ({ id: t.id, name: t.name }));
+
+    const prompt = [
+      `오늘 날짜: ${todayStr}`,
+      `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
+      `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
+      `기본 예정일(있을 경우): ${defaults.defaultDate || '없음'}`,
+      '',
+      '아래 사용자 입력을 분석해서 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.',
+      '- 여러 할 일이 섞여 있으면 각각 분리하세요.',
+      '- 큰 업무나 프로젝트성 입력이면 준비 → 실행 → 마무리 순서로 2~5개의 구체적인 세부 단계로 쪼개어 제안하세요.',
+      '- 각 항목의 date는 YYYY-MM-DD 형식(알 수 없으면 "")으로, time은 24시간 HH:MM 형식(없으면 "")으로 지정하세요.',
+      '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요.',
+      '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
+      '',
+      `사용자 입력: """${text}"""`
+    ].join('\n');
+
+    const loader = showLoadingModal('✨ AI가 일정을 정리하고 있어요', '목록과 태그에 맞춰 실행 단계를 구성 중입니다…');
+    try{
+      const { data } = await runGemini({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              summary: { type: 'STRING' },
+              items: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    date: { type: 'STRING' },
+                    time: { type: 'STRING' },
+                    listTitle: { type: 'STRING' },
+                    tagNames: { type: 'ARRAY', items: { type: 'STRING' } }
+                  },
+                  required: ['title']
+                }
+              }
+            },
+            required: ['items']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      const items = Array.isArray(parsed?.items) ? parsed.items.filter(it => it && String(it.title || '').trim()) : [];
+      if(!items.length){
+        ctx.showNotice('추출할 할 일을 찾지 못했어요. 조금 더 구체적으로 입력해 보세요.');
+        return;
+      }
+      openDraftApprovalModal(items, parsed?.summary || '', defaults);
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || 'AI 분석 중 오류가 발생했어요.');
+    }
+  }
+
+  function openDraftApprovalModal(rawItems, summary, defaults = {}){
+    const ctx = getCtx();
+    const lists = ctx.googleTaskLists || [{ id: '__default__', title: '기본 목록', isDefault: true }];
+    const tags = ctx.userTags || [];
+    const defaultList = lists.find(l => l.id === defaults.defaultListId) || lists.find(l => l.isDefault) || lists[0];
+
+    const drafts = rawItems.map((it, idx) => {
+      const matchedList = lists.find(l => l.title === it.listTitle) || defaultList;
+      const matchedTagIds = (Array.isArray(it.tagNames) ? it.tagNames : [])
+        .map(n => tags.find(tg => tg.name === String(n).replace(/^#/, '')))
+        .filter(Boolean)
+        .map(tg => tg.id);
+      return {
+        uid: 'd_' + idx,
+        checked: true,
+        title: String(it.title || '').trim(),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : (defaults.defaultDate || ''),
+        time: /^\d{2}:\d{2}$/.test(String(it.time || '')) ? String(it.time) : '',
+        listId: matchedList ? matchedList.id : '',
+        tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : [])
+      };
+    });
+
+    const back = document.createElement('div');
+    back.className = 'modal-back ai-modal-back';
+    const renderModal = () => {
+      const checkedCnt = drafts.filter(d => d.checked && d.title.trim()).length;
+      const rowsHtml = drafts.map((d, idx) => {
+        const listOpts = lists.map(l => `<option value="${ctx.esc(l.id)}"${d.listId === l.id ? ' selected' : ''}>${ctx.esc(l.title)}</option>`).join('');
+        const tagPills = tags.map(tg => {
+          const on = d.tagIds.includes(tg.id);
+          return `<button type="button" class="ai-tag-pill${on ? ' active' : ''}" data-draft-tag="${idx}" data-tag-id="${ctx.esc(tg.id)}">#${ctx.esc(tg.name)}</button>`;
+        }).join('');
+        return `<div class="ai-draft-card${d.checked ? '' : ' unchecked'}">
+          <div class="ai-draft-top">
+            <input type="checkbox" class="ai-draft-chk" data-draft-chk="${idx}"${d.checked ? ' checked' : ''} aria-label="항목 선택">
+            <input type="text" class="ai-draft-title" data-draft-title="${idx}" value="${ctx.esc(d.title)}" placeholder="할 일 제목">
+          </div>
+          <div class="ai-draft-meta">
+            <input type="date" class="ai-draft-date" data-draft-date="${idx}" value="${ctx.esc(d.date)}">
+            <input type="time" class="ai-draft-time" data-draft-time="${idx}" value="${ctx.esc(d.time)}">
+            <select class="ai-draft-list" data-draft-list="${idx}">${listOpts}</select>
+          </div>
+          ${tags.length ? `<div class="ai-draft-tags">${tagPills}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
+        <div class="ai-modal-head">
+          <h2>✨ AI 할 일 초안 (${checkedCnt}개 선택)</h2>
+          <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
+        </div>
+        ${summary ? `<p class="ai-modal-sub">${ctx.esc(summary)}</p>` : '<p class="ai-modal-sub">등록할 항목을 검토하고 필요하면 수정하세요.</p>'}
+        <div class="ai-draft-list-wrap">${rowsHtml}</div>
+        <div class="actions" style="margin-top:14px">
+          <button type="button" class="cancel" data-ai-close>취소</button>
+          <button type="button" class="save" id="aiDraftCommitBtn"${checkedCnt ? '' : ' disabled'}>선택 항목 일괄 등록 (${checkedCnt})</button>
+        </div>
+      </div>`;
+
+      back.querySelectorAll('[data-ai-close]').forEach(b => b.onclick = () => back.remove());
+      back.querySelectorAll('[data-draft-chk]').forEach(el => {
+        el.onchange = () => {
+          drafts[Number(el.dataset.draftChk)].checked = el.checked;
+          renderModal();
+        };
+      });
+      back.querySelectorAll('[data-draft-title]').forEach(el => {
+        el.oninput = () => { drafts[Number(el.dataset.draftTitle)].title = el.value; };
+      });
+      back.querySelectorAll('[data-draft-date]').forEach(el => {
+        el.onchange = () => { drafts[Number(el.dataset.draftDate)].date = el.value; };
+      });
+      back.querySelectorAll('[data-draft-time]').forEach(el => {
+        el.onchange = () => { drafts[Number(el.dataset.draftTime)].time = el.value; };
+      });
+      back.querySelectorAll('[data-draft-list]').forEach(el => {
+        el.onchange = () => { drafts[Number(el.dataset.draftList)].listId = el.value; };
+      });
+      back.querySelectorAll('[data-draft-tag]').forEach(btn => {
+        btn.onclick = () => {
+          const d = drafts[Number(btn.dataset.draftTag)];
+          const tgId = btn.dataset.tagId;
+          if(d.tagIds.includes(tgId)) d.tagIds = d.tagIds.filter(x => x !== tgId);
+          else d.tagIds.push(tgId);
+          renderModal();
+        };
+      });
+      const commitBtn = back.querySelector('#aiDraftCommitBtn');
+      if(commitBtn){
+        commitBtn.onclick = () => {
+          const chosen = drafts.filter(d => d.checked && d.title.trim());
+          if(!chosen.length) return;
+          ctx.addTasksBulk(chosen);
+          back.remove();
+        };
+      }
+    };
+    back.onclick = e => { if(e.target === back) back.remove(); };
+    document.body.appendChild(back);
+    renderModal();
+  }
+
+  // ===== 2. 컨텍스트 다이어트 (토큰 최적화) =====
+  function buildCompactContext(){
+    const ctx = getCtx();
+    const today = new Date(ctx.now || new Date());
+    today.setHours(0, 0, 0, 0);
+    const todayStr = ctx.dayKey(today);
+    const twoWeeksStr = ctx.dayKey(ctx.moveDay(today, 14));
+    const ninetyAgoStr = ctx.dayKey(ctx.moveDay(today, -90));
+
+    const lastYearY = today.getFullYear() - 1;
+    const curM = today.getMonth() + 1;
+    const lastYearSameYm = `${lastYearY}-${String(curM).padStart(2, '0')}`;
+    const qStartM = Math.floor((curM - 1) / 3) * 3 + 1;
+    const hStartM = curM <= 6 ? 1 : 7;
+    const inLastYearSeason = ym => {
+      if(!ym || !ym.startsWith(String(lastYearY) + '-')) return false;
+      const m = Number(ym.slice(5, 7));
+      return m >= hStartM && m <= hStartM + 5;
+    };
+
+    const tasks = ctx.tasks || [];
+    const openTasks = tasks.filter(t => !t.done).slice(0, 45).map(t => ({
+      title: t.title,
+      date: t.date || '미정',
+      time: t.time || '',
+      prio: t.priority || '',
+      list: ctx.getTaskListTitle(t)
+    }));
+
+    const upcomingEvents = [];
+    for(let i = 0; i <= 14; i++){
+      const dk = ctx.dayKey(ctx.moveDay(today, i));
+      const evs = ctx.getEventsForDate(dk) || [];
+      for(const ev of evs){
+        if(ev.isHoliday) continue;
+        upcomingEvents.push({
+          date: dk,
+          title: ev.title,
+          time: ev.isAllDay ? '종일' : (ev.time || ''),
+          cat: ctx.getEventCategory(ev) === 'work' ? '업무' : '개인'
+        });
+      }
+    }
+
+    const recentDone = tasks
+      .filter(t => t.done && (t.completedAt || t.date))
+      .filter(t => {
+        const dk = t.completedAt ? String(t.completedAt).slice(0, 10) : t.date;
+        return dk >= ninetyAgoStr && dk <= todayStr;
+      })
+      .slice(0, 50)
+      .map(t => `${(t.completedAt || t.date || '').slice(0, 10)} [${ctx.getTaskListTitle(t)}] ${t.title}`);
+
+    const logs = ctx.dailyLogs || {};
+    const recentLogs = [];
+    const lastYearLogs = [];
+    for(const [dk, entry] of Object.entries(logs)){
+      if(!entry || !entry.text) continue;
+      const snippet = String(entry.text).replace(/\s+/g, ' ').slice(0, 90);
+      if(dk >= ninetyAgoStr && dk <= todayStr){
+        recentLogs.push(`${dk}: ${snippet}`);
+      }else if(inLastYearSeason(dk.slice(0, 7))){
+        lastYearLogs.push(`${dk}: ${snippet}`);
+      }
+    }
+
+    const lastYearDone = tasks
+      .filter(t => t.done && (t.completedAt || t.date))
+      .filter(t => {
+        const ym = (t.completedAt || t.date || '').slice(0, 7);
+        return ym === lastYearSameYm || inLastYearSeason(ym);
+      })
+      .slice(0, 35)
+      .map(t => `${(t.completedAt || t.date || '').slice(0, 10)} ${t.title}`);
+
+    return {
+      todayStr,
+      twoWeeksStr,
+      openTasks,
+      upcomingEvents: upcomingEvents.slice(0, 40),
+      recentDone,
+      recentLogs: recentLogs.slice(0, 25),
+      lastYearDone,
+      lastYearLogs: lastYearLogs.slice(0, 20),
+      lists: (ctx.googleTaskLists || []).map(l => l.title)
+    };
+  }
+
+  // ===== 3. 과거 패턴 분석 기반 'AI 업무·일정 조언' =====
+  async function openAdviceModal(){
+    const ctx = getCtx();
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const c = buildCompactContext();
+    const prompt = [
+      `오늘: ${c.todayStr}`,
+      `사용 가능한 목록: ${c.lists.join(', ') || '기본 목록'}`,
+      `[미완료 할 일 (${c.openTasks.length}개)]: ${JSON.stringify(c.openTasks)}`,
+      `[앞으로 2주 예정 일정]: ${JSON.stringify(c.upcomingEvents)}`,
+      `[최근 3개월 완료 할 일]: ${JSON.stringify(c.recentDone)}`,
+      `[최근 3개월 기록 요약]: ${JSON.stringify(c.recentLogs)}`,
+      `[작년 동월·동분기·반기 완료 할 일]: ${JSON.stringify(c.lastYearDone)}`,
+      `[작년 동월·동분기·반기 기록]: ${JSON.stringify(c.lastYearLogs)}`,
+      '',
+      '위 데이터를 바탕으로 한국어로 실용적인 조언(JSON)을 작성해 주세요.',
+      '1) strategy: 지금 할 일과 일정의 우선순위 및 처리 순서 전략을 3~4줄로 핵심만 명쾌하게 제시.',
+      '2) recurringSuggestions: 과거 완료/기록 패턴이나 계절·분기·반기·월말 주기상 지금쯤 챙기면 좋은 반복 업무를 최대 5개 추천 (cycle은 "주간"|"월간"|"분기"|"반기", suggestedDate는 YYYY-MM-DD).'
+    ].join('\n');
+
+    const loader = showLoadingModal('✨ AI가 패턴을 분석하고 있어요', '미완료 할 일 · 2주 일정 · 과거 3개월/작년 기록을 살펴보는 중…');
+    try{
+      const { data } = await runGemini({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              strategy: { type: 'STRING' },
+              recurringSuggestions: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    cycle: { type: 'STRING' },
+                    reason: { type: 'STRING' },
+                    suggestedDate: { type: 'STRING' },
+                    listTitle: { type: 'STRING' }
+                  },
+                  required: ['title', 'cycle', 'reason']
+                }
+              }
+            },
+            required: ['strategy', 'recurringSuggestions']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      if(!parsed){
+        ctx.showNotice('조언 결과를 해석하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      renderAdviceModal(parsed);
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || 'AI 조언 생성 중 오류가 발생했어요.');
+    }
+  }
+
+  function renderAdviceModal(parsed){
+    const ctx = getCtx();
+    const lists = ctx.googleTaskLists || [];
+    const recs = Array.isArray(parsed.recurringSuggestions) ? parsed.recurringSuggestions : [];
+    const back = document.createElement('div');
+    back.className = 'modal-back ai-modal-back';
+    const recHtml = recs.length
+      ? recs.map((r, idx) => `<div class="ai-rec-card">
+          <div class="ai-rec-main">
+            <div class="ai-rec-top">
+              <span class="ai-cycle-badge">${ctx.esc(r.cycle || '주기')}</span>
+              <span class="ai-rec-title">${ctx.esc(r.title)}</span>
+            </div>
+            <div class="ai-rec-reason">${ctx.esc(r.reason || '')}${r.suggestedDate ? ` · 추천일 ${ctx.esc(r.suggestedDate)}` : ''}</div>
+          </div>
+          <button type="button" class="toggle-done-btn ai-rec-add-btn" data-ai-add-rec="${idx}">+ 할 일로 추가</button>
+        </div>`).join('')
+      : '<div style="font-size:13px;color:var(--muted);padding:10px 0">아직 감지된 주기적 반복 업무 추천이 없어요.</div>';
+
+    back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
+      <div class="ai-modal-head">
+        <h2>✨ AI 업무·일정 조언</h2>
+        <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
+      </div>
+      <div class="ai-section-box">
+        <div class="ai-section-title">🧭 지금 처리 전략 조언</div>
+        <div class="ai-strategy-text">${ctx.esc(parsed.strategy || '')}</div>
+      </div>
+      <div class="ai-section-box">
+        <div class="ai-section-title">🔁 주기적 반복 업무 추천</div>
+        <div class="ai-rec-list">${recHtml}</div>
+      </div>
+      <div class="actions" style="margin-top:14px;justify-content:space-between">
+        <button type="button" class="toggle-done-btn" id="aiOpenBriefingFromAdvice">📅 이번 주 브리핑 보기</button>
+        <button type="button" class="cancel" data-ai-close>닫기</button>
+      </div>
+    </div>`;
+
+    back.onclick = e => { if(e.target === back) back.remove(); };
+    back.querySelectorAll('[data-ai-close]').forEach(b => b.onclick = () => back.remove());
+    back.querySelector('#aiOpenBriefingFromAdvice')?.addEventListener('click', () => {
+      back.remove();
+      openWeeklyBriefingModal(false);
+    });
+    back.querySelectorAll('[data-ai-add-rec]').forEach(btn => {
+      btn.onclick = () => {
+        const r = recs[Number(btn.dataset.aiAddRec)];
+        if(!r || btn.disabled) return;
+        const matchedList = lists.find(l => l.title === r.listTitle) || lists.find(l => l.isDefault) || lists[0];
+        ctx.addTasksBulk([{
+          title: r.title,
+          date: /^\d{4}-\d{2}-\d{2}$/.test(String(r.suggestedDate || '')) ? r.suggestedDate : ctx.dayKey(ctx.now || new Date()),
+          time: '',
+          listId: matchedList ? matchedList.id : '',
+          tagIds: []
+        }]);
+        btn.disabled = true;
+        btn.textContent = '✓ 추가됨';
+      };
+    });
+    document.body.appendChild(back);
+  }
+
+  // ===== 4. 매주 월요일 오전 '주간 AI 브리핑' =====
+  function getIsoWeekKey(d){
+    const dt = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = dt.getUTCDay() || 7;
+    dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    return `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  async function openWeeklyBriefingModal(forceRefresh = false){
+    const ctx = getCtx();
+    const today = new Date(ctx.now || new Date());
+    today.setHours(0, 0, 0, 0);
+    const weekKey = getIsoWeekKey(today);
+
+    if(!forceRefresh){
+      try{
+        const cached = JSON.parse(localStorage.getItem(STORAGE_BRIEFING_CACHE) || 'null');
+        if(cached && cached.weekKey === weekKey && cached.data){
+          renderWeeklyBriefingModal(cached.data, weekKey);
+          return;
+        }
+      }catch(_){}
+    }
+
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+
+    const mon = ctx.moveDay(today, -((today.getDay() + 6) % 7));
+    const sun = ctx.moveDay(mon, 6);
+    const monStr = ctx.dayKey(mon);
+    const sunStr = ctx.dayKey(sun);
+    const wdNames = ['일', '월', '화', '수', '목', '금', '토'];
+
+    const weekDaysData = [];
+    for(let i = 0; i < 7; i++){
+      const d = ctx.moveDay(mon, i);
+      const dk = ctx.dayKey(d);
+      const evs = (ctx.getEventsForDate(dk) || []).filter(e => !e.isHoliday).map(e => `${e.isAllDay ? '종일' : (e.time || '')} ${e.title}`.trim());
+      const ts = (ctx.tasks || []).filter(t => !t.done && t.date === dk).map(t => `${t.time || ''} ${t.title}`.trim());
+      weekDaysData.push({ date: dk, day: wdNames[d.getDay()], events: evs, tasks: ts });
+    }
+    const overdueTasks = (ctx.tasks || []).filter(t => !t.done && !t.isNote && t.date && t.date < ctx.dayKey(today)).slice(0, 15).map(t => `${t.date} ${t.title}`);
+
+    const prompt = [
+      `이번 주 기간: ${monStr} (월) ~ ${sunStr} (일)`,
+      `요일별 일정·할 일: ${JSON.stringify(weekDaysData)}`,
+      `마감 지난 대기 할 일: ${JSON.stringify(overdueTasks)}`,
+      '',
+      '이번 주 AI 주간 브리핑을 한국어로 작성해 주세요.',
+      '- summary: 이번 주 전체 핵심 일정 및 마감 요약 (2~3문장)',
+      '- busiestDay: 가장 바쁠 것으로 예상되는 요일과 이유',
+      '- lightestDay: 상대적으로 여유 있는 요일과 활용 제안',
+      '- top3: 이번 주 최우선 처리 TOP 3 항목',
+      '- tip: 이번 주를 잘 넘기기 위한 짧은 실행 팁'
+    ].join('\n');
+
+    const loader = showLoadingModal('📅 이번 주 AI 브리핑 생성 중', `${monStr} ~ ${sunStr} 일정과 할 일을 정리하고 있어요…`);
+    try{
+      const { data } = await runGemini({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              summary: { type: 'STRING' },
+              busiestDay: { type: 'STRING' },
+              lightestDay: { type: 'STRING' },
+              top3: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    reason: { type: 'STRING' }
+                  },
+                  required: ['title']
+                }
+              },
+              tip: { type: 'STRING' }
+            },
+            required: ['summary', 'busiestDay', 'lightestDay', 'top3', 'tip']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      if(!parsed){
+        ctx.showNotice('주간 브리핑 결과를 해석하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      try{ localStorage.setItem(STORAGE_BRIEFING_CACHE, JSON.stringify({ weekKey, ts: Date.now(), data: parsed })); }catch(_){}
+      renderWeeklyBriefingModal(parsed, weekKey);
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || '주간 브리핑 생성 중 오류가 발생했어요.');
+    }
+  }
+
+  function renderWeeklyBriefingModal(b, weekKey){
+    const ctx = getCtx();
+    const back = document.createElement('div');
+    back.className = 'modal-back ai-modal-back';
+    const top3Html = (Array.isArray(b.top3) ? b.top3 : []).slice(0, 3).map((it, i) => `
+      <div class="ai-top3-row">
+        <span class="ai-top3-num">${i + 1}</span>
+        <div>
+          <div style="font-size:13.5px;font-weight:750;color:var(--ink)">${ctx.esc(it.title || '')}</div>
+          ${it.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${ctx.esc(it.reason)}</div>` : ''}
+        </div>
+      </div>`).join('');
+
+    back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
+      <div class="ai-modal-head">
+        <h2>📅 이번 주 AI 브리핑</h2>
+        <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
+      </div>
+      <div class="ai-section-box">
+        <div class="ai-section-title">📌 이번 주 요약 (${ctx.esc(weekKey)})</div>
+        <div class="ai-strategy-text">${ctx.esc(b.summary || '')}</div>
+      </div>
+      <div class="ai-briefing-grid">
+        <div class="ai-brief-mini busy">
+          <div class="ai-brief-mini-lbl">🔥 가장 바쁜 날</div>
+          <div class="ai-brief-mini-val">${ctx.esc(b.busiestDay || '-')}</div>
+        </div>
+        <div class="ai-brief-mini free">
+          <div class="ai-brief-mini-lbl">🌿 여유 있는 날</div>
+          <div class="ai-brief-mini-val">${ctx.esc(b.lightestDay || '-')}</div>
+        </div>
+      </div>
+      ${top3Html ? `<div class="ai-section-box"><div class="ai-section-title">🏆 이번 주 우선순위 TOP 3</div>${top3Html}</div>` : ''}
+      ${b.tip ? `<div class="ai-tip-banner">💡 ${ctx.esc(b.tip)}</div>` : ''}
+      <div class="actions" style="margin-top:14px;justify-content:space-between">
+        <button type="button" class="toggle-done-btn" id="aiBriefRefreshBtn">↻ 새로고침</button>
+        <button type="button" class="save" data-ai-close>확인</button>
+      </div>
+    </div>`;
+
+    back.onclick = e => { if(e.target === back) back.remove(); };
+    back.querySelectorAll('[data-ai-close]').forEach(btn => btn.onclick = () => back.remove());
+    back.querySelector('#aiBriefRefreshBtn')?.addEventListener('click', () => {
+      back.remove();
+      openWeeklyBriefingModal(true);
+    });
+    document.body.appendChild(back);
+  }
+
+  function maybeAutoOpenWeeklyBriefing(){
+    const ctx = getCtx();
+    const cfg = getBriefingCfg();
+    if(!cfg.enabled || !getApiKey()) return;
+    const today = new Date(ctx.now || new Date());
+    if(today.getDay() !== 1) return; // 월요일에만 자동 노출
+    const weekKey = getIsoWeekKey(today);
+    try{
+      if(localStorage.getItem(STORAGE_BRIEFING_SEEN) === weekKey) return;
+      localStorage.setItem(STORAGE_BRIEFING_SEEN, weekKey);
+    }catch(_){}
+    setTimeout(() => {
+      if(!document.querySelector('.modal-back')) openWeeklyBriefingModal(false);
+    }, 600);
+  }
+
+  window.HaruAI = {
+    init(ctxFn){ getCtx = ctxFn; },
+    isAiMode(){ return aiMode; },
+    setAiMode(v){ aiMode = Boolean(v); },
+    toggleAiMode(){ aiMode = !aiMode; return aiMode; },
+    getApiKey,
+    setApiKey,
+    getPreferredModel,
+    setPreferredModel,
+    getBriefingCfg,
+    setBriefingCfg,
+    testGeminiKey,
+    analyzeAndPropose,
+    openAdviceModal,
+    openWeeklyBriefingModal,
+    maybeAutoOpenWeeklyBriefing
+  };
+})();
