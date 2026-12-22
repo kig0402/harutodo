@@ -3775,6 +3775,7 @@ function openImportUntaggedModal(tagId){
       applyBtn.textContent=selectedIds.size?(selectedIds.size+'개 가져오기'):'가져오기';
     }
     if(bodyEl){
+      const prevScroll=bodyEl.querySelector('.import-untagged-list')?.scrollTop||bodyEl.scrollTop||0;
       bodyEl.innerHTML=curFiltered.length
         ?'<div class="import-untagged-list">'+curFiltered.map(t=>{
             const checked=selectedIds.has(t.id);
@@ -3788,6 +3789,8 @@ function openImportUntaggedModal(tagId){
             return '<button type="button" class="import-untagged-row'+(checked?' selected':'')+'" data-imp-toggle="'+esc(t.id)+'"><span class="import-untagged-chk">'+(checked?'✓':'')+'</span><span class="import-untagged-info"><span class="import-untagged-title">'+esc(t.title)+'</span>'+(metaParts.length?'<span class="import-untagged-meta">'+esc(metaParts.join(' · '))+'</span>':'')+'</span></button>';
           }).join('')+'</div>'
         :'<div class="empty" style="padding:20px 8px">'+(openUntagged.length?'검색 결과가 없어요.':'가져올 미지정 할 일이 없어요.')+'</div>';
+      const nextList=bodyEl.querySelector('.import-untagged-list');
+      if(nextList)nextList.scrollTop=prevScroll;
       bodyEl.querySelectorAll('[data-imp-toggle]').forEach(btn=>{
         btn.onclick=()=>{
           const tid=btn.dataset.impToggle;
@@ -3877,6 +3880,7 @@ function openImportUnprioritizedModal(){
       applyBtn.textContent=selectedIds.size?(selectedIds.size+'개 가져오기'):'가져오기';
     }
     if(bodyEl){
+      const prevScroll=bodyEl.querySelector('.import-untagged-list')?.scrollTop||bodyEl.scrollTop||0;
       bodyEl.innerHTML=curFiltered.length
         ?'<div class="import-untagged-list">'+curFiltered.map(t=>{
             const checked=selectedIds.has(t.id);
@@ -3890,6 +3894,8 @@ function openImportUnprioritizedModal(){
             return '<button type="button" class="import-untagged-row'+(checked?' selected':'')+'" data-imp-toggle="'+esc(t.id)+'"><span class="import-untagged-chk">'+(checked?'✓':'')+'</span><span class="import-untagged-info"><span class="import-untagged-title">'+esc(t.title)+'</span>'+(metaParts.length?'<span class="import-untagged-meta">'+esc(metaParts.join(' · '))+'</span>':'')+'</span></button>';
           }).join('')+'</div>'
         :'<div class="empty" style="padding:20px 8px">'+(openUnprio.length?'검색 결과가 없어요.':'중요도가 미지정된 할 일이 없어요.')+'</div>';
+      const nextList=bodyEl.querySelector('.import-untagged-list');
+      if(nextList)nextList.scrollTop=prevScroll;
       bodyEl.querySelectorAll('[data-imp-toggle]').forEach(btn=>{
         btn.onclick=()=>{
           const tid=btn.dataset.impToggle;
