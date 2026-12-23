@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=420">
+<link rel="stylesheet" href="./styles.css?v=422">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=417"></script>
-<script src="./journal.js?v=417"></script>
-<script src="./ai.js?v=421"></script>
+<script src="./stats.js?v=422"></script>
+<script src="./journal.js?v=422"></script>
+<script src="./ai.js?v=422"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -1231,12 +1231,92 @@ function getInitialRepeatDate(repeat){
   }
   return dayKey(today);
 }
+function getNthWeekdayOfMonth(y,m,nth,wd){
+  const lastDay=new Date(y,m+1,0).getDate();
+  if(nth===-1){
+    const lastDow=new Date(y,m,lastDay).getDay();
+    const diff=(lastDow-wd+7)%7;
+    return new Date(y,m,lastDay-diff);
+  }
+  const firstDow=new Date(y,m,1).getDay();
+  let day=1+((wd-firstDow+7)%7)+(Math.max(1,nth)-1)*7;
+  while(day>lastDay)day-=7;
+  return new Date(y,m,day);
+}
+function addMonthsClamped(baseDate,months,fixedDay){
+  const totalM=baseDate.getFullYear()*12+baseDate.getMonth()+months;
+  const y=Math.floor(totalM/12),m=((totalM%12)+12)%12;
+  const lastDay=new Date(y,m+1,0).getDate();
+  const d=Math.min(fixedDay||baseDate.getDate(),lastDay);
+  return new Date(y,m,d);
+}
 function getNextRepeatDate(dateStr,repeat){
   if(!repeat)return '';
+  const r=String(repeat).trim();
   const today=new Date();today.setHours(0,0,0,0);
   const base=dateStr?new Date(dateStr+'T00:00:00'):new Date(today);
   if(isNaN(base.getTime()))return dayKey(moveDay(today,1));
-  const wds=parseRepeatWeekdays(repeat);
+  const afterM=r.match(/^after:(\d+)([dwmy])$/);
+  if(afterM){
+    const n=Math.max(1,Number(afterM[1])||1),u=afterM[2];
+    if(u==='d')return dayKey(moveDay(today,n));
+    if(u==='w')return dayKey(moveDay(today,n*7));
+    if(u==='m')return dayKey(addMonthsClamped(today,n));
+    if(u==='y')return dayKey(addMonthsClamped(today,n*12));
+  }
+  const everyM=r.match(/^every:(\d+)([dwmy])$/);
+  if(everyM){
+    const n=Math.max(1,Number(everyM[1])||1),u=everyM[2];
+    let step=1;
+    while(step<500){
+      let cand;
+      if(u==='d')cand=moveDay(base,n*step);
+      else if(u==='w')cand=moveDay(base,n*7*step);
+      else if(u==='m')cand=addMonthsClamped(base,n*step);
+      else cand=addMonthsClamped(base,n*12*step);
+      if(cand>today&&cand>base)return dayKey(cand);
+      step++;
+    }
+  }
+  const everyWdM=r.match(/^every_wd:(\d+):([0-6,]+)$/);
+  if(everyWdM){
+    const n=Math.max(1,Number(everyWdM[1])||1);
+    const wds=[...new Set(everyWdM[2].split(',').map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort((a,b)=>a-b);
+    if(wds.length){
+      const start=new Date(Math.max(base.getTime(),today.getTime()));
+      const baseMon=moveDay(base,-((base.getDay()+6)%7));
+      for(let i=1;i<=n*7+14;i++){
+        const cand=moveDay(start,i);
+        if(!wds.includes(cand.getDay()))continue;
+        const candMon=moveDay(cand,-((cand.getDay()+6)%7));
+        const weekDiff=Math.round((candMon.getTime()-baseMon.getTime())/(7*86400000));
+        if(weekDiff>=0&&weekDiff%n===0)return dayKey(cand);
+      }
+    }
+  }
+  const nthWdM=r.match(/^nth_wd:(\d+):(-1|[1-5]):([0-6])$/);
+  if(nthWdM){
+    const interval=Math.max(1,Number(nthWdM[1])||1),nth=Number(nthWdM[2]),wd=Number(nthWdM[3]);
+    let step=1;
+    while(step<240){
+      const totalM=base.getFullYear()*12+base.getMonth()+interval*step;
+      const y=Math.floor(totalM/12),m=((totalM%12)+12)%12;
+      const cand=getNthWeekdayOfMonth(y,m,nth,wd);
+      if(cand>today&&cand>base)return dayKey(cand);
+      step++;
+    }
+  }
+  const everyMdM=r.match(/^every_md:(\d+):(\d{1,2})$/);
+  if(everyMdM){
+    const interval=Math.max(1,Number(everyMdM[1])||1),md=Math.max(1,Math.min(31,Number(everyMdM[2])||1));
+    let step=1;
+    while(step<240){
+      const cand=addMonthsClamped(base,interval*step,md);
+      if(cand>today&&cand>base)return dayKey(cand);
+      step++;
+    }
+  }
+  const wds=parseRepeatWeekdays(r);
   if(wds.length){
     const wdSet=new Set(wds);
     const start=new Date(Math.max(base.getTime(),today.getTime()));
@@ -1245,11 +1325,11 @@ function getNextRepeatDate(dateStr,repeat){
       if(wdSet.has(cand.getDay()))return dayKey(cand);
     }
   }
-  const origDay=parseRepeatMonthDay(repeat)||base.getDate();
-  if(repeat==='daily'){let next=new Date(base);next.setDate(next.getDate()+1);while(next<=today)next.setDate(next.getDate()+1);return dayKey(next)}
-  if(repeat==='weekly'){let next=new Date(base);next.setDate(next.getDate()+7);while(next<=today)next.setDate(next.getDate()+7);return dayKey(next)}
-  if(repeat==='monthly'||parseRepeatMonthDay(repeat)){let y=base.getFullYear(),m=base.getMonth();while(true){m++;if(m>11){y+=Math.floor(m/12);m=m%12}const lastDay=new Date(y,m+1,0).getDate(),targetDay=Math.min(origDay,lastDay),cand=new Date(y,m,targetDay);if(cand>today&&cand>base)return dayKey(cand)}}
-  if(repeat==='yearly'){let y=base.getFullYear(),m=base.getMonth();while(true){y++;const lastDay=new Date(y,m+1,0).getDate(),targetDay=Math.min(origDay,lastDay),cand=new Date(y,m,targetDay);if(cand>today&&cand>base)return dayKey(cand)}}
+  const origDay=parseRepeatMonthDay(r)||base.getDate();
+  if(r==='daily'){let next=new Date(base);next.setDate(next.getDate()+1);while(next<=today)next.setDate(next.getDate()+1);return dayKey(next)}
+  if(r==='weekly'){let next=new Date(base);next.setDate(next.getDate()+7);while(next<=today)next.setDate(next.getDate()+7);return dayKey(next)}
+  if(r==='monthly'||parseRepeatMonthDay(r)){let y=base.getFullYear(),m=base.getMonth();while(true){m++;if(m>11){y+=Math.floor(m/12);m=m%12}const lastDay=new Date(y,m+1,0).getDate(),targetDay=Math.min(origDay,lastDay),cand=new Date(y,m,targetDay);if(cand>today&&cand>base)return dayKey(cand)}}
+  if(r==='yearly'){let y=base.getFullYear(),m=base.getMonth();while(true){y++;const lastDay=new Date(y,m+1,0).getDate(),targetDay=Math.min(origDay,lastDay),cand=new Date(y,m,targetDay);if(cand>today&&cand>base)return dayKey(cand)}}
   return '';
 }
 function renderRepeatPickerHtml(curRepeat,curDate){
@@ -2132,13 +2212,41 @@ function googleCalendarModal(){
 }
 function isRecurringTask(t){return Boolean(t.repeat||t.recurring===true||t.recurrence||t.recurrenceRule)}
 function repeatLabel(t){
-  const r=String(t?.repeat||'');
+  const r=String(t?.repeat||'').trim();
+  const wdNames=['일','월','화','수','목','금','토'];
+  const unitMap={d:'일',w:'주',m:'개월',y:'년'};
+  const afterM=r.match(/^after:(\d+)([dwmy])$/);
+  if(afterM)return '↻ 완료 후 '+afterM[1]+(unitMap[afterM[2]]||'')+'마다';
+  const everyM=r.match(/^every:(\d+)([dwmy])$/);
+  if(everyM){
+    const n=Number(everyM[1])||1,u=everyM[2];
+    if(u==='w'&&n===2)return '↻ 격주';
+    return '↻ '+n+(unitMap[u]||'')+'마다';
+  }
+  const everyWdM=r.match(/^every_wd:(\d+):([0-6,]+)$/);
+  if(everyWdM){
+    const n=Number(everyWdM[1])||1;
+    const wds=[...new Set(everyWdM[2].split(',').map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort((a,b)=>a-b);
+    const prefix=n===2?'격주':(n+'주마다');
+    return '↻ '+prefix+' '+wds.map(i=>wdNames[i]).join('·');
+  }
+  const nthWdM=r.match(/^nth_wd:(\d+):(-1|[1-5]):([0-6])$/);
+  if(nthWdM){
+    const interval=Number(nthWdM[1])||1,nth=Number(nthWdM[2]),wd=Number(nthWdM[3]);
+    const nthTxt=nth===-1?'마지막주':(['','첫째주','둘째주','셋째주','넷째주','다섯째주'][nth]||(nth+'째주'));
+    const prefix=interval===1?'매월':(interval+'개월마다');
+    return '↻ '+prefix+' '+nthTxt+' '+wdNames[wd]+'요일';
+  }
+  const everyMdM=r.match(/^every_md:(\d+):(\d{1,2})$/);
+  if(everyMdM){
+    const interval=Number(everyMdM[1])||1,md=Number(everyMdM[2])||1;
+    return '↻ '+(interval===1?'매월':(interval+'개월마다'))+' '+md+'일';
+  }
   const wds=parseRepeatWeekdays(r);
   if(wds.length){
     if(wds.length===7)return '↻ 매일';
     if(wds.join(',')==='1,2,3,4,5')return '↻ 평일 (월~금)';
     if(wds.join(',')==='0,6')return '↻ 주말 (토·일)';
-    const wdNames=['일','월','화','수','목','금','토'];
     return '↻ 매주 '+wds.map(i=>wdNames[i]).join('·');
   }
   const md=parseRepeatMonthDay(r);
@@ -4044,7 +4152,7 @@ function buildBottomNavHtml(){
   }
   return '<nav class="bottom"><div class="bottom-inner main-tab-bar'+animCls+'">'+nav('today','오늘',THINGS_ICONS.today(21))+nav('next','예정',THINGS_ICONS.next(21))+nav('calendar','캘린더',THINGS_ICONS.calendar(21))+nav('lists','목록',THINGS_ICONS.lists(21))+nav('journal','기록',THINGS_ICONS.journal(21))+'</div></nav>';
 }
-function render(){closeMobileComposerDock();const prevMasterTop=document.querySelector('.view.active .pc-master-pane .tab-scroll-area')?.scrollTop??null;const prevDetailTop=pcDetailResetScroll?0:(document.querySelector('.view.active .pc-detail-pane .tab-scroll-area')?.scrollTop??null);const prevTabScrollTop=pcDetailResetScroll?0:(document.querySelector('.view.active > .tab-scroll-area')?.scrollTop??null);const prevListScrollTop=document.querySelector('.view.active .pc-list-pane .tab-scroll-area, .view.active .pc-list-pane .forecast-scroll-area')?.scrollTop??null;const prevTaskDetailTop=pcTaskDetailResetScroll?0:(document.querySelector('.view.active .pc-task-detail-pane')?.scrollTop??null);pcDetailResetScroll=false;pcTaskDetailResetScroll=false;if(view==='calendar'&&!calScrollNeedSnap){const prevSw=document.querySelector('.cal-scroll-wrap');if(prevSw&&prevSw.dataset.restored==='1'){const activeYm=month.getFullYear()+'-'+String(month.getMonth()+1).padStart(2,'0');const anchorRow=prevSw.querySelector('.cal-week-row[data-month-start="'+activeYm+'"]');if(anchorRow){calSavedMonthOffset=prevSw.scrollTop-anchorRow.offsetTop}else{calScrollNeedSnap=true;calSavedMonthOffset=null}}}if(view==='calendar'&&calViewMode==='week'&&!calWeekScrollNeedSnap){const prevWkSw=document.querySelector('.cal-week-pc-scroll');if(prevWkSw&&prevWkSw.dataset.restored==='1')calWeekSavedScrollTop=prevWkSw.scrollTop}if(view==='calendar'&&calViewMode==='week'&&weekViewStyle==='timeline'&&!calWeekTimelineNeedSnap){const prevWtSw=document.querySelector('.cal-wt-panel.current .cal-wt-scroll, .cal-wt-pc-wrap .cal-wt-scroll');if(prevWtSw)calWeekTimelineSavedScrollTop=prevWtSw.scrollTop}if(view==='calendar'&&calViewMode==='agenda'&&!calAgendaNeedSnap){const prevAgSw=document.querySelector('.cal-agenda-scroll');if(prevAgSw)calAgendaSavedScrollTop=prevAgSw.scrollTop}if(view==='calendar'&&calViewMode==='day'&&!calDayNeedSnap){const prevDaySw=document.querySelector('.cal-day-page.current .cal-day-timeline-scroll');if(prevDaySw)calDaySavedScrollTop=prevDaySw.scrollTop}document.documentElement.dataset.view=view;document.body.dataset.view=view;const active=document.activeElement;let activeState=null;if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA')){const form=active.closest('form');activeState={id:active.id||'',name:active.name||'',outlineInp:active.dataset?.outlineInp||'',value:active.value||'',defaultDate:form?.dataset?.defaultDate||'',start:active.selectionStart,end:active.selectionEnd}}if(view!=='calendar')document.querySelector('.day-popover-back')?.remove();const root=document.getElementById('app');const sideCalFilters=view==='calendar'?'<div class="side-cal-filters"><div class="side-cal-title">캘린더 표시</div><button type="button" class="side-cal-btn personal'+(showCalPersonal?' active':'')+'" data-toggle-cal-personal aria-pressed="'+(showCalPersonal?'true':'false')+'"><span class="cal-dot personal"></span><span>개인</span><span class="side-cal-chk">'+(showCalPersonal?'✓':'')+'</span></button><button type="button" class="side-cal-btn work'+(showCalWork?' active':'')+'" data-toggle-cal-work aria-pressed="'+(showCalWork?'true':'false')+'"><span class="cal-dot work"></span><span>업무</span><span class="side-cal-chk">'+(showCalWork?'✓':'')+'</span></button><button type="button" class="side-cal-btn tasks'+(showCalTasks?' active':'')+'" data-toggle-cal-tasks aria-pressed="'+(showCalTasks?'true':'false')+'"><span class="cal-dot tasks"></span><span>할일</span><span class="side-cal-chk">'+(showCalTasks?'✓':'')+'</span></button><button type="button" class="side-cal-btn lunar'+(showLunar?' active':'')+'" data-toggle-lunar aria-pressed="'+(showLunar?'true':'false')+'"><span class="cal-dot lunar"></span><span>음력</span><span class="side-cal-chk">'+(showLunar?'✓':'')+'</span></button></div>'+(calViewMode==='week'?buildSideMiniCalHtml():''):'';const decoSvgs=getDecoSvgs();root.innerHTML='<div class="layout"><aside class="side"><div class="brand"><span class="logo">'+THINGS_ICONS.logo+'</span>하루</div><nav class="nav">'+nav('today','오늘',THINGS_ICONS.today(19))+nav('next','예정',THINGS_ICONS.next(19))+nav('calendar','캘린더',THINGS_ICONS.calendar(19))+nav('lists','목록',THINGS_ICONS.lists(19))+nav('journal','기록',THINGS_ICONS.journal(19))+'</nav>'+sideCalFilters+'<div class="deco-side-art" aria-hidden="true">'+decoSvgs.sideArt+'</div><div class="note">오늘도 충분히 잘하고 있어요.<br>할 일은 하나씩, 나만의 속도로.</div></aside><main class="main" data-active-view="'+view+'"><div class="deco-top-banner" aria-hidden="true">'+decoSvgs.topBanner+'</div><header class="top"><span>'+fmt(now,{year:'numeric',month:'long',day:'numeric',weekday:'long'})+'</span><div class="top-actions"><span class="sync-status" id="syncStatus">기기 내 저장</span><button type="button" class="toggle-done-btn ai-advice-top-btn" data-ai-advice title="과거 패턴 기반 AI 업무·일정 조언" aria-label="AI 조언">✨ AI 조언</button><button type="button" class="search-btn" data-search aria-label="빠른 검색" title="빠른 검색 (⌘K)">'+THINGS_ICONS.search(16)+'</button><button type="button" class="settings-gear-btn" data-settings aria-label="설정" title="설정">⚙️</button></div></header>'+todayView()+nextView()+calendarView()+listsView()+(window.HaruJournal?window.HaruJournal.renderView():'')+'</main>'+buildBottomNavHtml()+(view==='today'||view==='next'||(view==='lists'&&!getActiveProject())?'<button type="button" class="mobile-add-fab" id="mobileAddFab" aria-label="새 할 일 추가" title="새 할 일 추가"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>':'')+(({snoopy:'./assets/snoopy-friends.png',xmas:'./assets/xmas-bottom.jpg',winter2:'./assets/winter2-bottom.jpg',xmas3:'./assets/xmas3-bottom.png'}[decoTheme])?'<div class="deco-bottom-strip" aria-hidden="true"><img src="'+{snoopy:'./assets/snoopy-friends.png',xmas:'./assets/xmas-bottom.jpg',winter2:'./assets/winter2-bottom.jpg',xmas3:'./assets/xmas3-bottom.png'}[decoTheme]+'" alt=""></div>':'')+'<div class="deco-top-curtain" aria-hidden="true">'+decoSvgs.topCurtain+'</div><div class="snoopy-bg-wall" aria-hidden="true"></div></div>';ensureDecoAmbient();applyFontScale(fontScale);bind();updateAccountButton();ensurePwaInstallButton();updateAppBadge();syncNativeWidget();syncOutlinerKbBar();syncKbClass();if(window.innerWidth>=900&&(view==='today'||view==='next')){const dpPane=document.querySelector('.view.active .pc-task-detail-pane');if(dpPane){const tid=dpPane.dataset.pcTaskDetailPane||'';if(tid){activePcTaskId=tid;mountTaskDetailPanel(dpPane,tid,{isInline:true});document.querySelectorAll('.view.active .pc-list-pane .task[data-task-id]').forEach(el=>el.classList.toggle('active-pane-card',el.dataset.taskId===tid))}else{dpPane.innerHTML='<div class="pc-task-detail-empty">할 일을 선택하면 세부정보가 여기에 표시됩니다.</div>'}}}if(prevMasterTop!==null){const mp=document.querySelector('.view.active .pc-master-pane .tab-scroll-area');if(mp)mp.scrollTop=prevMasterTop}if(prevDetailTop!==null){const dp=document.querySelector('.view.active .pc-detail-pane .tab-scroll-area');if(dp)dp.scrollTop=prevDetailTop}if(prevTabScrollTop!==null){const ts=document.querySelector('.view.active > .tab-scroll-area');if(ts)ts.scrollTop=prevTabScrollTop}if(prevListScrollTop!==null){const ls=document.querySelector('.view.active .pc-list-pane .tab-scroll-area, .view.active .pc-list-pane .forecast-scroll-area');if(ls)ls.scrollTop=prevListScrollTop}if(prevTaskDetailTop!==null){const td=document.querySelector('.view.active .pc-task-detail-pane');if(td)td.scrollTop=prevTaskDetailTop}if(activeState){let target=null;if(activeState.outlineInp)target=document.querySelector('.outline-node-inp[data-outline-inp="'+esc(activeState.outlineInp)+'"]');if(!target&&activeState.id)target=document.getElementById(activeState.id);if(!target&&activeState.name){target=document.querySelector('.view.active form[data-default-date="'+esc(activeState.defaultDate)+'"] input[name="'+esc(activeState.name)+'"]')||document.querySelector('.view.active input[name="'+esc(activeState.name)+'"]')}if(target){if(!activeState.outlineInp)target.value=activeState.value;try{target.focus();if(typeof activeState.start==='number')target.setSelectionRange(activeState.start,activeState.end)}catch(_){}}}}function viewTask(id,tagEditOpen=false){
+function render(){closeMobileComposerDock();const prevMasterTop=document.querySelector('.view.active .pc-master-pane .tab-scroll-area')?.scrollTop??null;const prevDetailTop=pcDetailResetScroll?0:(document.querySelector('.view.active .pc-detail-pane .tab-scroll-area')?.scrollTop??null);const prevTabScrollTop=pcDetailResetScroll?0:(document.querySelector('.view.active > .tab-scroll-area')?.scrollTop??null);const prevListScrollTop=document.querySelector('.view.active .pc-list-pane .tab-scroll-area, .view.active .pc-list-pane .forecast-scroll-area')?.scrollTop??null;const prevTaskDetailTop=pcTaskDetailResetScroll?0:(document.querySelector('.view.active .pc-task-detail-pane')?.scrollTop??null);pcDetailResetScroll=false;pcTaskDetailResetScroll=false;if(view==='calendar'&&!calScrollNeedSnap){const prevSw=document.querySelector('.cal-scroll-wrap');if(prevSw&&prevSw.dataset.restored==='1'){const activeYm=month.getFullYear()+'-'+String(month.getMonth()+1).padStart(2,'0');const anchorRow=prevSw.querySelector('.cal-week-row[data-month-start="'+activeYm+'"]');if(anchorRow){calSavedMonthOffset=prevSw.scrollTop-anchorRow.offsetTop}else{calScrollNeedSnap=true;calSavedMonthOffset=null}}}if(view==='calendar'&&calViewMode==='week'&&!calWeekScrollNeedSnap){const prevWkSw=document.querySelector('.cal-week-pc-scroll');if(prevWkSw&&prevWkSw.dataset.restored==='1')calWeekSavedScrollTop=prevWkSw.scrollTop}if(view==='calendar'&&calViewMode==='week'&&weekViewStyle==='timeline'&&!calWeekTimelineNeedSnap){const prevWtSw=document.querySelector('.cal-wt-panel.current .cal-wt-scroll, .cal-wt-pc-wrap .cal-wt-scroll');if(prevWtSw)calWeekTimelineSavedScrollTop=prevWtSw.scrollTop}if(view==='calendar'&&calViewMode==='agenda'&&!calAgendaNeedSnap){const prevAgSw=document.querySelector('.cal-agenda-scroll');if(prevAgSw)calAgendaSavedScrollTop=prevAgSw.scrollTop}if(view==='calendar'&&calViewMode==='day'&&!calDayNeedSnap){const prevDaySw=document.querySelector('.cal-day-page.current .cal-day-timeline-scroll');if(prevDaySw)calDaySavedScrollTop=prevDaySw.scrollTop}document.documentElement.dataset.view=view;document.body.dataset.view=view;const active=document.activeElement;let activeState=null;if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA')){const form=active.closest('form');activeState={id:active.id||'',name:active.name||'',outlineInp:active.dataset?.outlineInp||'',value:active.value||'',defaultDate:form?.dataset?.defaultDate||'',start:active.selectionStart,end:active.selectionEnd}}if(view!=='calendar')document.querySelector('.day-popover-back')?.remove();const root=document.getElementById('app');const sideCalFilters=view==='calendar'?'<div class="side-cal-filters"><div class="side-cal-title">캘린더 표시</div><button type="button" class="side-cal-btn personal'+(showCalPersonal?' active':'')+'" data-toggle-cal-personal aria-pressed="'+(showCalPersonal?'true':'false')+'"><span class="cal-dot personal"></span><span>개인</span><span class="side-cal-chk">'+(showCalPersonal?'✓':'')+'</span></button><button type="button" class="side-cal-btn work'+(showCalWork?' active':'')+'" data-toggle-cal-work aria-pressed="'+(showCalWork?'true':'false')+'"><span class="cal-dot work"></span><span>업무</span><span class="side-cal-chk">'+(showCalWork?'✓':'')+'</span></button><button type="button" class="side-cal-btn tasks'+(showCalTasks?' active':'')+'" data-toggle-cal-tasks aria-pressed="'+(showCalTasks?'true':'false')+'"><span class="cal-dot tasks"></span><span>할일</span><span class="side-cal-chk">'+(showCalTasks?'✓':'')+'</span></button><button type="button" class="side-cal-btn lunar'+(showLunar?' active':'')+'" data-toggle-lunar aria-pressed="'+(showLunar?'true':'false')+'"><span class="cal-dot lunar"></span><span>음력</span><span class="side-cal-chk">'+(showLunar?'✓':'')+'</span></button></div>'+(calViewMode==='week'?buildSideMiniCalHtml():''):'';const decoSvgs=getDecoSvgs();root.innerHTML='<div class="layout"><aside class="side"><div class="brand"><span class="logo">'+THINGS_ICONS.logo+'</span>하루</div><nav class="nav">'+nav('today','오늘',THINGS_ICONS.today(19))+nav('next','예정',THINGS_ICONS.next(19))+nav('calendar','캘린더',THINGS_ICONS.calendar(19))+nav('lists','목록',THINGS_ICONS.lists(19))+nav('journal','기록',THINGS_ICONS.journal(19))+'</nav>'+sideCalFilters+'<div class="deco-side-art" aria-hidden="true">'+decoSvgs.sideArt+'</div><div class="note">오늘도 충분히 잘하고 있어요.<br>할 일은 하나씩, 나만의 속도로.</div></aside><main class="main" data-active-view="'+view+'"><div class="deco-top-banner" aria-hidden="true">'+decoSvgs.topBanner+'</div><header class="top"><span>'+now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+String(now.getDate()).padStart(2,'0')+'.('+['일','월','화','수','목','금','토'][now.getDay()]+')</span><div class="top-actions"><span class="sync-status" id="syncStatus">기기 내 저장</span><button type="button" class="toggle-done-btn ai-advice-top-btn" data-ai-advice title="과거 패턴 기반 AI 업무·일정 조언" aria-label="AI 조언">✨ AI 조언</button><button type="button" class="search-btn" data-search aria-label="빠른 검색" title="빠른 검색 (⌘K)">'+THINGS_ICONS.search(16)+'</button><button type="button" class="settings-gear-btn" data-settings aria-label="설정" title="설정">⚙️</button></div></header>'+todayView()+nextView()+calendarView()+listsView()+(window.HaruJournal?window.HaruJournal.renderView():'')+'</main>'+buildBottomNavHtml()+(view==='today'||view==='next'||(view==='lists'&&!getActiveProject())?'<button type="button" class="mobile-add-fab" id="mobileAddFab" aria-label="새 할 일 추가" title="새 할 일 추가"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>':'')+(({snoopy:'./assets/snoopy-friends.png',xmas:'./assets/xmas-bottom.jpg',winter2:'./assets/winter2-bottom.jpg',xmas3:'./assets/xmas3-bottom.png'}[decoTheme])?'<div class="deco-bottom-strip" aria-hidden="true"><img src="'+{snoopy:'./assets/snoopy-friends.png',xmas:'./assets/xmas-bottom.jpg',winter2:'./assets/winter2-bottom.jpg',xmas3:'./assets/xmas3-bottom.png'}[decoTheme]+'" alt=""></div>':'')+'<div class="deco-top-curtain" aria-hidden="true">'+decoSvgs.topCurtain+'</div><div class="snoopy-bg-wall" aria-hidden="true"></div></div>';ensureDecoAmbient();applyFontScale(fontScale);bind();updateAccountButton();ensurePwaInstallButton();updateAppBadge();syncNativeWidget();syncOutlinerKbBar();syncKbClass();if(window.innerWidth>=900&&(view==='today'||view==='next')){const dpPane=document.querySelector('.view.active .pc-task-detail-pane');if(dpPane){const tid=dpPane.dataset.pcTaskDetailPane||'';if(tid){activePcTaskId=tid;mountTaskDetailPanel(dpPane,tid,{isInline:true});document.querySelectorAll('.view.active .pc-list-pane .task[data-task-id]').forEach(el=>el.classList.toggle('active-pane-card',el.dataset.taskId===tid))}else{dpPane.innerHTML='<div class="pc-task-detail-empty">할 일을 선택하면 세부정보가 여기에 표시됩니다.</div>'}}}if(prevMasterTop!==null){const mp=document.querySelector('.view.active .pc-master-pane .tab-scroll-area');if(mp)mp.scrollTop=prevMasterTop}if(prevDetailTop!==null){const dp=document.querySelector('.view.active .pc-detail-pane .tab-scroll-area');if(dp)dp.scrollTop=prevDetailTop}if(prevTabScrollTop!==null){const ts=document.querySelector('.view.active > .tab-scroll-area');if(ts)ts.scrollTop=prevTabScrollTop}if(prevListScrollTop!==null){const ls=document.querySelector('.view.active .pc-list-pane .tab-scroll-area, .view.active .pc-list-pane .forecast-scroll-area');if(ls)ls.scrollTop=prevListScrollTop}if(prevTaskDetailTop!==null){const td=document.querySelector('.view.active .pc-task-detail-pane');if(td)td.scrollTop=prevTaskDetailTop}if(activeState){let target=null;if(activeState.outlineInp)target=document.querySelector('.outline-node-inp[data-outline-inp="'+esc(activeState.outlineInp)+'"]');if(!target&&activeState.id)target=document.getElementById(activeState.id);if(!target&&activeState.name){target=document.querySelector('.view.active form[data-default-date="'+esc(activeState.defaultDate)+'"] input[name="'+esc(activeState.name)+'"]')||document.querySelector('.view.active input[name="'+esc(activeState.name)+'"]')}if(target){if(!activeState.outlineInp)target.value=activeState.value;try{target.focus();if(typeof activeState.start==='number')target.setSelectionRange(activeState.start,activeState.end)}catch(_){}}}}function viewTask(id,tagEditOpen=false){
   const t=tasks.find(x=>x.id===id);
   if(!t)return;
   const back=document.createElement('div');
@@ -5169,7 +5277,7 @@ function addTasksBulk(items){
       description:'',
       date,
       time,
-      repeat:'',
+      repeat:String(it.repeat||'').trim(),
       done:false,
       completedAt:'',
       starred:false,
@@ -8879,7 +8987,7 @@ const isPwaStandalone=()=>window.matchMedia('(display-mode: standalone)').matche
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredPwaInstallPrompt=event;const button=document.querySelector('[data-pwa-install]');if(button)button.hidden=false});
 window.addEventListener('appinstalled',()=>{deferredPwaInstallPrompt=null;const button=document.querySelector('[data-pwa-install]');if(button)button.hidden=true;showNotice('하루 앱을 설치했습니다.')});
 function ensurePwaInstallButton(){const actions=document.querySelector('.top-actions');if(!actions)return;let button=actions.querySelector('[data-pwa-install]');if(!button){button=document.createElement('button');button.type='button';button.className='account-btn';button.dataset.pwaInstall='';button.textContent='앱 설치';button.setAttribute('aria-label','하루 앱을 홈 화면에 설치');actions.insertBefore(button,actions.querySelector('[data-today]'))}const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);button.hidden=isPwaStandalone()||(!deferredPwaInstallPrompt&&!isIos);button.onclick=async()=>{if(deferredPwaInstallPrompt){const prompt=deferredPwaInstallPrompt;deferredPwaInstallPrompt=null;await prompt.prompt();const choice=await prompt.userChoice;showNotice(choice.outcome==='accepted'?'앱 설치를 진행합니다.':'앱 설치가 취소됐어요.');ensurePwaInstallButton();return}showNotice('브라우저 메뉴에서 “홈 화면에 추가”를 선택하세요.')}}
-try{if(view==='tags')view='lists';window.HaruStats?.init(()=>({tasks,now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render}));window.HaruJournal?.init(()=>({view,now,tasks,calendarEvents,dailyLogs,saveDailyLogs,dayKey,moveDay,fmt,esc,getEventsForDate,getEventCategory,getTaskCategory,getTaskListTitle,showNotice,render,THINGS_ICONS}));window.HaruAI?.init(()=>({tasks,calendarEvents,dailyLogs,googleTaskLists,userTags,now,dayKey,moveDay,esc,getEventsForDate,getEventCategory,getTaskListTitle,showNotice,render,addTasksBulk}));applyFontScale(fontScale);render();syncNativeAlarms();setInterval(reminders,15000);reminders();window.HaruAI?.maybeAutoOpenWeeklyBriefing()}catch(error){document.getElementById('app').innerHTML='<main style="max-width:560px;margin:12vh auto;padding:24px;font:16px system-ui;color:#242620"><h1>화면을 불러오지 못했어요</h1><p>새로고침해 주세요. 문제가 계속되면 브라우저를 최신 버전으로 업데이트해 주세요.</p><button onclick="location.reload()" style="padding:12px 18px;background:#456b54;color:white;border:0;border-radius:8px">새로고침</button></main>';console.error(error)}
+try{if(view==='tags')view='lists';window.HaruStats?.init(()=>({tasks,now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render}));window.HaruJournal?.init(()=>({view,now,tasks,calendarEvents,dailyLogs,saveDailyLogs,dayKey,moveDay,fmt,esc,getEventsForDate,getEventCategory,getTaskCategory,getTaskListTitle,showNotice,render,THINGS_ICONS}));window.HaruAI?.init(()=>({tasks,calendarEvents,dailyLogs,googleTaskLists,userTags,now,dayKey,moveDay,esc,getEventsForDate,getEventCategory,getTaskListTitle,repeatLabel,showNotice,render,addTasksBulk}));applyFontScale(fontScale);render();syncNativeAlarms();setInterval(reminders,15000);reminders();window.HaruAI?.maybeAutoOpenWeeklyBriefing()}catch(error){document.getElementById('app').innerHTML='<main style="max-width:560px;margin:12vh auto;padding:24px;font:16px system-ui;color:#242620"><h1>화면을 불러오지 못했어요</h1><p>새로고침해 주세요. 문제가 계속되면 브라우저를 최신 버전으로 업데이트해 주세요.</p><button onclick="location.reload()" style="padding:12px 18px;background:#456b54;color:white;border:0;border-radius:8px">새로고침</button></main>';console.error(error)}
 async function triggerManualFullSync(){
   if(fbUser&&fbReady){
     fbLastError='';
@@ -9159,7 +9267,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v417')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v422')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

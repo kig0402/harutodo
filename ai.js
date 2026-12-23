@@ -297,6 +297,15 @@
       '  * 각 단계의 date는 반드시 YYYY-MM-DD 형식으로 흐름에 맞게 순차적으로 다른 날짜를 배정하세요.',
       '- 목표 시점이나 날짜 언급이 전혀 없는 단발성 할 일인 경우에만 위 기본 예정일(또는 "")을 사용하세요.',
       '- time은 사용자가 입력 문장에 구체적인 시각(예: "오후 3시", "14:30", "아침 9시")을 직접 명시한 경우에만 24시간제 HH:MM 형식(예: "15:00", "14:30", "09:00")으로 채우세요. 시간이 명시되지 않았으면 반드시 빈 문자열("")로 두고 임의로 시간을 추측하지 마세요.',
+      '- repeat은 사용자가 반복 주기를 언급한 경우에만 아래 규칙 코드 중 하나로 정확히 지정하세요(반복 언급이 없으면 반드시 ""):',
+      '  * 단순 반복: "daily"(매일), "weekly"(매주), "monthly"(매월), "yearly"(매년)',
+      '  * 특정 요일: "weekdays:1,3,5" (0=일,1=월,2=화,3=수,4=목,5=금,6=토)',
+      '  * 매월 특정일: "monthly_day:15" (매월 15일)',
+      '  * 완료 시점 기준 반복: "after:<숫자><d|w|m|y>" (예: "완료 후 6개월마다"→"after:6m", "끝나고 2주 뒤마다"→"after:2w", "완료 후 10일마다"→"after:10d", "완료 후 1년마다"→"after:1y")',
+      '  * N일/주/개월/년마다 반복: "every:<숫자><d|w|m|y>" (예: "격주"→"every:2w", "3주마다"→"every:3w", "2개월마다"→"every:2m", "6개월마다"→"every:6m", "3일마다"→"every:3d")',
+      '  * 격주/N주마다 특정 요일: "every_wd:<N>:<요일목록>" (예: "격주 수요일"→"every_wd:2:3", "격주 월수금"→"every_wd:2:1,3,5")',
+      '  * 매 N개월 N번째 요일: "nth_wd:<N>:<주차>:<요일>" (주차: 1~5 또는 -1=마지막주, 요일: 0~6. 예: "매월 첫째주 수요일"→"nth_wd:1:1:3", "2개월마다 첫째주 수요일"→"nth_wd:2:1:3", "매월 마지막 금요일"→"nth_wd:1:-1:5")',
+      '  * 매 N개월 특정일: "every_md:<N>:<일>" (예: "2개월마다 15일"→"every_md:2:15", "6개월마다 1일"→"every_md:6:1")',
       '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요.',
       '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
       '',
@@ -322,6 +331,7 @@
                     title: { type: 'STRING' },
                     date: { type: 'STRING' },
                     time: { type: 'STRING' },
+                    repeat: { type: 'STRING' },
                     listTitle: { type: 'STRING' },
                     tagNames: { type: 'ARRAY', items: { type: 'STRING' } }
                   },
@@ -362,12 +372,15 @@
         .filter(Boolean)
         .map(tg => tg.id);
       const rawDate = String(it.date || it.dueDate || '').trim();
+      const rawRepeat = String(it.repeat || '').trim();
+      const validRepeat = /^(daily|weekly|monthly|yearly|weekdays:[0-6,]+|monthly_day:\d{1,2}|after:\d+[dwmy]|every:\d+[dwmy]|every_wd:\d+:[0-6,]+|nth_wd:\d+:(-1|[1-5]):[0-6]|every_md:\d+:\d{1,2})$/.test(rawRepeat) ? rawRepeat : '';
       return {
         uid: 'd_' + idx,
         checked: true,
         title: String(it.title || it.name || it.task || '').trim(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (defaults.defaultDate || ''),
         time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(it.time || '').trim()) ? String(it.time).trim() : '',
+        repeat: validRepeat,
         listId: matchedList ? matchedList.id : '',
         tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : [])
       };
@@ -383,6 +396,7 @@
           const on = d.tagIds.includes(tg.id);
           return `<button type="button" class="ai-tag-pill${on ? ' active' : ''}" data-draft-tag="${idx}" data-tag-id="${ctx.esc(tg.id)}">#${ctx.esc(tg.name)}</button>`;
         }).join('');
+        const repLbl = d.repeat && ctx.repeatLabel ? ctx.repeatLabel({ repeat: d.repeat }) : (d.repeat ? ('↻ ' + d.repeat) : '');
         return `<div class="ai-draft-card${d.checked ? '' : ' unchecked'}">
           <div class="ai-draft-top">
             <input type="checkbox" class="ai-draft-chk" data-draft-chk="${idx}"${d.checked ? ' checked' : ''} aria-label="항목 선택">
@@ -391,7 +405,10 @@
           <div class="ai-draft-meta">
             <input type="date" class="ai-draft-date" data-draft-date="${idx}" value="${ctx.esc(d.date)}">
             <input type="time" class="ai-draft-time" data-draft-time="${idx}" value="${ctx.esc(d.time)}">
+          </div>
+          <div class="ai-draft-meta-row2">
             <select class="ai-draft-list" data-draft-list="${idx}">${listOpts}</select>
+            ${repLbl ? `<span class="ai-draft-rep-badge" title="${ctx.esc(repLbl)}">${ctx.esc(repLbl)}<button type="button" class="ai-draft-rep-clear" data-draft-rep-clear="${idx}" aria-label="반복 해제">×</button></span>` : ''}
           </div>
           ${tags.length ? `<div class="ai-draft-tags">${tagPills}</div>` : ''}
         </div>`;
@@ -428,6 +445,12 @@
       });
       back.querySelectorAll('[data-draft-list]').forEach(el => {
         el.onchange = () => { drafts[Number(el.dataset.draftList)].listId = el.value; };
+      });
+      back.querySelectorAll('[data-draft-rep-clear]').forEach(btn => {
+        btn.onclick = () => {
+          drafts[Number(btn.dataset.draftRepClear)].repeat = '';
+          renderModal();
+        };
       });
       back.querySelectorAll('[data-draft-tag]').forEach(btn => {
         btn.onclick = () => {
