@@ -1586,7 +1586,7 @@ html.dark .jmodal-actions .danger{background:rgba(239,68,68,.2);color:#f87171}
 .jcat-badge.personal{background:#eaf7ee;border-color:#86efac;color:#15803d}
 html.dark .jcat-badge.work{background:rgba(212,154,106,.22);border-color:rgba(212,154,106,.45);color:#e8b689}
 html.dark .jcat-badge.personal{background:rgba(74,222,128,.18);border-color:rgba(74,222,128,.45);color:#4ade80}
-.jcat-mini{display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:800;flex:none}
+.jcat-mini{display:inline-flex;align-items:center;height:19px;padding:0 5px;border-radius:6px;font-size:10.5px;font-weight:800;flex:none;white-space:nowrap}
 .jcat-mini.work{background:#f5ede5;color:#7a4d24}
 .jcat-mini.personal{background:#eaf7ee;color:#15803d}
 html.dark .jcat-mini.work{background:rgba(212,154,106,.22);color:#e8b689}
@@ -1599,7 +1599,7 @@ html.dark .jcat-mini.personal{background:rgba(74,222,128,.18);color:#4ade80}
 html.dark .jstar-btn{background:#141a24}
 html.dark .jstar-btn.s2{background:rgba(245,158,11,.14);color:#fbbf24}
 html.dark .jstar-btn.s3{background:rgba(245,158,11,.26);color:#fcd34d}
-.jstar-mini{font-size:11.5px;font-weight:800;letter-spacing:-1px;flex:none}
+.jstar-mini{font-size:11.5px;font-weight:800;letter-spacing:-1.5px;flex:none;white-space:nowrap}
 .jstar-mini.s1{color:#94a3b8}
 .jstar-mini.s2{color:#f59e0b}
 .jstar-mini.s3{color:#d97706}
@@ -1684,11 +1684,11 @@ html.dark .jyear-month-card.density-3{background:rgba(245,158,11,.26)}
 .jyear-m-cnt{font-size:12px;font-weight:700;color:var(--muted)}
 .jyear-m-star3{font-size:10.5px;font-weight:800;color:#d97706;line-height:1.1}
 .jtimeline-list{display:flex;flex-direction:column}
-.jtimeline-row{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.jtimeline-row{display:flex;align-items:flex-start;gap:6px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .jtimeline-row:last-child{border-bottom:0;padding-bottom:2px}
-.jtimeline-date{width:76px;flex:none;font-size:12px;font-weight:750;color:var(--muted);padding-top:1px}
-.jtimeline-body{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.jtimeline-text{flex:1;min-width:120px;font-size:13.5px;color:var(--ink);word-break:break-word}
+.jtimeline-date{min-width:70px;flex:none;font-size:11.5px;font-weight:750;letter-spacing:-0.4px;color:var(--muted);padding-top:2px;white-space:nowrap}
+.jtimeline-body{flex:1;min-width:0;display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.jtimeline-text{flex:1;min-width:0;font-size:13.5px;letter-spacing:-0.2px;line-height:1.35;color:var(--ink);word-break:break-word}
 /* Yearly 12-month Stacked Bar Chart & ★★★ Milestones */
 .jychart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .jychart-seg{display:inline-flex;align-items:center;background:rgba(148,163,184,.16);padding:2px;border-radius:8px;gap:2px;flex:none}
