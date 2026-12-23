@@ -19,6 +19,7 @@ import android.os.Environment
 import android.os.Message
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.speech.RecognizerIntent
 import android.util.Base64
 import android.webkit.MimeTypeMap
 import java.io.RandomAccessFile
@@ -88,6 +89,20 @@ class MainActivity : AppCompatActivity() {
     private val requestNotifPerm = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
+
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val matches = result.data!!.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spoken = matches?.firstOrNull()?.trim().orEmpty()
+            if (spoken.isNotEmpty()) {
+                deliverVoiceResult(spoken, "")
+                return@registerForActivityResult
+            }
+        }
+        deliverVoiceResult("", "cancelled")
+    }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -793,6 +808,39 @@ class MainActivity : AppCompatActivity() {
             val file = sharedIncomingFiles.remove(fileId) ?: return
             try {
                 if (file.exists()) file.delete()
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun startVoiceInput(lang: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.ifBlank { "ko-KR" })
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "할 일이나 일정을 말씀하세요")
+                    }
+                    voiceLauncher.launch(intent)
+                } catch (_: Exception) {
+                    deliverVoiceResult("", "unavailable")
+                }
+            }
+        }
+    }
+
+    private fun deliverVoiceResult(text: String, error: String) {
+        val qText = org.json.JSONObject.quote(text)
+        val qErr = org.json.JSONObject.quote(error)
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.__haruOnVoiceResult && window.__haruOnVoiceResult($qText, $qErr)",
+                    null
+                )
             } catch (_: Exception) {
             }
         }

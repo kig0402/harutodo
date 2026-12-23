@@ -862,6 +862,107 @@
     }, 600);
   }
 
+  let activeVoiceSession = null;
+  function startVoiceInput(opts = {}){
+    const ctx = getCtx();
+    const onInterim = typeof opts.onInterim === 'function' ? opts.onInterim : () => {};
+    const onResult = typeof opts.onResult === 'function' ? opts.onResult : () => {};
+    const onError = typeof opts.onError === 'function' ? opts.onError : () => {};
+    const onEnd = typeof opts.onEnd === 'function' ? opts.onEnd : () => {};
+
+    if(activeVoiceSession){
+      try{ activeVoiceSession.stop(); }catch(_){}
+      activeVoiceSession = null;
+    }
+
+    if(window.HaruNative && typeof window.HaruNative.startVoiceInput === 'function'){
+      let finished = false;
+      const done = (text, err) => {
+        if(finished) return;
+        finished = true;
+        activeVoiceSession = null;
+        if(window.__haruOnVoiceResult === done) window.__haruOnVoiceResult = null;
+        if(text && String(text).trim()){
+          onResult(String(text).trim());
+        } else if(err && err !== 'cancelled'){
+          onError(err === 'unavailable' ? '이 기기에서 음성 인식을 사용할 수 없어요.' : '음성 인식 중 오류가 발생했어요.');
+        }
+        onEnd();
+      };
+      window.__haruOnVoiceResult = done;
+      activeVoiceSession = { stop(){ done('', 'cancelled'); } };
+      try{
+        window.HaruNative.startVoiceInput('ko-KR');
+      }catch(_){
+        done('', 'unavailable');
+      }
+      return activeVoiceSession;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SpeechRec){
+      const msg = '이 브라우저에서는 음성 인식을 지원하지 않아요. (Chrome 또는 APK 사용)';
+      if(ctx.showNotice) ctx.showNotice(msg);
+      onError(msg);
+      onEnd();
+      return null;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = 'ko-KR';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+
+    let finalText = '';
+    let latestInterim = '';
+    let ended = false;
+    const finish = () => {
+      if(ended) return;
+      ended = true;
+      activeVoiceSession = null;
+      const spoken = (finalText || latestInterim || '').trim();
+      if(spoken) onResult(spoken);
+      onEnd();
+    };
+
+    rec.onresult = e => {
+      let f = '', inter = '';
+      for(let i = 0; i < e.results.length; i++){
+        const res = e.results[i];
+        const t = res[0]?.transcript || '';
+        if(res.isFinal) f += t;
+        else inter += t;
+      }
+      finalText = f.trim();
+      latestInterim = inter.trim();
+      const combined = (finalText + (latestInterim ? (' ' + latestInterim) : '')).trim();
+      if(combined) onInterim(combined);
+    };
+    rec.onerror = e => {
+      const code = String(e?.error || '');
+      if(code === 'not-allowed' || code === 'service-not-allowed'){
+        onError('마이크 권한을 허용해 주세요.');
+      } else if(code && code !== 'no-speech' && code !== 'aborted'){
+        onError('음성 인식에 실패했어요. 다시 시도해 주세요.');
+      }
+      finish();
+    };
+    rec.onend = finish;
+
+    activeVoiceSession = {
+      stop(){ try{ rec.stop(); }catch(_){ finish(); } }
+    };
+    try{
+      rec.start();
+    }catch(_){
+      onError('음성 인식을 시작하지 못했어요.');
+      finish();
+      return null;
+    }
+    return activeVoiceSession;
+  }
+
   window.HaruAI = {
     init(ctxFn){ getCtx = ctxFn; },
     isAiMode(){ return aiMode; },
@@ -877,6 +978,7 @@
     analyzeAndPropose,
     openAdviceModal,
     openWeeklyBriefingModal,
-    maybeAutoOpenWeeklyBriefing
+    maybeAutoOpenWeeklyBriefing,
+    startVoiceInput
   };
 })();

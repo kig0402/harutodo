@@ -1830,6 +1830,13 @@ html.dark .composer textarea[name="task"]{background:transparent!important;color
 .composer-ai-btn.active{background:linear-gradient(135deg,#6d4aff,#4f46e5);color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(109,74,255,.32)}
 html.dark .composer-ai-btn{background:rgba(139,92,246,.16);color:#c4b5fd;border-color:rgba(167,139,250,.3)}
 html.dark .composer-ai-btn.active{background:linear-gradient(135deg,#7c5dfa,#4f46e5);color:#fff}
+.composer-mic-btn{width:32px;height:30px;padding:0;border:1px solid var(--line);background:rgba(148,163,184,.1);color:var(--ink);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;transition:all .15s}
+.composer-mic-btn:hover{background:rgba(124,93,250,.12);color:#6d4aff;border-color:rgba(124,93,250,.35)}
+.composer-mic-btn.listening{background:#ef4444;border-color:#ef4444;color:#fff;animation:haruMicPulse 1.1s ease-in-out infinite}
+@keyframes haruMicPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+html.dark .composer-mic-btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#e2e8f0}
+html.dark .composer-mic-btn.listening{background:#ef4444;border-color:#ef4444;color:#fff}
+@media(max-width:680px){.composer-ai-btn{padding:5px 7px;font-size:11.5px}.composer-mic-btn{width:30px;height:28px}}
 .top button.ai-advice-top-btn,.ai-advice-top-btn{width:auto!important;min-width:0!important;height:34px!important;padding:0 11px!important;font-size:12px!important;font-weight:750!important;border-radius:999px!important;display:inline-flex!important;align-items:center;justify-content:center;gap:4px;white-space:nowrap;line-height:1;color:var(--ink)}
 html.custom-theme:not(.dark) .ai-advice-top-btn{background:rgba(15,23,42,.06)!important;border-color:rgba(15,23,42,.14)!important;color:var(--ink)!important}
 html.dark.custom-theme .ai-advice-top-btn{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.26)!important;color:#fff!important}
