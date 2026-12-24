@@ -1403,25 +1403,47 @@
     });
   }
 
-  async function analyzeImageAndPropose(file, defaults = {}){
+  async function analyzeImageAndPropose(file, defaults = {}, userInstruction = ''){
     const ctx = getCtx();
     if(!file) return;
     if(!getApiKey()){
       ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
       return;
     }
-    const todayStr = ctx.dayKey(ctx.now || new Date());
+    const instruction = String(userInstruction || '').trim();
+    const normKey = s => String(s || '').replace(/[\s#]+/g, '').toLowerCase();
+    const normInstr = normKey(instruction);
+    const nowObj = ctx.now ? new Date(ctx.now) : new Date();
+    const dowKo = ['일', '월', '화', '수', '목', '금', '토'];
+    const todayStr = ctx.dayKey(nowObj);
+    const todayWithDow = `${todayStr} (${dowKo[nowObj.getDay()]})`;
     const lists = (ctx.googleTaskLists || []).map(l => ({ id: l.id, title: l.title }));
     const tags = (ctx.userTags || []).map(t => ({ id: t.id, name: t.name }));
+    const activeProjs = (Array.isArray(ctx.projects) ? ctx.projects : []).filter(p => p && !p.archived);
+    let fallbackProjId = '';
+    let fallbackNodeId = '';
+    const projLines = activeProjs.slice(0, 20).map(p => {
+      const catNodes = (Array.isArray(p.nodes) ? p.nodes : []).filter(n => n && n.type !== 'task' && String(n.text || '').trim());
+      const pMatch = normInstr && normKey(p.title) && normInstr.includes(normKey(p.title));
+      if(pMatch && !fallbackProjId) fallbackProjId = p.id;
+      const catsStr = catNodes.slice(0, 30).map(n => {
+        const nt = String(n.text || '').trim();
+        if(pMatch && !fallbackNodeId && normKey(nt) && normInstr.includes(normKey(nt))) fallbackNodeId = n.id;
+        return `${n.id}:${nt}`;
+      }).join(', ');
+      return `- id="${p.id}" 제목="${p.title}"${catsStr ? ` | 카테고리=[${catsStr}]` : ''}`;
+    });
 
-    const loader = showLoadingModal('📷 이미지를 분석하고 있어요', '사진 속 날짜·시간·장소·준비물을 할 일로 추출 중입니다…');
+    const loader = showLoadingModal('📷 이미지를 분석하고 있어요', instruction ? `"${instruction.slice(0, 22)}" 요청에 맞춰 분석 중입니다…` : '사진 속 날짜·시간·장소·준비물을 할 일로 추출 중입니다…');
     try{
       const imgData = await resizeImageToBase64(file);
       const prompt = [
-        `오늘 날짜: ${todayStr}`,
+        `오늘 날짜: ${todayWithDow}`,
         `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
         `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
+        projLines.length ? `[사용 가능한 기존 프로젝트]\n${projLines.join('\n')}` : '',
         `기본 예정일(날짜가 없을 때만 참고): ${defaults.defaultDate || '없음'}`,
+        instruction ? `\n[중요 · 사용자 요청 명령어]\n"""${instruction}"""\n위 사용자 요청을 최우선으로 따라 첨부 이미지에서 필요한 부분만 선별·분석해 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.` : '',
         '',
         '첨부된 사진/캡처(예약 확인 문자, 안내문, 공문, 포스터, 메모, 영수증 등)의 내용을 읽고 실행 가능한 할 일 목록 초안(JSON)으로 추출해 주세요.',
         '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.',
@@ -1431,8 +1453,9 @@
         '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나.',
         '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
         '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
+        '- 요청 또는 이미지 내용과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId에 정확한 id를 넣고, 없으면 "".',
         '- 이미지의 핵심 내용 요약(예약 일시·장소·주의사항 등)을 summary에 1~2문장으로 정리해 주세요.'
-      ].join('\n');
+      ].filter(Boolean).join('\n');
 
       const { data } = await runGemini({
         contents: [{
@@ -1442,12 +1465,14 @@
           ]
         }],
         generationConfig: {
-          temperature: 0.3,
+          temperature: 0.35,
           responseMimeType: 'application/json',
           responseSchema: {
             type: 'OBJECT',
             properties: {
               summary: { type: 'STRING' },
+              targetProjectId: { type: 'STRING' },
+              targetNodeId: { type: 'STRING' },
               items: {
                 type: 'ARRAY',
                 items: {
@@ -1478,7 +1503,19 @@
         ctx.showNotice('이미지에서 추출할 할 일을 찾지 못했어요.');
         return;
       }
-      openDraftApprovalModal(items, parsed?.summary || '이미지에서 추출한 할 일입니다.', defaults, '첨부 이미지에서 추출한 일정');
+      const aiProjId = String(parsed?.targetProjectId || '').trim();
+      const aiNodeId = String(parsed?.targetNodeId || '').trim();
+      const validProj = activeProjs.find(p => p.id === aiProjId) || activeProjs.find(p => p.id === fallbackProjId) || null;
+      let validNodeId = '';
+      if(validProj){
+        const pNodes = Array.isArray(validProj.nodes) ? validProj.nodes : [];
+        if(aiNodeId && pNodes.some(n => n && n.id === aiNodeId && n.type !== 'task')) validNodeId = aiNodeId;
+        else if(fallbackNodeId && pNodes.some(n => n && n.id === fallbackNodeId && n.type !== 'task')) validNodeId = fallbackNodeId;
+      }
+      openDraftApprovalModal(items, parsed?.summary || '이미지에서 추출한 할 일입니다.', defaults, instruction || '첨부 이미지에서 추출한 일정', {
+        projectId: validProj ? validProj.id : '',
+        nodeId: validNodeId
+      });
     }catch(err){
       loader.remove();
       ctx.showNotice(err?.message || '이미지 분석 중 오류가 발생했어요.');
@@ -1498,14 +1535,14 @@
     });
   }
 
-  async function analyzeFileAndPropose(file, defaults = {}){
+  async function analyzeFileAndPropose(file, defaults = {}, userInstruction = ''){
     const ctx = getCtx();
     if(!file) return;
     const fName = String(file.name || '첨부파일');
     const fType = String(file.type || '').toLowerCase();
     const isImage = fType.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(fName);
     if(isImage){
-      return analyzeImageAndPropose(file, defaults);
+      return analyzeImageAndPropose(file, defaults, userInstruction);
     }
     if(!getApiKey()){
       ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
@@ -1522,6 +1559,9 @@
       return;
     }
 
+    const instruction = String(userInstruction || '').trim();
+    const normKey = s => String(s || '').replace(/[\s#]+/g, '').toLowerCase();
+    const normInstr = normKey(instruction);
     const nowObj = ctx.now ? new Date(ctx.now) : new Date();
     const dowKo = ['일', '월', '화', '수', '목', '금', '토'];
     const todayStr = ctx.dayKey(nowObj);
@@ -1529,13 +1569,21 @@
     const lists = (ctx.googleTaskLists || []).map(l => ({ id: l.id, title: l.title }));
     const tags = (ctx.userTags || []).map(t => ({ id: t.id, name: t.name }));
     const activeProjs = (Array.isArray(ctx.projects) ? ctx.projects : []).filter(p => p && !p.archived);
+    let fallbackProjId = '';
+    let fallbackNodeId = '';
     const projLines = activeProjs.slice(0, 20).map(p => {
       const catNodes = (Array.isArray(p.nodes) ? p.nodes : []).filter(n => n && n.type !== 'task' && String(n.text || '').trim());
-      const catsStr = catNodes.slice(0, 30).map(n => `${n.id}:${String(n.text || '').trim()}`).join(', ');
+      const pMatch = normInstr && normKey(p.title) && normInstr.includes(normKey(p.title));
+      if(pMatch && !fallbackProjId) fallbackProjId = p.id;
+      const catsStr = catNodes.slice(0, 30).map(n => {
+        const nt = String(n.text || '').trim();
+        if(pMatch && !fallbackNodeId && normKey(nt) && normInstr.includes(normKey(nt))) fallbackNodeId = n.id;
+        return `${n.id}:${nt}`;
+      }).join(', ');
       return `- id="${p.id}" 제목="${p.title}"${catsStr ? ` | 카테고리=[${catsStr}]` : ''}`;
     });
 
-    const loader = showLoadingModal('📄 문서를 분석하고 있어요', `"${fName.slice(0, 24)}"에서 날짜·일정·할 일을 추출 중입니다…`);
+    const loader = showLoadingModal('📄 문서를 분석하고 있어요', instruction ? `"${instruction.slice(0, 22)}" 요청에 맞춰 분석 중입니다…` : `"${fName.slice(0, 24)}"에서 날짜·일정·할 일을 추출 중입니다…`);
     try{
       const prompt = [
         `오늘 날짜: ${todayWithDow}`,
@@ -1544,6 +1592,7 @@
         `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
         projLines.length ? `[사용 가능한 기존 프로젝트]\n${projLines.join('\n')}` : '',
         `기본 예정일(문서에 날짜가 없을 때만 참고): ${defaults.defaultDate || '없음'}`,
+        instruction ? `\n[중요 · 사용자 요청 명령어]\n"""${instruction}"""\n위 사용자 요청을 최우선으로 따라 첨부 문서에서 필요한 부분만 선별·분석해 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.` : '',
         '',
         '첨부된 문서(PDF 공문, 안내문, 계획서, 일정표, 체크리스트, 메모, 계약서 등)의 내용을 읽고 실행 가능한 할 일 목록 초안(JSON)으로 추출해 주세요.',
         '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.',
@@ -1554,7 +1603,7 @@
         '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나.',
         '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
         '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
-        '- 문서 내용과 가장 잘 맞는 기존 프로젝트/카테고리가 분명할 때만 targetProjectId, targetNodeId를 채우고 아니면 "".',
+        '- 문서 내용 또는 사용자 요청과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId를 채우고 아니면 "".',
         '- 문서의 핵심 내용 요약(주제·주요 일시·주의사항)을 summary에 1~2문장으로 정리해 주세요.'
       ].filter(Boolean).join('\n');
 
@@ -1571,7 +1620,7 @@
       const { data } = await runGemini({
         contents: [{ parts }],
         generationConfig: {
-          temperature: 0.3,
+          temperature: 0.35,
           responseMimeType: 'application/json',
           responseSchema: {
             type: 'OBJECT',
@@ -1611,13 +1660,14 @@
       }
       const aiProjId = String(parsed?.targetProjectId || '').trim();
       const aiNodeId = String(parsed?.targetNodeId || '').trim();
-      const validProj = activeProjs.find(p => p.id === aiProjId) || null;
+      const validProj = activeProjs.find(p => p.id === aiProjId) || activeProjs.find(p => p.id === fallbackProjId) || null;
       let validNodeId = '';
-      if(validProj && aiNodeId){
+      if(validProj){
         const pNodes = Array.isArray(validProj.nodes) ? validProj.nodes : [];
-        if(pNodes.some(n => n && n.id === aiNodeId && n.type !== 'task')) validNodeId = aiNodeId;
+        if(aiNodeId && pNodes.some(n => n && n.id === aiNodeId && n.type !== 'task')) validNodeId = aiNodeId;
+        else if(fallbackNodeId && pNodes.some(n => n && n.id === fallbackNodeId && n.type !== 'task')) validNodeId = fallbackNodeId;
       }
-      openDraftApprovalModal(items, parsed?.summary || `"${fName}"에서 추출한 할 일입니다.`, defaults, fName, {
+      openDraftApprovalModal(items, parsed?.summary || `"${fName}"에서 추출한 할 일입니다.`, defaults, instruction || fName, {
         projectId: validProj ? validProj.id : '',
         nodeId: validNodeId
       });

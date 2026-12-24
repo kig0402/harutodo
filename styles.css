@@ -1826,6 +1826,14 @@ html.dark.custom-theme .journal-search-hit{background:rgba(24,32,44,.76);backdro
 .composer textarea[name="task"]::placeholder{color:#b0b6bf}
 html.dark .composer textarea[name="task"]{background:transparent!important;color:var(--ink)!important}
 .composer.ai-mode{border-color:#7c5dfa!important;box-shadow:0 0 0 3px rgba(124,93,250,.15)!important}
+.composer.has-ai-file{flex-wrap:wrap;row-gap:6px}
+.composer-ai-file-chip{flex:0 0 100%;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(124,93,250,.09);border:1px solid rgba(124,93,250,.28);color:#5b3df5;font-size:12px;font-weight:700;min-width:0;box-sizing:border-box}
+.composer-ai-file-chip .chip-ico{flex:none;line-height:1}
+.composer-ai-file-chip .chip-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composer-ai-file-chip .chip-size{flex:none;font-size:11px;font-weight:600;opacity:.75}
+.composer-ai-file-chip .chip-rm{flex:none;border:0;background:transparent;color:inherit;font-size:16px;line-height:1;padding:0 3px;cursor:pointer;opacity:.75}
+.composer-ai-file-chip .chip-rm:hover{opacity:1}
+html.dark .composer-ai-file-chip{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.38);color:#ddd6fe}
 .composer-ai-btn{border:1px solid var(--line);background:rgba(124,93,250,.08);color:#6d4aff;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:750;flex:none;white-space:nowrap;transition:all .15s}
 .composer-ai-btn.active{background:linear-gradient(135deg,#6d4aff,#4f46e5);color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(109,74,255,.32)}
 html.dark .composer-ai-btn{background:rgba(139,92,246,.16);color:#c4b5fd;border-color:rgba(167,139,250,.3)}
