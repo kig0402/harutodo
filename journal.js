@@ -504,10 +504,7 @@
       <section class="journal-card">
         <div class="journal-card-head">
           <span class="journal-card-title">✨ 하루 핵심 기록 <small>${logs.length} / 3</small></span>
-          <div style="display:inline-flex;align-items:center;gap:6px">
-            ${(!readonly && logs.length < 3) ? `<button type="button" class="journal-ai-draft-btn" data-j-ai-draft="${esc(targetDate)}" title="완료된 할 일과 일정으로 핵심 기록 자동 작성">✨ AI 초안</button>` : ''}
-            ${isToday ? '<span class="journal-today-pill">오늘</span>' : `<span class="journal-sub-date">${fmtDateShort(targetDate)}</span>`}
-          </div>
+          ${isToday ? '<span class="journal-today-pill">오늘</span>' : `<span class="journal-sub-date">${fmtDateShort(targetDate)}</span>`}
         </div>
         ${renderSlotsEditorHtml(targetDate, { readonly })}
       </section>
@@ -1082,35 +1079,6 @@
       });
       curPanel.querySelectorAll('[data-j-del-id]').forEach(btn => {
         btn.onclick = e => { e.stopPropagation(); flushPendingDrafts(); deleteLogEntry(btn.dataset.jDate, btn.dataset.jDelId); };
-      });
-      curPanel.querySelectorAll('[data-j-ai-draft]').forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          const ymd = btn.dataset.jAiDraft;
-          if(!window.HaruAI || typeof window.HaruAI.openJournalDraftModal !== 'function'){
-            getState().showNotice?.('AI 기능을 불러오지 못했어요.');
-            return;
-          }
-          window.HaruAI.openJournalDraftModal(ymd, entries => {
-            const st = getState();
-            const map = st.dailyLogs || {};
-            if(!Array.isArray(map[ymd])) map[ymd] = [];
-            entries.forEach(en => {
-              if(map[ymd].length >= 3) return;
-              map[ymd].push({
-                id: 'jl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-                text: String(en.text || '').trim(),
-                category: en.category === 'personal' ? 'personal' : 'work',
-                stars: [1, 2, 3].includes(Number(en.stars)) ? Number(en.stars) : 1,
-                source: 'ai',
-                createdAt: new Date().toISOString()
-              });
-            });
-            if(typeof st.saveDailyLogs === 'function') st.saveDailyLogs();
-            st.showNotice?.(`✨ 핵심 기록 ${entries.length}개를 추가했어요.`);
-            if(typeof st.render === 'function') st.render();
-          });
-        };
       });
 
       curPanel.querySelectorAll('[data-j-import-text]').forEach(btn => {
