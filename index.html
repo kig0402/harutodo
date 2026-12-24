@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=435">
+<link rel="stylesheet" href="./styles.css?v=436">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=435"></script>
-<script src="./journal.js?v=435"></script>
-<script src="./ai.js?v=435"></script>
+<script src="./stats.js?v=436"></script>
+<script src="./journal.js?v=436"></script>
+<script src="./ai.js?v=436"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4597,19 +4597,31 @@ function mountTaskDetailPanel(container,id,opts={}){
     });
     const infoSubInp=back.querySelector('#infoSubInput');
     const infoSubAdd=back.querySelector('#infoSubAddBtn');
+    let subSubmitting=false;
     const submitInfoSub=()=>{
+      if(subSubmitting||!infoSubInp)return;
       const val=infoSubInp.value.trim();
       if(!val)return;
+      subSubmitting=true;
+      infoSubInp.value='';
+      try{infoSubInp.blur()}catch(_){}
       t.subtasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:val,done:false});
       t.localUpdated=new Date().toISOString();
       persist();
       if(fbUser&&fbReady)scheduleFirebaseSync();
       render();
       renderInfoBody();
-      back.querySelector('#infoSubInput')?.focus();
+      setTimeout(()=>{
+        const nextInp=back.querySelector('#infoSubInput');
+        if(nextInp){
+          nextInp.value='';
+          nextInp.focus();
+        }
+        subSubmitting=false;
+      },20);
     };
     if(infoSubAdd)infoSubAdd.onclick=submitInfoSub;
-    if(infoSubInp)infoSubInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitInfoSub()}};
+    if(infoSubInp)infoSubInp.onkeydown=e=>{if(e.key==='Enter'){if(e.isComposing)return;e.preventDefault();submitInfoSub()}};
     back.querySelectorAll('[data-info-att-open]').forEach(btn=>{
       btn.onclick=()=>{
         const att=t.attachments.find(a=>a.id===btn.dataset.infoAttOpen);
@@ -9618,7 +9630,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v435')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v436')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
