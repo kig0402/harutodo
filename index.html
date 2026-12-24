@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=444">
+<link rel="stylesheet" href="./styles.css?v=445">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=444"></script>
-<script src="./journal.js?v=444"></script>
-<script src="./ai.js?v=444"></script>
+<script src="./stats.js?v=445"></script>
+<script src="./journal.js?v=445"></script>
+<script src="./ai.js?v=445"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4390,7 +4390,7 @@ function mountTaskDetailPanel(container,id,opts={}){
     const icoNoteSvg='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
     const icoProjSvg='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
 
-    const topBarHtml='<div class="tt-detail-top"><button type="button" class="tt-list-btn" data-info-list-edit title="눌러서 목록 변경"><span>'+curListIcon+'</span><span>'+esc(curList.title)+'</span><span class="tt-list-chev">↕</span></button><div class="tt-top-actions"><button type="button" class="tt-icon-btn'+(t.starred?' star-on':'')+'" data-info-star title="중요 별표" aria-label="중요 별표">'+starSvg+'</button><button type="button" class="tt-icon-btn'+(curProj?' active':'')+'" data-info-proj-edit title="'+(curProj?('프로젝트: '+esc(curProj.title)):'프로젝트에 넣기')+'" aria-label="프로젝트">'+icoProjSvg+'</button><button type="button" class="tt-icon-btn" data-info-priority-edit title="중요도 · '+esc(priorityLabel(t.priority))+'" aria-label="중요도 변경">'+flagSvg(t.priority,18)+'</button></div></div>';
+    const topBarHtml='<div class="tt-detail-top"><button type="button" class="tt-list-btn" data-info-list-edit title="눌러서 목록 변경"><span>'+curListIcon+'</span><span>'+esc(curList.title)+'</span><span class="tt-list-chev">↕</span></button><div class="tt-top-actions"><button type="button" class="tt-icon-btn'+(t.starred?' star-on':'')+'" data-info-star title="중요 별표" aria-label="중요 별표">'+starSvg+'</button><button type="button" class="tt-icon-btn'+(curProj?' active':'')+'" data-info-proj-edit title="'+(curProj?('프로젝트: '+esc(curProj.title)):'프로젝트에 넣기')+'" aria-label="프로젝트">'+icoProjSvg+'</button><button type="button" class="tt-icon-btn" data-info-priority-edit title="중요도 · '+esc(priorityLabel(t.priority))+'" aria-label="중요도 변경">'+flagSvg(t.priority,18)+'</button><button type="button" class="tt-icon-btn'+(getTaskMapQuery(t)?' map-on':'')+'" data-info-map title="'+(esc(getTaskMapQuery(t)||t.title||'네이버지도')+' · 네이버지도 열기')+'" aria-label="네이버지도에서 검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></button></div></div>';
     const schedHtml='<div class="tt-schedule-row"><div class="tt-schedule-main"><button type="button" class="tt-date-btn'+(t.date?(overdue?' late':''):' empty')+'" data-tap-edit="date">📅 '+esc(dateLabel)+(overdue?' · 지연':'')+'</button><button type="button" class="tt-time-btn'+(t.time?'':' empty')+'" data-tap-edit="time">'+(t.time?('⏰ '+esc(t.time)):'+ 시간')+'</button></div><button type="button" class="tt-rep-btn'+(rep?' has-rep':'')+'" data-tap-edit="repeat">'+(rep?(esc(rep)+' ↻'):'반복 없음 ↻')+'</button></div>';
     const bottomBarHtml='<div class="tt-bottom-bar"><div class="tt-bottom-icons"><button type="button" class="tt-icon-btn'+(tagEditOpen?' active':'')+'" data-info-tag-edit title="태그 지정" aria-label="태그 지정">'+icoTagSvg+'</button><button type="button" class="tt-icon-btn'+(subBoxOpen?' active':'')+'" data-info-sub-toggle-box title="하위 할 일" aria-label="하위 할 일">'+icoSubSvg+(t.subtasks.length?'<span class="tt-icon-badge">'+t.subtasks.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(attBoxOpen?' active':'')+'" data-info-att-toggle-box title="첨부파일" aria-label="첨부파일">'+icoClipSvg+(t.attachments.length?'<span class="tt-icon-badge">'+t.attachments.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(t.isNote?' note-on':'')+'" data-info-toggle-note title="'+(t.isNote?'할 일로 변환':'노트로 변환')+'" aria-label="'+(t.isNote?'할 일로 변환':'노트로 변환')+'">'+icoNoteSvg+'</button></div><div class="tt-bottom-right"><button type="button" class="tt-del-btn" data-info-delete>삭제</button>'+(isInline?'':'<button type="button" class="tt-close-btn" data-close>닫기</button>')+'</div></div>';
 
@@ -4682,6 +4682,18 @@ function mountTaskDetailPanel(container,id,opts={}){
         priorityEditOpen=!priorityEditOpen;
         if(priorityEditOpen){listEditOpen=false;tagEditOpen=false;projectEditOpen=false;}
         renderInfoBody();
+      };
+    }
+    const infoMapBtn=back.querySelector('[data-info-map]');
+    if(infoMapBtn){
+      infoMapBtn.onclick=e=>{
+        e.preventDefault();
+        e.stopPropagation();
+        const tInp=back.querySelector('[data-info-title-inp]');
+        const curTitle=tInp?tInp.value.trim():String(t.title||'').trim();
+        const detected=extractPlaceQuery(curTitle)||(curTitle===String(t.title||'').trim()?String(t.locationQuery||'').trim():'');
+        const fallback=curTitle.replace(/^\s*(?:\d+\s*일차\s*[:\-·]\s*|\[[^\]]{1,16}\]\s*)/,'').trim();
+        openNaverMap(detected||fallback);
       };
     }
     const projEditBtn=back.querySelector('[data-info-proj-edit]');
@@ -9914,7 +9926,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v444')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v445')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
