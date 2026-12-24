@@ -258,6 +258,40 @@
     return model;
   }
 
+  function normalizeTime24(v){
+    if(!v) return '';
+    const s = String(v).trim();
+    if(!s) return '';
+    const ctx = getCtx();
+    if(ctx && typeof ctx.to24 === 'function'){
+      const res = ctx.to24(s);
+      if(res) return res;
+    }
+    const ampm = s.match(/(오전|오후)\s*(\d{1,2}):(\d{2})/);
+    if(ampm){
+      let h = Number(ampm[2]) % 12;
+      const m = Number(ampm[3]);
+      if(ampm[1] === '오후') h += 12;
+      return (h >= 0 && h <= 23 && m >= 0 && m <= 59) ? (String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0')) : '';
+    }
+    const sep = s.match(/^(\d{1,2})[:.\s](\d{1,2})$/);
+    if(sep){
+      const h = Number(sep[1]), m = Number(sep[2]);
+      return (h >= 0 && h <= 23 && m >= 0 && m <= 59) ? (String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0')) : '';
+    }
+    const digits = s.replace(/\D/g, '');
+    if(digits && digits === s){
+      let h = -1, m = 0;
+      if(digits.length <= 2){ h = Number(digits); m = 0; }
+      else if(digits.length === 3){ h = Number(digits[0]); m = Number(digits.slice(1)); }
+      else if(digits.length === 4){ h = Number(digits.slice(0, 2)); m = Number(digits.slice(2)); }
+      if(h >= 0 && h <= 23 && m >= 0 && m <= 59){
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      }
+    }
+    return '';
+  }
+
   function showLoadingModal(title, subtitle){
     const ctx = getCtx();
     const back = document.createElement('div');
@@ -456,12 +490,48 @@
     const defaultList = lists.find(l => l.id === defaults.defaultListId) || lists.find(l => l.isDefault) || lists[0];
     const validRepeatRe = /^(daily|weekly|monthly|yearly|weekdays:[0-6,]+|monthly_day:\d{1,2}|after:\d+[dwmy]|every:\d+[dwmy]|every_wd:\d+:[0-6,]+|nth_wd:\d+:(-1|[1-5]):[0-6]|every_md:\d+:\d{1,2})$/;
 
+    const normKey = s => String(s || '').replace(/[\s#]+/g, '').toLowerCase();
+    const matchList = (it) => {
+      if(it.listId){
+        const byId = lists.find(l => l.id === it.listId);
+        if(byId) return byId;
+      }
+      const raw = String(it.listTitle || it.list || '').trim();
+      if(raw){
+        const exact = lists.find(l => l.title === raw);
+        if(exact) return exact;
+        const nr = normKey(raw);
+        const byNorm = lists.find(l => normKey(l.title) === nr);
+        if(byNorm) return byNorm;
+        const bySub = lists.find(l => {
+          const nl = normKey(l.title);
+          return nl && nr && (nr.includes(nl) || nl.includes(nr));
+        });
+        if(bySub) return bySub;
+      }
+      return defaultList;
+    };
+    const matchTagIds = (it) => {
+      const rawTags = Array.isArray(it.tagNames) ? it.tagNames : (Array.isArray(it.tags) ? it.tags : []);
+      const ids = [];
+      for(const n of rawTags){
+        const raw = String(n || '').replace(/^#+/, '').trim();
+        if(!raw) continue;
+        const nr = normKey(raw);
+        const found = tags.find(tg => tg.name === raw || tg.id === raw)
+          || tags.find(tg => normKey(tg.name) === nr)
+          || tags.find(tg => {
+            const nt = normKey(tg.name);
+            return nt && nr && (nr.includes(nt) || nt.includes(nr));
+          });
+        if(found && !ids.includes(found.id)) ids.push(found.id);
+      }
+      return ids;
+    };
+
     const normalizeDraftItem = (it, uid) => {
-      const matchedList = lists.find(l => l.title === it.listTitle || l.id === it.listId) || defaultList;
-      const matchedTagIds = (Array.isArray(it.tagNames) ? it.tagNames : [])
-        .map(n => tags.find(tg => tg.name === String(n).replace(/^#/, '')))
-        .filter(Boolean)
-        .map(tg => tg.id);
+      const matchedList = matchList(it);
+      const matchedTagIds = matchTagIds(it);
       const rawDate = String(it.date || it.dueDate || '').trim();
       const rawRepeat = String(it.repeat || '').trim();
       const validRepeat = validRepeatRe.test(rawRepeat) ? rawRepeat : '';
@@ -470,7 +540,7 @@
         checked: true,
         title: String(it.title || it.name || it.task || '').trim(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (defaults.defaultDate || ''),
-        time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(it.time || '').trim()) ? String(it.time).trim() : '',
+        time: normalizeTime24(it.time || ''),
         repeat: validRepeat,
         listId: matchedList ? matchedList.id : '',
         tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : []),
@@ -547,7 +617,8 @@
         '위 현재 초안을 바탕으로 사용자의 추가 지시를 반영해 수정된 전체 초안 JSON을 반환하세요.',
         '- 수정하지 말라고 한 항목은 최대한 유지하세요.',
         '- 장소 추천/추가 요청 시 막연한 "검색하기" 대신 실제 장소·코스·준비물을 구체적으로 넣고 locationQuery(검색용 짧은 장소명, 없으면 "")를 채우세요.',
-        '- date는 YYYY-MM-DD, time은 명시된 경우에만 HH:MM(아니면 "").',
+        '- date는 YYYY-MM-DD, time은 24시간제 HH:MM 형식(기존 시간을 유지하고, 시간 배정 요청이나 계획성 일정에서 시간이 비어 있으면 적절히 분산 배정).',
+        '- listTitle과 tagNames는 위 사용 가능한 목록·태그 중 가장 잘 맞는 항목을 정확히 선택하세요.',
         '- 변경 요약과 팁을 summary에 짧게 적어 주세요.'
       ].filter(Boolean).join('\n');
       try{
@@ -625,7 +696,7 @@
           </div>
           <div class="ai-draft-meta">
             <input type="date" class="ai-draft-date" data-draft-date="${idx}" value="${ctx.esc(d.date)}">
-            <input type="time" class="ai-draft-time" data-draft-time="${idx}" value="${ctx.esc(d.time)}">
+            <input type="text" class="ai-draft-time" data-draft-time="${idx}" inputmode="numeric" maxlength="5" placeholder="24시간 (예: 1430)" autocomplete="off" aria-label="시간 (24시간제)" value="${ctx.esc(d.time)}">
           </div>
           <div class="ai-draft-meta-row2">
             <select class="ai-draft-list" data-draft-list="${idx}">${listOpts}</select>
@@ -686,7 +757,30 @@
         el.onchange = () => { drafts[Number(el.dataset.draftDate)].date = el.value; };
       });
       back.querySelectorAll('[data-draft-time]').forEach(el => {
-        el.onchange = () => { drafts[Number(el.dataset.draftTime)].time = el.value; };
+        const idx = Number(el.dataset.draftTime);
+        el.oninput = () => {
+          const raw = (el.value || '').trim();
+          if(!raw){ drafts[idx].time = ''; return; }
+          const parsed = normalizeTime24(raw);
+          if(parsed) drafts[idx].time = parsed;
+        };
+        el.onblur = () => {
+          const raw = (el.value || '').trim();
+          if(!raw){ drafts[idx].time = ''; return; }
+          const parsed = normalizeTime24(raw);
+          if(parsed){
+            el.value = parsed;
+            drafts[idx].time = parsed;
+          } else {
+            ctx.showNotice('시간은 24시간 숫자(예: 0930, 1430)로 입력해 주세요.');
+          }
+        };
+        el.onkeydown = e => {
+          if(e.key === 'Enter'){
+            e.preventDefault();
+            el.blur();
+          }
+        };
       });
       back.querySelectorAll('[data-draft-list]').forEach(el => {
         el.onchange = () => { drafts[Number(el.dataset.draftList)].listId = el.value; };
@@ -860,6 +954,25 @@
       const commitBtn = back.querySelector('#aiDraftCommitBtn');
       if(commitBtn){
         commitBtn.onclick = () => {
+          const timeEls = back.querySelectorAll('[data-draft-time]');
+          for(const el of timeEls){
+            const idx = Number(el.dataset.draftTime);
+            const raw = (el.value || '').trim();
+            if(!raw){ drafts[idx].time = ''; continue; }
+            const parsed = normalizeTime24(raw);
+            if(!parsed){
+              if(drafts[idx].checked){
+                ctx.showNotice('시간은 24시간 숫자(예: 0930, 1430)로 입력해 주세요.');
+                el.focus();
+                if(typeof el.select === 'function') el.select();
+                return;
+              }
+              drafts[idx].time = '';
+            } else {
+              el.value = parsed;
+              drafts[idx].time = parsed;
+            }
+          }
           const chosen = drafts.filter(d => d.checked && d.title.trim());
           if(!chosen.length) return;
           ctx.addTasksBulk(chosen);
@@ -1447,11 +1560,10 @@
         '',
         '첨부된 사진/캡처(예약 확인 문자, 안내문, 공문, 포스터, 메모, 영수증 등)의 내용을 읽고 실행 가능한 할 일 목록 초안(JSON)으로 추출해 주세요.',
         '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.',
-        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 날짜가 전혀 없으면 기본 예정일 또는 "".',
-        '- time은 이미지에 구체적인 시각이 명시된 경우에만 HH:MM(24시간제)로 적고, 없으면 "".',
+        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 여러 일자·일차로 된 계획서/일정표면 각 항목의 날짜를 정확히 순서대로 배정하고, 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 배정하세요.',
+        '- [중요 · 시간 자동 배정 규칙] time은 이미지에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM 형식(예: "09:30", "14:00")으로 정확히 적으세요. 만약 계획서/일정표에 시간이 적혀 있지 않으면 빈 문자열("")로 비워두지 말고, 일정의 성격·순서·소요 시간·이동 동선을 고려해 하루 일과 안에서 겹치지 않게 현실적인 24시간제 시각(HH:MM, 예: 오전 09:00~11:30, 점심 12:00~13:30, 오후 14:00~17:30, 저녁 18:30~20:30 등)을 AI가 알아서 판단해 배분하세요.',
         '- repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".',
-        '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나.',
-        '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
+        '- [중요 · 목록/태그 정확 매칭 규칙] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []).',
         '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
         '- 요청 또는 이미지 내용과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId에 정확한 id를 넣고, 없으면 "".',
         '- 이미지의 핵심 내용 요약(예약 일시·장소·주의사항 등)을 summary에 1~2문장으로 정리해 주세요.'
@@ -1597,11 +1709,10 @@
         '첨부된 문서(PDF 공문, 안내문, 계획서, 일정표, 체크리스트, 메모, 계약서 등)의 내용을 읽고 실행 가능한 할 일 목록 초안(JSON)으로 추출해 주세요.',
         '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.',
         '- 항목이 많을 경우 가장 중요하고 실행 가능한 항목 위주로 최대 20개까지 정리하세요.',
-        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 날짜가 전혀 없으면 기본 예정일 또는 "".',
-        '- time은 문서에 구체적인 시각이 명시된 경우에만 HH:MM(24시간제)로 적고, 없으면 "".',
+        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 여러 일자·일차·주차로 된 계획서/일정표면 각 항목의 날짜를 정확히 순서대로 배정하고, 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 현실적으로 배정하세요.',
+        '- [중요 · 시간 자동 배정 규칙] time은 문서에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM 형식(예: "09:30", "14:00")으로 정확히 적으세요. 만약 계획서/문서에 시간이 적혀 있지 않으면 빈 문자열("")로 비워두지 말고, 일정의 성격·순서·소요 시간·이동 동선을 고려해 하루 일과 안에서 겹치지 않게 현실적인 24시간제 시각(HH:MM, 예: 오전 09:00~11:30, 점심 12:00~13:30, 오후 14:00~17:30, 저녁 18:30~20:30 등)을 AI가 알아서 판단해 배분하세요.',
         '- repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".',
-        '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나.',
-        '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
+        '- [중요 · 목록/태그 정확 매칭 규칙] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []).',
         '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
         '- 문서 내용 또는 사용자 요청과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId를 채우고 아니면 "".',
         '- 문서의 핵심 내용 요약(주제·주요 일시·주의사항)을 summary에 1~2문장으로 정리해 주세요.'
