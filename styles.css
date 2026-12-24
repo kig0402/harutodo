@@ -1957,3 +1957,7 @@ html.dark .proj-archived-banner{background:rgba(148,163,184,.12);border-color:#2
 html.dark .proj-arch-search-inp{background:#18202c;border-color:#2a3444;color:#f1f5f9}
 .proj-arch-empty{padding:12px 8px;text-align:center;font-size:12.5px;color:var(--muted)}
 .ai-draft-proj-btn{padding-left:10px!important;padding-right:10px!important;font-size:12.5px!important;white-space:nowrap}
+.outline-row .check.checked,.outline-row.completed .check{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1}
+html.todoist-theme .outline-row .check.checked,html.todoist-theme .outline-row.completed .check{background:#dc4c3e!important;border-color:#dc4c3e!important}
+html.navy-theme .outline-row .check.checked,html.navy-theme .outline-row.completed .check{background:#1b365d!important;border-color:#1b365d!important}
+html.paper-theme .outline-row .check.checked,html.paper-theme .outline-row.completed .check{background:#7c5a36!important;border-color:#7c5a36!important}
