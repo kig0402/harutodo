@@ -472,9 +472,11 @@
       if(head) head.textContent = `✨ AI 할 일 초안 (${checkedCnt}개 선택)`;
       const commitBtn = back.querySelector('#aiDraftCommitBtn');
       if(commitBtn){
-        commitBtn.textContent = `선택 항목 일괄 등록 (${checkedCnt})`;
+        commitBtn.textContent = `선택 항목 등록 (${checkedCnt})`;
         commitBtn.disabled = !checkedCnt || isRefining;
       }
+      const projBtn = back.querySelector('#aiDraftProjBtn');
+      if(projBtn) projBtn.disabled = !checkedCnt || isRefining;
     };
 
     const runRefine = async (instruction) => {
@@ -608,9 +610,12 @@
           <input type="text" class="ai-refine-inp" id="aiRefineInp" placeholder="추가 지시 (예: 맛집 2곳 더, 하루씩 미루기...)"${isRefining ? ' disabled' : ''}>
           <button type="button" class="ai-refine-btn" id="aiRefineBtn"${isRefining ? ' disabled' : ''}>${isRefining ? '수정 중…' : '✨ 수정'}</button>
         </div>
-        <div class="actions" style="margin-top:10px">
-          <button type="button" class="cancel" data-ai-close>취소</button>
-          <button type="button" class="save" id="aiDraftCommitBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'}>선택 항목 일괄 등록 (${checkedCnt})</button>
+        <div class="actions" style="margin-top:10px;justify-content:space-between">
+          <button type="button" class="cancel ai-draft-proj-btn" id="aiDraftProjBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'} title="초안을 아웃라이너 프로젝트로 바로 저장">📁 프로젝트로</button>
+          <div style="display:inline-flex;gap:8px">
+            <button type="button" class="cancel" data-ai-close>취소</button>
+            <button type="button" class="save" id="aiDraftCommitBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'}>선택 항목 등록 (${checkedCnt})</button>
+          </div>
         </div>
       </div>`;
 
@@ -689,6 +694,47 @@
             e.preventDefault();
             runRefine(refineInp.value);
           }
+        };
+      }
+      const projBtn = back.querySelector('#aiDraftProjBtn');
+      if(projBtn){
+        projBtn.onclick = () => {
+          const chosen = drafts.filter(d => d.checked && d.title.trim());
+          if(!chosen.length) return;
+          if(typeof ctx.createProjectFromDrafts !== 'function'){
+            ctx.showNotice('프로젝트 생성 기능을 불러오지 못했어요.');
+            return;
+          }
+          const suggest = String(originalInput || curSummary || chosen[0]?.title || '새 AI 프로젝트')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 28);
+          const pBack = document.createElement('div');
+          pBack.className = 'modal-back ai-modal-back';
+          pBack.style.zIndex = '105';
+          pBack.innerHTML = `<form class="modal" style="max-width:360px;width:100%" autocomplete="off">
+            <h2 style="margin:0 0 10px;font-size:17px">📁 새 프로젝트로 만들기</h2>
+            <p class="ai-modal-sub">선택한 ${chosen.length}개 항목을 날짜별 아웃라이너 프로젝트로 저장합니다. (할 일 목록에도 함께 등록됩니다.)</p>
+            <label for="aiNewProjTitleInp">프로젝트 이름</label>
+            <input type="search" id="aiNewProjTitleInp" value="${ctx.esc(suggest)}" placeholder="프로젝트 이름" required autocomplete="off" style="font-size:15px;font-weight:650">
+            <div class="actions" style="margin-top:14px">
+              <button type="button" class="cancel" data-p-cancel>취소</button>
+              <button type="submit" class="save">프로젝트 생성</button>
+            </div>
+          </form>`;
+          document.body.appendChild(pBack);
+          const pInp = pBack.querySelector('#aiNewProjTitleInp');
+          setTimeout(() => { pInp?.focus(); pInp?.select(); }, 30);
+          pBack.onclick = ev => { if(ev.target === pBack) pBack.remove(); };
+          pBack.querySelector('[data-p-cancel]').onclick = () => pBack.remove();
+          pBack.querySelector('form').onsubmit = ev => {
+            ev.preventDefault();
+            const pTitle = (pInp?.value || '').trim();
+            if(!pTitle){ pInp?.focus(); return; }
+            pBack.remove();
+            back.remove();
+            ctx.createProjectFromDrafts(pTitle, chosen, defaults);
+          };
         };
       }
       const commitBtn = back.querySelector('#aiDraftCommitBtn');
