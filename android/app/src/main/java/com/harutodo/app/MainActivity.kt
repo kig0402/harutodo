@@ -43,6 +43,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -54,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootLayout: FrameLayout
     private var popupDialog: Dialog? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCameraUri: Uri? = null
     private var pageReady: Boolean = false
     private var pendingQuickAdd: Boolean = false
     @Volatile
@@ -104,20 +106,57 @@ class MainActivity : AppCompatActivity() {
         deliverVoiceResult("", "cancelled")
     }
 
+    private val requestCameraPerm = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            launchCameraCapture()
+        } else {
+            Toast.makeText(this, "카메라 권한을 허용해 주세요.", Toast.LENGTH_SHORT).show()
+            pendingCameraUri = null
+            filePathCallback?.onReceiveValue(null)
+            filePathCallback = null
+        }
+    }
+
+    private fun launchCameraCapture() {
+        try {
+            val camDir = File(cacheDir, "camera")
+            if (!camDir.exists()) camDir.mkdirs()
+            val photoFile = File(camDir, "haru_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", photoFile)
+            pendingCameraUri = uri
+            val captureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            fileChooserLauncher.launch(captureIntent)
+        } catch (_: Exception) {
+            pendingCameraUri = null
+            Toast.makeText(this, "카메라를 실행하지 못했어요.", Toast.LENGTH_SHORT).show()
+            filePathCallback?.onReceiveValue(null)
+            filePathCallback = null
+        }
+    }
+
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val callback = filePathCallback
+        val camUri = pendingCameraUri
         filePathCallback = null
+        pendingCameraUri = null
         if (callback == null) return@registerForActivityResult
         var results: Array<Uri>? = null
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val data = result.data!!
-            val clip = data.clipData
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data = result.data
+            val clip = data?.clipData
             if (clip != null && clip.itemCount > 0) {
                 results = Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
-            } else if (data.data != null) {
+            } else if (data?.data != null) {
                 results = arrayOf(data.data!!)
+            } else if (camUri != null) {
+                results = arrayOf(camUri)
             }
         }
         callback.onReceiveValue(results)
@@ -206,7 +245,22 @@ class MainActivity : AppCompatActivity() {
                 fileChooserParams: FileChooserParams?
             ): Boolean {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.pendingCameraUri = null
                 this@MainActivity.filePathCallback = filePathCallback
+                val acceptTypes = fileChooserParams?.acceptTypes ?: emptyArray()
+                val wantsImage = acceptTypes.isEmpty() || acceptTypes.any { it.isBlank() || it.startsWith("image/") }
+                if (fileChooserParams?.isCaptureEnabled == true && wantsImage) {
+                    val hasCamPerm = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.CAMERA
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (hasCamPerm) {
+                        launchCameraCapture()
+                    } else {
+                        requestCameraPerm.launch(Manifest.permission.CAMERA)
+                    }
+                    return true
+                }
                 return try {
                     val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
