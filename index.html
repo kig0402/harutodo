@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=425"></script>
-<script src="./journal.js?v=425"></script>
-<script src="./ai.js?v=425"></script>
+<script src="./stats.js?v=426"></script>
+<script src="./journal.js?v=426"></script>
+<script src="./ai.js?v=426"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -9323,7 +9323,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v425')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v426')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
