@@ -386,9 +386,40 @@
       };
     });
 
+    let nextUid = rawItems.length;
+    const calcMidDate = (a, b) => {
+      const okA = /^\d{4}-\d{2}-\d{2}$/.test(a || '');
+      const okB = /^\d{4}-\d{2}-\d{2}$/.test(b || '');
+      if(okA && okB){
+        const ta = Date.parse(a + 'T12:00:00Z');
+        const tb = Date.parse(b + 'T12:00:00Z');
+        if(Number.isFinite(ta) && Number.isFinite(tb)){
+          const diffDays = Math.round((tb - ta) / 86400000);
+          if(diffDays >= 2){
+            const mid = new Date(ta + Math.floor(diffDays / 2) * 86400000);
+            return mid.toISOString().slice(0, 10);
+          }
+        }
+        return a;
+      }
+      return okA ? a : (okB ? b : (defaults.defaultDate || ''));
+    };
+
     const back = document.createElement('div');
     back.className = 'modal-back ai-modal-back';
-    const renderModal = () => {
+    const updateCommitBtn = () => {
+      const checkedCnt = drafts.filter(d => d.checked && d.title.trim()).length;
+      const head = back.querySelector('.ai-modal-head h2');
+      if(head) head.textContent = `✨ AI 할 일 초안 (${checkedCnt}개 선택)`;
+      const commitBtn = back.querySelector('#aiDraftCommitBtn');
+      if(commitBtn){
+        commitBtn.textContent = `선택 항목 일괄 등록 (${checkedCnt})`;
+        commitBtn.disabled = !checkedCnt;
+      }
+    };
+    const renderModal = (focusIdx = -1) => {
+      const prevWrap = back.querySelector('.ai-draft-list-wrap');
+      const prevScrollTop = prevWrap ? prevWrap.scrollTop : 0;
       const checkedCnt = drafts.filter(d => d.checked && d.title.trim()).length;
       const rowsHtml = drafts.map((d, idx) => {
         const listOpts = lists.map(l => `<option value="${ctx.esc(l.id)}"${d.listId === l.id ? ' selected' : ''}>${ctx.esc(l.title)}</option>`).join('');
@@ -397,10 +428,14 @@
           return `<button type="button" class="ai-tag-pill${on ? ' active' : ''}" data-draft-tag="${idx}" data-tag-id="${ctx.esc(tg.id)}">#${ctx.esc(tg.name)}</button>`;
         }).join('');
         const repLbl = d.repeat && ctx.repeatLabel ? ctx.repeatLabel({ repeat: d.repeat }) : (d.repeat ? ('↻ ' + d.repeat) : '');
+        const insertHtml = (idx < drafts.length - 1)
+          ? `<div class="ai-draft-insert-row"><button type="button" class="ai-draft-insert-btn" data-draft-insert="${idx + 1}" title="두 할 일 사이에 새 할 일 추가">+ 사이에 할 일 추가</button></div>`
+          : '';
         return `<div class="ai-draft-card${d.checked ? '' : ' unchecked'}">
           <div class="ai-draft-top">
             <input type="checkbox" class="ai-draft-chk" data-draft-chk="${idx}"${d.checked ? ' checked' : ''} aria-label="항목 선택">
             <input type="text" class="ai-draft-title" data-draft-title="${idx}" value="${ctx.esc(d.title)}" placeholder="할 일 제목">
+            ${d.isCustom ? `<button type="button" class="ai-draft-rm-btn" data-draft-rm="${idx}" aria-label="추가한 항목 삭제" title="항목 삭제">×</button>` : ''}
           </div>
           <div class="ai-draft-meta">
             <input type="date" class="ai-draft-date" data-draft-date="${idx}" value="${ctx.esc(d.date)}">
@@ -411,7 +446,7 @@
             ${repLbl ? `<span class="ai-draft-rep-badge" title="${ctx.esc(repLbl)}">${ctx.esc(repLbl)}<button type="button" class="ai-draft-rep-clear" data-draft-rep-clear="${idx}" aria-label="반복 해제">×</button></span>` : ''}
           </div>
           ${tags.length ? `<div class="ai-draft-tags">${tagPills}</div>` : ''}
-        </div>`;
+        </div>${insertHtml}`;
       }).join('');
 
       back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
@@ -427,6 +462,9 @@
         </div>
       </div>`;
 
+      const nextWrap = back.querySelector('.ai-draft-list-wrap');
+      if(nextWrap && prevScrollTop > 0) nextWrap.scrollTop = prevScrollTop;
+
       back.querySelectorAll('[data-ai-close]').forEach(b => b.onclick = () => back.remove());
       back.querySelectorAll('[data-draft-chk]').forEach(el => {
         el.onchange = () => {
@@ -435,7 +473,10 @@
         };
       });
       back.querySelectorAll('[data-draft-title]').forEach(el => {
-        el.oninput = () => { drafts[Number(el.dataset.draftTitle)].title = el.value; };
+        el.oninput = () => {
+          drafts[Number(el.dataset.draftTitle)].title = el.value;
+          updateCommitBtn();
+        };
       });
       back.querySelectorAll('[data-draft-date]').forEach(el => {
         el.onchange = () => { drafts[Number(el.dataset.draftDate)].date = el.value; };
@@ -450,6 +491,31 @@
         btn.onclick = () => {
           drafts[Number(btn.dataset.draftRepClear)].repeat = '';
           renderModal();
+        };
+      });
+      back.querySelectorAll('[data-draft-rm]').forEach(btn => {
+        btn.onclick = () => {
+          drafts.splice(Number(btn.dataset.draftRm), 1);
+          renderModal();
+        };
+      });
+      back.querySelectorAll('[data-draft-insert]').forEach(btn => {
+        btn.onclick = () => {
+          const insertIdx = Number(btn.dataset.draftInsert);
+          const prev = drafts[insertIdx - 1];
+          const next = drafts[insertIdx];
+          drafts.splice(insertIdx, 0, {
+            uid: 'd_' + (nextUid++),
+            checked: true,
+            isCustom: true,
+            title: '',
+            date: calcMidDate(prev?.date, next?.date),
+            time: '',
+            repeat: '',
+            listId: prev?.listId || (defaultList ? defaultList.id : ''),
+            tagIds: defaults.defaultTagId ? [defaults.defaultTagId] : []
+          });
+          renderModal(insertIdx);
         };
       });
       back.querySelectorAll('[data-draft-tag]').forEach(btn => {
@@ -469,6 +535,13 @@
           ctx.addTasksBulk(chosen);
           back.remove();
         };
+      }
+      if(focusIdx >= 0){
+        const focusEl = back.querySelector(`[data-draft-title="${focusIdx}"]`);
+        if(focusEl){
+          focusEl.scrollIntoView({ block: 'nearest' });
+          focusEl.focus();
+        }
       }
     };
     back.onclick = e => { if(e.target === back) back.remove(); };

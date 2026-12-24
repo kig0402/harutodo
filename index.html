@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=424">
+<link rel="stylesheet" href="./styles.css?v=425">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=424"></script>
-<script src="./journal.js?v=424"></script>
-<script src="./ai.js?v=424"></script>
+<script src="./stats.js?v=425"></script>
+<script src="./journal.js?v=425"></script>
+<script src="./ai.js?v=425"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4947,8 +4947,9 @@ function bindVoiceButton(btn){
       onInterim(txt){
         if(input){
           input.value=txt;
+          const isMob=window.innerWidth<=680;
           input.style.height='auto';
-          input.style.height=Math.min(72,Math.max(24,input.scrollHeight))+'px';
+          input.style.height=Math.min(isMob?84:72,Math.max(isMob?44:24,input.scrollHeight))+'px';
         }
       },
       onResult(spoken){
@@ -4991,7 +4992,7 @@ function openMobileComposerDock(overrideDate=''){
   const aiToggleBtn=dock.querySelector('[data-ai-toggle]');
   const micBtn=dock.querySelector('[data-ai-voice]');
   if(micBtn)bindVoiceButton(micBtn);
-  const syncDockTextarea=()=>{if(!input)return;input.style.height='auto';const maxH=window.HaruAI?.isAiMode()?72:26;input.style.height=Math.min(maxH,Math.max(24,input.scrollHeight))+'px'};
+  const syncDockTextarea=()=>{if(!input)return;input.style.height='auto';const isMob=window.innerWidth<=680;const minH=isMob?44:24;const maxH=window.HaruAI?.isAiMode()?84:(isMob?64:26);input.style.height=Math.min(maxH,Math.max(minH,input.scrollHeight))+'px'};
   if(aiToggleBtn&&form&&input){aiToggleBtn.onclick=e=>{e.preventDefault();e.stopPropagation();const on=window.HaruAI?.toggleAiMode();form.classList.toggle('ai-mode',Boolean(on));aiToggleBtn.classList.toggle('active',Boolean(on));aiToggleBtn.setAttribute('aria-pressed',on?'true':'false');input.placeholder=on?'AI에게 자연어로 일정·업무 정리 요청...':'할 일 · 내일 오전 10시 미팅';if(addBtn)addBtn.textContent=on?'정리':'추가';syncDockTextarea();input.focus()}}
   if(form)form.onsubmit=e=>{e.preventDefault();submitTask(form)};
   if(addBtn&&form)addBtn.onclick=()=>submitTask(form);
@@ -5006,6 +5007,7 @@ function openMobileComposerDock(overrideDate=''){
     hideKbQuickBar();
   };
   if(input){
+    syncDockTextarea();
     input.focus();
     showKbQuickBar(input);
     positionKbQuickBar();
@@ -9321,7 +9323,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v424')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v425')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
