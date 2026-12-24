@@ -1485,6 +1485,148 @@
     }
   }
 
+  function fileToBase64(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('파일을 읽지 못했어요.'));
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const b64 = res.includes(',') ? res.split(',')[1] : res;
+        resolve(b64);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function analyzeFileAndPropose(file, defaults = {}){
+    const ctx = getCtx();
+    if(!file) return;
+    const fName = String(file.name || '첨부파일');
+    const fType = String(file.type || '').toLowerCase();
+    const isImage = fType.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(fName);
+    if(isImage){
+      return analyzeImageAndPropose(file, defaults);
+    }
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const isPdf = fType === 'application/pdf' || /\.pdf$/i.test(fName);
+    const isText = fType.startsWith('text/') || fType === 'application/json' || /\.(txt|md|markdown|csv|json|ics|log|xml)$/i.test(fName);
+    if(!isPdf && !isText){
+      ctx.showNotice('지원하지 않는 파일 형식이에요. (PDF, 이미지, TXT, MD, CSV, JSON, ICS 지원)');
+      return;
+    }
+    if(file.size > 15 * 1024 * 1024){
+      ctx.showNotice('파일 크기가 너무 커요. 15MB 이하의 파일을 선택해 주세요.');
+      return;
+    }
+
+    const nowObj = ctx.now ? new Date(ctx.now) : new Date();
+    const dowKo = ['일', '월', '화', '수', '목', '금', '토'];
+    const todayStr = ctx.dayKey(nowObj);
+    const todayWithDow = `${todayStr} (${dowKo[nowObj.getDay()]})`;
+    const lists = (ctx.googleTaskLists || []).map(l => ({ id: l.id, title: l.title }));
+    const tags = (ctx.userTags || []).map(t => ({ id: t.id, name: t.name }));
+    const activeProjs = (Array.isArray(ctx.projects) ? ctx.projects : []).filter(p => p && !p.archived);
+    const projLines = activeProjs.slice(0, 20).map(p => {
+      const catNodes = (Array.isArray(p.nodes) ? p.nodes : []).filter(n => n && n.type !== 'task' && String(n.text || '').trim());
+      const catsStr = catNodes.slice(0, 30).map(n => `${n.id}:${String(n.text || '').trim()}`).join(', ');
+      return `- id="${p.id}" 제목="${p.title}"${catsStr ? ` | 카테고리=[${catsStr}]` : ''}`;
+    });
+
+    const loader = showLoadingModal('📄 문서를 분석하고 있어요', `"${fName.slice(0, 24)}"에서 날짜·일정·할 일을 추출 중입니다…`);
+    try{
+      const prompt = [
+        `오늘 날짜: ${todayWithDow}`,
+        `파일 이름: ${fName}`,
+        `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
+        `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
+        projLines.length ? `[사용 가능한 기존 프로젝트]\n${projLines.join('\n')}` : '',
+        `기본 예정일(문서에 날짜가 없을 때만 참고): ${defaults.defaultDate || '없음'}`,
+        '',
+        '첨부된 문서(PDF 공문, 안내문, 계획서, 일정표, 체크리스트, 메모, 계약서 등)의 내용을 읽고 실행 가능한 할 일 목록 초안(JSON)으로 추출해 주세요.',
+        '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.',
+        '- 항목이 많을 경우 가장 중요하고 실행 가능한 항목 위주로 최대 20개까지 정리하세요.',
+        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 날짜가 전혀 없으면 기본 예정일 또는 "".',
+        '- time은 문서에 구체적인 시각이 명시된 경우에만 HH:MM(24시간제)로 적고, 없으면 "".',
+        '- repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".',
+        '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나.',
+        '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
+        '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
+        '- 문서 내용과 가장 잘 맞는 기존 프로젝트/카테고리가 분명할 때만 targetProjectId, targetNodeId를 채우고 아니면 "".',
+        '- 문서의 핵심 내용 요약(주제·주요 일시·주의사항)을 summary에 1~2문장으로 정리해 주세요.'
+      ].filter(Boolean).join('\n');
+
+      const parts = [{ text: prompt }];
+      if(isPdf){
+        const b64 = await fileToBase64(file);
+        parts.push({ inlineData: { mimeType: 'application/pdf', data: b64 } });
+      } else {
+        const rawTxt = await file.text();
+        const clipped = rawTxt.length > 40000 ? (rawTxt.slice(0, 40000) + '\n...(이하 생략)') : rawTxt;
+        parts.push({ text: `\n[문서 내용]\n${clipped}` });
+      }
+
+      const { data } = await runGemini({
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              summary: { type: 'STRING' },
+              targetProjectId: { type: 'STRING' },
+              targetNodeId: { type: 'STRING' },
+              items: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    date: { type: 'STRING' },
+                    time: { type: 'STRING' },
+                    repeat: { type: 'STRING' },
+                    listTitle: { type: 'STRING' },
+                    tagNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                    locationQuery: { type: 'STRING' }
+                  },
+                  required: ['title']
+                }
+              }
+            },
+            required: ['items']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      const items = Array.isArray(parsed?.items)
+        ? parsed.items.filter(it => it && String(it.title || it.name || it.task || '').trim())
+        : [];
+      if(!items.length){
+        ctx.showNotice('문서에서 추출할 할 일을 찾지 못했어요.');
+        return;
+      }
+      const aiProjId = String(parsed?.targetProjectId || '').trim();
+      const aiNodeId = String(parsed?.targetNodeId || '').trim();
+      const validProj = activeProjs.find(p => p.id === aiProjId) || null;
+      let validNodeId = '';
+      if(validProj && aiNodeId){
+        const pNodes = Array.isArray(validProj.nodes) ? validProj.nodes : [];
+        if(pNodes.some(n => n && n.id === aiNodeId && n.type !== 'task')) validNodeId = aiNodeId;
+      }
+      openDraftApprovalModal(items, parsed?.summary || `"${fName}"에서 추출한 할 일입니다.`, defaults, fName, {
+        projectId: validProj ? validProj.id : '',
+        nodeId: validNodeId
+      });
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || '문서 분석 중 오류가 발생했어요.');
+    }
+  }
+
   // ===== 6. 할 일 상세 → AI 하위 할 일(체크리스트) 자동 생성 =====
   async function generateSubtasksForTask(task, onDone){
     const ctx = getCtx();
@@ -1708,6 +1850,7 @@
     testGeminiKey,
     analyzeAndPropose,
     analyzeImageAndPropose,
+    analyzeFileAndPropose,
     generateSubtasksForTask,
     openRescheduleModal,
     openAdviceModal,

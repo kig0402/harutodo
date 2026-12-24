@@ -1931,6 +1931,9 @@ html.dark .ai-overdue-banner b{color:#f87171}
 .ai-img-choice-ico{font-size:26px;line-height:1}
 .ai-img-choice-btn strong{font-size:14px;font-weight:800}
 .ai-img-choice-btn small{font-size:11.5px;color:var(--muted);line-height:1.25;text-align:center}
+.ai-img-choice-btn.is-doc{margin-top:8px;width:100%;flex-direction:row;justify-content:center;gap:10px;padding:12px 14px;box-sizing:border-box}
+.ai-img-choice-btn.is-doc .ai-img-choice-ico{font-size:20px}
+.ai-img-choice-btn.is-doc .ai-img-choice-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 html.dark .ai-img-choice-btn{background:#18202c;border-color:#2a3444;color:#f1f5f9}
 html.dark .ai-img-choice-btn:hover,html.dark .ai-img-choice-btn:active{border-color:#a78bfa;background:rgba(139,92,246,.16)}
 /* Project Archive (v431) */
