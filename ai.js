@@ -276,18 +276,64 @@
       ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
       return;
     }
-    const todayStr = ctx.dayKey(ctx.now || new Date());
+    const nowObj = ctx.now ? new Date(ctx.now) : new Date();
+    const dowKo = ['일', '월', '화', '수', '목', '금', '토'];
+    const todayStr = ctx.dayKey(nowObj);
+    const todayWithDow = `${todayStr} (${dowKo[nowObj.getDay()]})`;
     const lists = (ctx.googleTaskLists || []).map(l => ({ id: l.id, title: l.title }));
     const tags = (ctx.userTags || []).map(t => ({ id: t.id, name: t.name }));
 
+    // 사용자가 언급한 태그·목록(또는 현재 열려있는 태그·목록)의 실제 저장 항목을 컨텍스트로 첨부
+    const normKey = s => String(s || '').replace(/[\s#]+/g, '').toLowerCase();
+    const normText = normKey(text);
+    const allTasks = Array.isArray(ctx.tasks) ? ctx.tasks : [];
+    const contextBlocks = [];
+    const seenTaskIds = new Set();
+
+    const matchedTags = tags.filter(tg => {
+      const nk = normKey(tg.name);
+      return (nk && normText.includes(nk)) || (defaults.defaultTagId && tg.id === defaults.defaultTagId);
+    });
+    matchedTags.forEach(tg => {
+      const itemsInTag = allTasks.filter(t => {
+        if(!t || t.done) return false;
+        const tTags = Array.isArray(t.tags) ? t.tags : [];
+        return tTags.includes(tg.id) || tTags.includes(tg.name);
+      });
+      if(itemsInTag.length){
+        itemsInTag.slice(0, 40).forEach(t => seenTaskIds.add(t.id));
+        const lines = itemsInTag.slice(0, 40).map(t => `- ${t.title}${t.description ? ` (${String(t.description).slice(0, 40).replace(/\n/g, ' ')})` : ''}`);
+        contextBlocks.push(`[참고용 기존 항목 · #${tg.name} 태그 (${itemsInTag.length}개)]\n${lines.join('\n')}`);
+      }
+    });
+
+    const matchedLists = lists.filter(l => {
+      const nk = normKey(l.title);
+      return (nk && normText.includes(nk)) || (defaults.defaultListId && l.id === defaults.defaultListId && !matchedTags.length);
+    });
+    matchedLists.forEach(l => {
+      const itemsInList = allTasks.filter(t => {
+        if(!t || t.done || seenTaskIds.has(t.id)) return false;
+        return t.googleListId === l.id;
+      });
+      if(itemsInList.length){
+        itemsInList.slice(0, 40).forEach(t => seenTaskIds.add(t.id));
+        const lines = itemsInList.slice(0, 40).map(t => `- ${t.title}${t.description ? ` (${String(t.description).slice(0, 40).replace(/\n/g, ' ')})` : ''}`);
+        contextBlocks.push(`[참고용 기존 항목 · "${l.title}" 목록 (${itemsInList.length}개)]\n${lines.join('\n')}`);
+      }
+    });
+
+    const refContextSection = contextBlocks.length ? ('\n' + contextBlocks.join('\n\n') + '\n') : '';
+
     const prompt = [
-      `오늘 날짜: ${todayStr}`,
+      `오늘 날짜: ${todayWithDow}`,
       `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
       `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
       `기본 예정일(날짜 언급 없는 단순 할 일일 때만 참고): ${defaults.defaultDate || '없음'}`,
-      '',
+      refContextSection,
       '아래 사용자 입력을 분석해서 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.',
       '- 여러 할 일이 섞여 있으면 각각 분리하세요.',
+      '- [중요 · 기존 태그·목록 항목에서 추천/선택 규칙] 위 "[참고용 기존 항목]"이 제공되었고 사용자가 그 중에서 작품·할 일·항목을 골라달라거나 추천해 달라고 요청하면, 절대 "가장 먼저 볼 영화 추천", "작품 고르기" 같은 막연한 메타 할 일을 만들지 마세요! 반드시 참고용 기존 항목 목록 안에 있는 **실제 제목을 직접 선택**해서 할 일 제목(title)에 적고(예: "🎬 인터스텔라 보기"), 추천 이유와 다른 후보 1~2개는 summary 필드에 짧게 정리해 주세요.',
       '- [중요 · 추천 및 아이디어 적극 제안 규칙] 사용자가 장소 추천, 가볼 만한 곳, 맛집, 코스, 아이디어, 계획 짜기 등을 요청하거나 "찾아서 넣어달라"고 하면 절대 "가볼 만한 곳 검색하기", "맛집 찾아보기", "정보 조사하기" 같은 막연한 메타 할 일을 만들지 마세요! 대신 AI가 알고 있는 실제 유명 장소·코스·활동·준비물 아이디어를 직접 제목(title)에 구체적으로 적어서 제안하세요.',
       '  * 예: "포항 비학산 자연휴양림 2박3일 여행, 근처 가볼 만한 곳 찾아서 일정별로 넣어줘" → "1일차: 비학산 자연휴양림 체크인 및 산책", "2일차: 보경사·내연산 12폭포 트레킹", "2일차: 영일대해수욕장·스페이스워크 야경", "3일차: 죽도시장 장보기 및 귀가" 처럼 실제 장소·코스명을 넣어 작성하세요.',
       '  * 실제 장소나 정보를 추천할 때는 지역·동선·계절(월)을 고려해 현실적이고 검증된 대표적인 곳을 고르세요.',
