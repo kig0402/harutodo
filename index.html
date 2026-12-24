@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=443">
+<link rel="stylesheet" href="./styles.css?v=444">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=443"></script>
-<script src="./journal.js?v=443"></script>
-<script src="./ai.js?v=443"></script>
+<script src="./stats.js?v=444"></script>
+<script src="./journal.js?v=444"></script>
+<script src="./ai.js?v=444"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2471,7 +2471,7 @@ function row(t,opts={}){
     const doneDateHtml=doneDateLbl?'<div class="meta"><span class="done-time-meta">'+esc(doneDateLbl)+'</span></div>':'';
     return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+'</div><article class="task completed '+(t.isNote?'is-note ':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+doneDateHtml+'</div></article></div>';
   }
-  return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+actionsHtml+'</div><article class="task '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+starHtml+flagHtml+esc(t.title)+'</button>'+notePrev+'<div class="meta">'+(t.isNote?'<span class="tag" style="background:#fef3c7;color:#a16207">노트</span>':'')+(rep?'<span class="tag">'+rep+'</span>':'')+(hasDesc?'<span class="tag">설명</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+(attCnt?'<span class="tag">📎 첨부'+(attCnt>1?(' '+attCnt):'')+'</span>':'')+metaTimeHtml+doneMetaHtml+tagsHtml+listMetaHtml+projMetaHtml+taskMapLinkHtml(t,'task-map-link')+'</div></div></article></div>';
+  return '<div class="task-swipe-wrap" data-swipe-wrap="'+esc(t.id)+'"><div class="task-swipe-bg">'+completeBgHtml+actionsHtml+'</div><article class="task '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true">'+leftEl+'<div class="task-main"><button class="task-title" type="button" data-edit="'+esc(t.id)+'">'+starHtml+flagHtml+esc(t.title)+'</button>'+notePrev+'<div class="meta">'+(t.isNote?'<span class="tag" style="background:#fef3c7;color:#a16207">노트</span>':'')+(rep?'<span class="tag">'+rep+'</span>':'')+(hasDesc?'<span class="tag">설명</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+(attCnt?'<span class="tag">📎 첨부'+(attCnt>1?(' '+attCnt):'')+'</span>':'')+metaTimeHtml+doneMetaHtml+tagsHtml+listMetaHtml+projMetaHtml+'</div></div></article></div>';
 }
 function postitRow(t,opts={}){
   const overdue=!t.done&&!t.isNote&&t.date&&t.date<dayKey(now);
@@ -2527,7 +2527,7 @@ function postitRow(t,opts={}){
     const doneDateHtml=doneDateLbl?'<div class="meta"><span class="done-time-meta">'+esc(doneDateLbl)+'</span></div>':'';
     return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' completed '+(t.isNote?'is-note ':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+'</div></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button></div>'+doneDateHtml+'</article>';
   }
-  return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(hasPcDetails?'has-pc-details ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+starHtml+flagHtml+'</div></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+notePrev+pcDetailsHtml+'</div><div class="meta">'+(rep?'<span class="tag">'+rep+'</span>':'')+(descTrim&&!t.isNote?'<span class="tag">설명</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+listMetaHtml+taskMapLinkHtml(t,'task-map-link postit-map-link')+'</div></article>';
+  return '<article class="task postit-card postit-c'+cIdx+' postit-r'+rIdx+' '+(t.done?'completed ':'')+(t.starred?'starred ':'')+(t.isNote?'is-note ':'')+(hasPcDetails?'has-pc-details ':'')+(overdue?'overdue':'')+'" data-task-id="'+esc(t.id)+'" data-task-date="'+esc(t.date||'')+'" draggable="true"><div class="postit-head"><div class="postit-head-left">'+leftEl+starHtml+flagHtml+'</div></div><div class="postit-body"><button class="task-title postit-title" type="button" data-edit="'+esc(t.id)+'">'+esc(t.title)+'</button>'+notePrev+pcDetailsHtml+'</div><div class="meta">'+(rep?'<span class="tag">'+rep+'</span>':'')+(descTrim&&!t.isNote?'<span class="tag">설명</span>':'')+(hasSubs?'<span class="tag">하위할일</span>':'')+metaTimeHtml+listMetaHtml+'</div></article>';
 }
 function empty(msg){return '<div class="empty">'+msg+'</div>'}
 function section(title,arr){return '<div class="bar">'+title+'<small>'+arr.length+'개</small></div><div class="list">'+(arr.length?arr.map(row).join(''):empty('표시할 할 일이 없어요.'))+'</div>'}
@@ -4886,7 +4886,7 @@ function edit(id,focusField='title',onCancel=null){
   back.className='modal-back';
   const curRem=normalizeRemindOffset(t.remindOffset);
   const timeInputHtml='<input id="edit-time" name="time" type="text" inputmode="numeric" maxlength="5" placeholder="24시간 (예: 1430)" autocomplete="off" aria-label="시간" value="'+esc(t.time)+'">';
-  back.innerHTML='<form class="modal" data-edit-form autocomplete="off" data-task-id="'+esc(t.id)+'"><input id="edit-title" name="title" type="search" placeholder="할 일 내용" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required value="'+esc(t.title)+'" style="font-size:16px;font-weight:650"><div class="edit-row-grid"><input id="edit-date" name="date" type="date" aria-label="날짜" value="'+esc(t.date)+'">'+timeInputHtml+'</div><div class="edit-row-grid" style="margin-top:8px"><label for="edit-remind" style="margin:0;align-self:center;font-size:13px;color:var(--muted)">🔔 미리 알림</label><select id="edit-remind" name="remindOffset" aria-label="미리 알림"><option value="0"'+(curRem===0?' selected':'')+'>정각</option><option value="15"'+(curRem===15?' selected':'')+'>15분 전</option><option value="30"'+(curRem===30?' selected':'')+'>30분 전</option></select></div><div id="editMapLinkRow" class="edit-map-link-row"></div><div id="editRepeatWrap"></div><textarea id="edit-description" name="description" autocomplete="off" rows="4" maxlength="8192" placeholder="보충 설명을 입력하세요." style="margin-top:8px">'+esc(t.description||'')+'</textarea><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-save>저장</button></div></form>';
+  back.innerHTML='<form class="modal" data-edit-form autocomplete="off" data-task-id="'+esc(t.id)+'"><div class="edit-title-row"><input id="edit-title" name="title" type="search" placeholder="할 일 내용" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text" enterkeyhint="done" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required value="'+esc(t.title)+'" style="font-size:16px;font-weight:650"><button type="button" id="editMapPinBtn" class="edit-map-pin-btn" aria-label="네이버지도에서 검색" title="네이버지도에서 검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></button></div><div class="edit-row-grid"><input id="edit-date" name="date" type="date" aria-label="날짜" value="'+esc(t.date)+'">'+timeInputHtml+'</div><div class="edit-row-grid" style="margin-top:8px"><label for="edit-remind" style="margin:0;align-self:center;font-size:13px;color:var(--muted)">🔔 미리 알림</label><select id="edit-remind" name="remindOffset" aria-label="미리 알림"><option value="0"'+(curRem===0?' selected':'')+'>정각</option><option value="15"'+(curRem===15?' selected':'')+'>15분 전</option><option value="30"'+(curRem===30?' selected':'')+'>30분 전</option></select></div><div id="editRepeatWrap"></div><textarea id="edit-description" name="description" autocomplete="off" rows="4" maxlength="8192" placeholder="보충 설명을 입력하세요." style="margin-top:8px">'+esc(t.description||'')+'</textarea><div class="actions"><button class="cancel" type="button" data-cancel>취소</button><button class="save" type="button" data-save>저장</button></div></form>';
   document.body.appendChild(back);
   back.addEventListener('click',e=>{
     if(e.target!==back)return;
@@ -4946,19 +4946,28 @@ function edit(id,focusField='title',onCancel=null){
 
   form.onsubmit=handleSave;
   saveBtn.onclick=handleSave;
-  const editMapLinkRow=back.querySelector('#editMapLinkRow');
-  const syncEditMapLink=()=>{
-    if(!editMapLinkRow)return;
+  const editMapPinBtn=back.querySelector('#editMapPinBtn');
+  const getEditMapQuery=()=>{
     const rawT=(titleInp.value||'').trim();
-    const q=extractPlaceQuery(rawT)||(rawT===String(t.title||'').trim()?String(t.locationQuery||'').trim():'');
-    if(q){
-      editMapLinkRow.style.display='flex';
-      editMapLinkRow.innerHTML='<a class="edit-map-link-btn" href="'+esc(naverMapSearchUrl(q))+'" target="_blank" rel="noopener noreferrer">📍 '+esc(q)+' · 네이버지도 열기</a>';
-    }else{
-      editMapLinkRow.style.display='none';
-      editMapLinkRow.innerHTML='';
-    }
+    const detected=extractPlaceQuery(rawT)||(rawT===String(t.title||'').trim()?String(t.locationQuery||'').trim():'');
+    const fallback=rawT.replace(/^\s*(?:\d+\s*일차\s*[:\-·]\s*|\[[^\]]{1,16}\]\s*)/,'').trim();
+    return { detected, query: detected || fallback };
   };
+  const syncEditMapLink=()=>{
+    if(!editMapPinBtn)return;
+    const { detected, query }=getEditMapQuery();
+    editMapPinBtn.classList.toggle('has-place', Boolean(detected));
+    editMapPinBtn.title=query?(query+' · 네이버지도 열기'):'네이버지도에서 검색';
+    editMapPinBtn.setAttribute('aria-label', editMapPinBtn.title);
+  };
+  if(editMapPinBtn){
+    editMapPinBtn.onclick=e=>{
+      e.preventDefault();
+      e.stopPropagation();
+      const { query }=getEditMapQuery();
+      openNaverMap(query);
+    };
+  }
   syncEditMapLink();
   titleInp.oninput=syncEditMapLink;
   titleInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();handleSave(e)}};
@@ -5869,6 +5878,19 @@ function getTaskMapQuery(t){
 }
 function naverMapSearchUrl(query){
   return 'https://map.naver.com/p/search/'+encodeURIComponent(String(query||'').trim());
+}
+function openNaverMap(query){
+  const q=String(query||'').trim();
+  if(!q){showNotice('검색할 제목이나 장소가 비어 있어요.');return false;}
+  const url=naverMapSearchUrl(q);
+  try{
+    if(window.HaruNative&&typeof window.HaruNative.openExternalUrl==='function'){
+      if(window.HaruNative.openExternalUrl(url))return true;
+    }
+  }catch(_){}
+  const win=window.open(url,'_blank','noopener,noreferrer');
+  if(!win){location.href=url;}
+  return true;
 }
 function taskMapLinkHtml(t,cls){
   const q=getTaskMapQuery(t);
@@ -9892,7 +9914,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v443')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v444')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

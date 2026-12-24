@@ -741,6 +741,16 @@
       if(nextWrap && prevScrollTop > 0) nextWrap.scrollTop = prevScrollTop;
 
       back.querySelectorAll('[data-ai-close]').forEach(b => b.onclick = () => back.remove());
+      back.querySelectorAll('.ai-draft-map-link').forEach(a => {
+        a.onclick = e => {
+          const href = a.getAttribute('href') || '';
+          if(href && window.HaruNative && typeof window.HaruNative.openExternalUrl === 'function'){
+            e.preventDefault();
+            e.stopPropagation();
+            window.HaruNative.openExternalUrl(href);
+          }
+        };
+      });
       back.querySelectorAll('[data-draft-chk]').forEach(el => {
         el.onchange = () => {
           drafts[Number(el.dataset.draftChk)].checked = el.checked;
