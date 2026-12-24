@@ -313,6 +313,7 @@
       '  * 매 N개월 특정일: "every_md:<N>:<일>" (예: "2개월마다 15일"→"every_md:2:15", "6개월마다 1일"→"every_md:6:1")',
       '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요.',
       '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
+      '- locationQuery는 항목에 실제 장소·관광지·식당·시설명(예: 보경사, 스페이스워크, 죽도시장, 예원)이 포함된 경우에만 네이버지도/카카오맵 검색용 짧은 장소명(예: "포항 보경사")으로 적고, 장소가 없으면 빈 문자열("")로 두세요.',
       '',
       `사용자 입력: """${text}"""`
     ].join('\n');
@@ -338,7 +339,8 @@
                     time: { type: 'STRING' },
                     repeat: { type: 'STRING' },
                     listTitle: { type: 'STRING' },
-                    tagNames: { type: 'ARRAY', items: { type: 'STRING' } }
+                    tagNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                    locationQuery: { type: 'STRING' }
                   },
                   required: ['title']
                 }
@@ -357,39 +359,45 @@
         ctx.showNotice('추출할 할 일을 찾지 못했어요. 조금 더 구체적으로 입력해 보세요.');
         return;
       }
-      openDraftApprovalModal(items, parsed?.summary || '', defaults);
+      openDraftApprovalModal(items, parsed?.summary || '', defaults, text);
     }catch(err){
       loader.remove();
       ctx.showNotice(err?.message || 'AI 분석 중 오류가 발생했어요.');
     }
   }
 
-  function openDraftApprovalModal(rawItems, summary, defaults = {}){
+  function openDraftApprovalModal(rawItems, summary, defaults = {}, originalInput = ''){
     const ctx = getCtx();
     const lists = ctx.googleTaskLists || [{ id: '__default__', title: '기본 목록', isDefault: true }];
     const tags = ctx.userTags || [];
     const defaultList = lists.find(l => l.id === defaults.defaultListId) || lists.find(l => l.isDefault) || lists[0];
+    const validRepeatRe = /^(daily|weekly|monthly|yearly|weekdays:[0-6,]+|monthly_day:\d{1,2}|after:\d+[dwmy]|every:\d+[dwmy]|every_wd:\d+:[0-6,]+|nth_wd:\d+:(-1|[1-5]):[0-6]|every_md:\d+:\d{1,2})$/;
 
-    const drafts = rawItems.map((it, idx) => {
-      const matchedList = lists.find(l => l.title === it.listTitle) || defaultList;
+    const normalizeDraftItem = (it, uid) => {
+      const matchedList = lists.find(l => l.title === it.listTitle || l.id === it.listId) || defaultList;
       const matchedTagIds = (Array.isArray(it.tagNames) ? it.tagNames : [])
         .map(n => tags.find(tg => tg.name === String(n).replace(/^#/, '')))
         .filter(Boolean)
         .map(tg => tg.id);
       const rawDate = String(it.date || it.dueDate || '').trim();
       const rawRepeat = String(it.repeat || '').trim();
-      const validRepeat = /^(daily|weekly|monthly|yearly|weekdays:[0-6,]+|monthly_day:\d{1,2}|after:\d+[dwmy]|every:\d+[dwmy]|every_wd:\d+:[0-6,]+|nth_wd:\d+:(-1|[1-5]):[0-6]|every_md:\d+:\d{1,2})$/.test(rawRepeat) ? rawRepeat : '';
+      const validRepeat = validRepeatRe.test(rawRepeat) ? rawRepeat : '';
       return {
-        uid: 'd_' + idx,
+        uid,
         checked: true,
         title: String(it.title || it.name || it.task || '').trim(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (defaults.defaultDate || ''),
         time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(it.time || '').trim()) ? String(it.time).trim() : '',
         repeat: validRepeat,
         listId: matchedList ? matchedList.id : '',
-        tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : [])
+        tagIds: matchedTagIds.length ? matchedTagIds : (defaults.defaultTagId ? [defaults.defaultTagId] : []),
+        locationQuery: String(it.locationQuery || '').trim()
       };
-    });
+    };
+
+    let drafts = rawItems.map((it, idx) => normalizeDraftItem(it, 'd_' + idx));
+    let curSummary = String(summary || '').trim();
+    let isRefining = false;
 
     let nextUid = rawItems.length;
     const calcMidDate = (a, b) => {
@@ -419,9 +427,94 @@
       const commitBtn = back.querySelector('#aiDraftCommitBtn');
       if(commitBtn){
         commitBtn.textContent = `선택 항목 일괄 등록 (${checkedCnt})`;
-        commitBtn.disabled = !checkedCnt;
+        commitBtn.disabled = !checkedCnt || isRefining;
       }
     };
+
+    const runRefine = async (instruction) => {
+      const q = String(instruction || '').trim();
+      if(!q || isRefining) return;
+      if(!getApiKey()){
+        ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+        return;
+      }
+      isRefining = true;
+      renderModal();
+      const todayStr = ctx.dayKey(ctx.now || new Date());
+      const currentSnapshot = drafts.map(d => ({
+        title: d.title,
+        date: d.date,
+        time: d.time,
+        repeat: d.repeat,
+        listTitle: (lists.find(l => l.id === d.listId)?.title) || '',
+        tagNames: (d.tagIds || []).map(id => tags.find(tg => tg.id === id)?.name).filter(Boolean),
+        locationQuery: d.locationQuery || ''
+      }));
+      const prompt = [
+        `오늘 날짜: ${todayStr}`,
+        `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
+        `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
+        originalInput ? `원래 사용자 요청: """${originalInput}"""` : '',
+        `현재 초안 JSON: ${JSON.stringify({ summary: curSummary, items: currentSnapshot })}`,
+        '',
+        `사용자의 추가 수정 지시: """${q}"""`,
+        '',
+        '위 현재 초안을 바탕으로 사용자의 추가 지시를 반영해 수정된 전체 초안 JSON을 반환하세요.',
+        '- 수정하지 말라고 한 항목은 최대한 유지하세요.',
+        '- 장소 추천/추가 요청 시 막연한 "검색하기" 대신 실제 장소·코스·준비물을 구체적으로 넣고 locationQuery(검색용 짧은 장소명, 없으면 "")를 채우세요.',
+        '- date는 YYYY-MM-DD, time은 명시된 경우에만 HH:MM(아니면 "").',
+        '- 변경 요약과 팁을 summary에 짧게 적어 주세요.'
+      ].filter(Boolean).join('\n');
+      try{
+        const { data } = await runGemini({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.5,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                summary: { type: 'STRING' },
+                items: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      title: { type: 'STRING' },
+                      date: { type: 'STRING' },
+                      time: { type: 'STRING' },
+                      repeat: { type: 'STRING' },
+                      listTitle: { type: 'STRING' },
+                      tagNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                      locationQuery: { type: 'STRING' }
+                    },
+                    required: ['title']
+                  }
+                }
+              },
+              required: ['items']
+            }
+          }
+        });
+        const parsed = extractJson(data);
+        const items = Array.isArray(parsed?.items)
+          ? parsed.items.filter(it => it && String(it.title || it.name || it.task || '').trim())
+          : [];
+        if(!items.length){
+          ctx.showNotice('수정 결과를 만들지 못했어요. 다시 시도해 주세요.');
+        } else {
+          drafts = items.map(it => normalizeDraftItem(it, 'd_' + (nextUid++)));
+          curSummary = String(parsed?.summary || curSummary).trim();
+          ctx.showNotice('추가 지시를 반영해 초안을 수정했어요.');
+        }
+      }catch(err){
+        ctx.showNotice(err?.message || '초안 수정 중 오류가 발생했어요.');
+      }finally{
+        isRefining = false;
+        renderModal();
+      }
+    };
+
     const renderModal = (focusIdx = -1) => {
       const prevWrap = back.querySelector('.ai-draft-list-wrap');
       const prevScrollTop = prevWrap ? prevWrap.scrollTop : 0;
@@ -433,6 +526,9 @@
           return `<button type="button" class="ai-tag-pill${on ? ' active' : ''}" data-draft-tag="${idx}" data-tag-id="${ctx.esc(tg.id)}">#${ctx.esc(tg.name)}</button>`;
         }).join('');
         const repLbl = d.repeat && ctx.repeatLabel ? ctx.repeatLabel({ repeat: d.repeat }) : (d.repeat ? ('↻ ' + d.repeat) : '');
+        const mapHtml = d.locationQuery
+          ? `<a class="ai-draft-map-link" href="https://map.naver.com/p/search/${encodeURIComponent(d.locationQuery)}" target="_blank" rel="noopener noreferrer" title="${ctx.esc(d.locationQuery)} 지도에서 검색">📍 지도</a>`
+          : '';
         const insertHtml = (idx < drafts.length - 1)
           ? `<div class="ai-draft-insert-row"><button type="button" class="ai-draft-insert-btn" data-draft-insert="${idx + 1}" title="두 할 일 사이에 새 할 일 추가">+ 사이에 할 일 추가</button></div>`
           : '';
@@ -448,6 +544,7 @@
           </div>
           <div class="ai-draft-meta-row2">
             <select class="ai-draft-list" data-draft-list="${idx}">${listOpts}</select>
+            ${mapHtml}
             ${repLbl ? `<span class="ai-draft-rep-badge" title="${ctx.esc(repLbl)}">${ctx.esc(repLbl)}<button type="button" class="ai-draft-rep-clear" data-draft-rep-clear="${idx}" aria-label="반복 해제">×</button></span>` : ''}
           </div>
           ${tags.length ? `<div class="ai-draft-tags">${tagPills}</div>` : ''}
@@ -459,11 +556,15 @@
           <h2>✨ AI 할 일 초안 (${checkedCnt}개 선택)</h2>
           <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
         </div>
-        ${summary ? `<p class="ai-modal-sub">${ctx.esc(summary)}</p>` : '<p class="ai-modal-sub">등록할 항목을 검토하고 필요하면 수정하세요.</p>'}
+        ${curSummary ? `<p class="ai-modal-sub">${ctx.esc(curSummary)}</p>` : '<p class="ai-modal-sub">등록할 항목을 검토하고 필요하면 수정하세요.</p>'}
         <div class="ai-draft-list-wrap">${rowsHtml}</div>
-        <div class="actions" style="margin-top:14px">
+        <div class="ai-refine-bar">
+          <input type="text" class="ai-refine-inp" id="aiRefineInp" placeholder="추가 지시 (예: 맛집 2곳 더, 하루씩 미루기...)"${isRefining ? ' disabled' : ''}>
+          <button type="button" class="ai-refine-btn" id="aiRefineBtn"${isRefining ? ' disabled' : ''}>${isRefining ? '수정 중…' : '✨ 수정'}</button>
+        </div>
+        <div class="actions" style="margin-top:10px">
           <button type="button" class="cancel" data-ai-close>취소</button>
-          <button type="button" class="save" id="aiDraftCommitBtn"${checkedCnt ? '' : ' disabled'}>선택 항목 일괄 등록 (${checkedCnt})</button>
+          <button type="button" class="save" id="aiDraftCommitBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'}>선택 항목 일괄 등록 (${checkedCnt})</button>
         </div>
       </div>`;
 
@@ -518,7 +619,8 @@
             time: '',
             repeat: '',
             listId: prev?.listId || (defaultList ? defaultList.id : ''),
-            tagIds: defaults.defaultTagId ? [defaults.defaultTagId] : []
+            tagIds: defaults.defaultTagId ? [defaults.defaultTagId] : [],
+            locationQuery: ''
           });
           renderModal(insertIdx);
         };
@@ -532,6 +634,17 @@
           renderModal();
         };
       });
+      const refineInp = back.querySelector('#aiRefineInp');
+      const refineBtn = back.querySelector('#aiRefineBtn');
+      if(refineBtn && refineInp){
+        refineBtn.onclick = () => runRefine(refineInp.value);
+        refineInp.onkeydown = e => {
+          if(e.key === 'Enter'){
+            e.preventDefault();
+            runRefine(refineInp.value);
+          }
+        };
+      }
       const commitBtn = back.querySelector('#aiDraftCommitBtn');
       if(commitBtn){
         commitBtn.onclick = () => {
@@ -1041,6 +1154,479 @@
     return activeVoiceSession;
   }
 
+  // ===== 5. 사진/캡처 → AI 할 일 자동 추출 (멀티모달) =====
+  function resizeImageToBase64(file, maxDim = 1280, quality = 0.82){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('이미지 파일을 읽지 못했어요.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('이미지를 불러오지 못했어요.'));
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if(w > maxDim || h > maxDim){
+            if(w >= h){
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, w);
+          canvas.height = Math.max(1, h);
+          const c2d = canvas.getContext('2d');
+          c2d.fillStyle = '#ffffff';
+          c2d.fillRect(0, 0, canvas.width, canvas.height);
+          c2d.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          const b64 = dataUrl.split(',')[1] || '';
+          resolve({ mimeType: 'image/jpeg', data: b64 });
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function analyzeImageAndPropose(file, defaults = {}){
+    const ctx = getCtx();
+    if(!file) return;
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const todayStr = ctx.dayKey(ctx.now || new Date());
+    const lists = (ctx.googleTaskLists || []).map(l => ({ id: l.id, title: l.title }));
+    const tags = (ctx.userTags || []).map(t => ({ id: t.id, name: t.name }));
+
+    const loader = showLoadingModal('📷 이미지를 분석하고 있어요', '사진 속 날짜·시간·장소·준비물을 할 일로 추출 중입니다…');
+    try{
+      const imgData = await resizeImageToBase64(file);
+      const prompt = [
+        `오늘 날짜: ${todayStr}`,
+        `사용 가능한 목록: ${lists.map(l => l.title).join(', ') || '기본 목록'}`,
+        `사용 가능한 태그: ${tags.map(t => '#' + t.name).join(', ') || '없음'}`,
+        `기본 예정일(날짜가 없을 때만 참고): ${defaults.defaultDate || '없음'}`,
+        '',
+        '첨부된 사진/캡처(예약 확인 문자, 안내문, 공문, 포스터, 메모, 영수증 등)의 내용을 읽고 실행 가능한 할 일 목록 초안(JSON)으로 추출해 주세요.',
+        '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.',
+        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 날짜가 전혀 없으면 기본 예정일 또는 "".',
+        '- time은 이미지에 구체적인 시각이 명시된 경우에만 HH:MM(24시간제)로 적고, 없으면 "".',
+        '- repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".',
+        '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나.',
+        '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
+        '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
+        '- 이미지의 핵심 내용 요약(예약 일시·장소·주의사항 등)을 summary에 1~2문장으로 정리해 주세요.'
+      ].join('\n');
+
+      const { data } = await runGemini({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType: imgData.mimeType, data: imgData.data } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              summary: { type: 'STRING' },
+              items: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    date: { type: 'STRING' },
+                    time: { type: 'STRING' },
+                    repeat: { type: 'STRING' },
+                    listTitle: { type: 'STRING' },
+                    tagNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                    locationQuery: { type: 'STRING' }
+                  },
+                  required: ['title']
+                }
+              }
+            },
+            required: ['items']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      const items = Array.isArray(parsed?.items)
+        ? parsed.items.filter(it => it && String(it.title || it.name || it.task || '').trim())
+        : [];
+      if(!items.length){
+        ctx.showNotice('이미지에서 추출할 할 일을 찾지 못했어요.');
+        return;
+      }
+      openDraftApprovalModal(items, parsed?.summary || '이미지에서 추출한 할 일입니다.', defaults, '첨부 이미지에서 추출한 일정');
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || '이미지 분석 중 오류가 발생했어요.');
+    }
+  }
+
+  // ===== 6. 할 일 상세 → AI 하위 할 일(체크리스트) 자동 생성 =====
+  async function generateSubtasksForTask(task, onDone){
+    const ctx = getCtx();
+    if(!task || !String(task.title || '').trim()){
+      ctx.showNotice('할 일 제목이 비어 있어요.');
+      return;
+    }
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const existing = Array.isArray(task.subtasks) ? task.subtasks.map(s => String(s.title || '').trim()).filter(Boolean) : [];
+    const loader = showLoadingModal('✨ 체크리스트를 채우고 있어요', `"${String(task.title).slice(0, 22)}"에 맞는 세부 항목을 구성 중입니다…`);
+    const prompt = [
+      `할 일 제목: ${task.title}`,
+      task.description ? `설명: ${task.description}` : '',
+      task.date ? `예정일: ${task.date}` : '',
+      existing.length ? `이미 등록된 하위 할 일(중복 금지): ${existing.join(', ')}` : '',
+      '',
+      '위 할 일을 실제로 끝내거나 준비하는 데 필요한 구체적인 체크리스트(하위 할 일) 4~8개를 JSON으로 제안해 주세요.',
+      '- 여행·준비물성 할 일이면 실제 챙길 필수 물품·앱·서류를 구체적으로 나열하세요(예: 여권, eSIM/로밍, 알리페이 설치, 멀티어댑터 등).',
+      '- 업무·프로젝트성 할 일이면 바로 실행 가능한 짧은 단계로 작성하세요.',
+      '- "정보 검색하기", "준비물 알아보기" 같은 막연한 문구는 금지합니다.',
+      '- 각 항목은 간결하게(25자 이내 권장) 작성하고 이미 등록된 항목과 겹치지 않게 하세요.'
+    ].filter(Boolean).join('\n');
+    try{
+      const { data } = await runGemini({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.55,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              items: { type: 'ARRAY', items: { type: 'STRING' } }
+            },
+            required: ['items']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      const raw = Array.isArray(parsed?.items) ? parsed.items : [];
+      const existSet = new Set(existing.map(s => s.toLowerCase()));
+      const newTitles = raw
+        .map(s => String(s || '').trim())
+        .filter(s => s && !existSet.has(s.toLowerCase()));
+      if(!newTitles.length){
+        ctx.showNotice('추가할 새 체크리스트 항목을 찾지 못했어요.');
+        return;
+      }
+      if(typeof onDone === 'function') onDone(newTitles);
+      ctx.showNotice(`✨ 체크리스트 ${newTitles.length}개를 추가했어요.`);
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || '체크리스트 생성 중 오류가 발생했어요.');
+    }
+  }
+
+  // ===== 7. 기록 탭 → AI 하루 핵심 기록 자동 초안 =====
+  async function openJournalDraftModal(ymd, onApply){
+    const ctx = getCtx();
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const existingLogs = Array.isArray(ctx.dailyLogs?.[ymd]) ? ctx.dailyLogs[ymd] : [];
+    const remaining = Math.max(0, 3 - existingLogs.length);
+    if(remaining <= 0){
+      ctx.showNotice('이 날의 핵심 기록 3개가 이미 모두 채워져 있어요.');
+      return;
+    }
+    const events = typeof ctx.getEventsForDate === 'function'
+      ? (ctx.getEventsForDate(ymd) || []).filter(e => !e.isHoliday)
+      : [];
+    const doneTodos = (ctx.tasks || []).filter(t => {
+      if(!t || !t.done || t.isNote) return false;
+      const doneKey = t.completedAt ? ctx.dayKey(new Date(t.completedAt)) : '';
+      return doneKey === ymd || (!doneKey && t.date === ymd);
+    });
+    if(!events.length && !doneTodos.length){
+      ctx.showNotice('이 날의 캘린더 일정이나 완료된 할 일이 아직 없어요.');
+      return;
+    }
+
+    const loader = showLoadingModal('✨ 오늘의 기록 초안을 작성 중이에요', '완료한 할 일과 일정을 바탕으로 핵심 기록을 정리하고 있어요…');
+    const prompt = [
+      `날짜: ${ymd}`,
+      `작성할 최대 개수: ${remaining}개`,
+      existingLogs.length ? `이미 적힌 기록(중복 금지): ${existingLogs.map(x => x.text).join(' / ')}` : '',
+      `캘린더 일정: ${events.map(e => (e.time ? e.time + ' ' : '') + e.title).join(' / ') || '없음'}`,
+      `완료한 할 일: ${doneTodos.map(t => t.title).join(' / ') || '없음'}`,
+      '',
+      `위 일정과 완료된 할 일을 바탕으로 하루 핵심 기록 초안을 최대 ${remaining}개 제안해 주세요(JSON).`,
+      '- 자잘한 일들은 의미 있게 하나로 묶거나 가장 중요했던 일 위주로 압축하세요.',
+      '- text는 간결한 한 줄 기록(35자 이내 권장).',
+      '- category는 "work"(업무) 또는 "personal"(개인) 중 선택.',
+      '- stars는 중요도에 따라 1, 2, 3 중 정수(정말 특별한 날·핵심 성과만 3).'
+    ].filter(Boolean).join('\n');
+
+    try{
+      const { data } = await runGemini({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.45,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              entries: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    text: { type: 'STRING' },
+                    category: { type: 'STRING' },
+                    stars: { type: 'NUMBER' }
+                  },
+                  required: ['text']
+                }
+              }
+            },
+            required: ['entries']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      const rawEntries = Array.isArray(parsed?.entries) ? parsed.entries.slice(0, remaining) : [];
+      const drafts = rawEntries
+        .map(it => ({
+          checked: true,
+          text: String(it?.text || '').trim(),
+          category: it?.category === 'personal' ? 'personal' : 'work',
+          stars: [1, 2, 3].includes(Number(it?.stars)) ? Number(it.stars) : 1
+        }))
+        .filter(it => it.text);
+      if(!drafts.length){
+        ctx.showNotice('기록 초안을 만들지 못했어요.');
+        return;
+      }
+
+      const back = document.createElement('div');
+      back.className = 'modal-back ai-modal-back';
+      const renderM = () => {
+        const cnt = drafts.filter(d => d.checked && d.text.trim()).length;
+        const rowsHtml = drafts.map((d, idx) => `<div class="ai-draft-card${d.checked ? '' : ' unchecked'}">
+          <div class="ai-draft-top">
+            <input type="checkbox" class="ai-draft-chk" data-jd-chk="${idx}"${d.checked ? ' checked' : ''}>
+            <input type="text" class="ai-draft-title" data-jd-txt="${idx}" value="${ctx.esc(d.text)}" placeholder="기록 내용">
+          </div>
+          <div class="ai-jdraft-ctrls">
+            <button type="button" class="ai-jdraft-pill work${d.category === 'work' ? ' active' : ''}" data-jd-cat="${idx}" data-cat="work">업무</button>
+            <button type="button" class="ai-jdraft-pill personal${d.category === 'personal' ? ' active' : ''}" data-jd-cat="${idx}" data-cat="personal">개인</button>
+            <span style="flex:1"></span>
+            ${[1, 2, 3].map(sv => `<button type="button" class="ai-jdraft-pill star${d.stars === sv ? ' active' : ''}" data-jd-star="${idx}" data-star="${sv}">${'★'.repeat(sv)}</button>`).join('')}
+          </div>
+        </div>`).join('');
+
+        back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
+          <div class="ai-modal-head">
+            <h2>✨ AI 하루 기록 초안 (${ymd})</h2>
+            <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
+          </div>
+          <p class="ai-modal-sub">완료한 할 일과 일정을 바탕으로 정리했어요. 수정 후 기록할 항목을 선택하세요.</p>
+          <div class="ai-draft-list-wrap">${rowsHtml}</div>
+          <div class="actions" style="margin-top:14px">
+            <button type="button" class="cancel" data-ai-close>취소</button>
+            <button type="button" class="save" id="aiJdCommitBtn"${cnt ? '' : ' disabled'}>선택 항목 기록 (${cnt})</button>
+          </div>
+        </div>`;
+
+        back.querySelectorAll('[data-ai-close]').forEach(b => b.onclick = () => back.remove());
+        back.querySelectorAll('[data-jd-chk]').forEach(el => {
+          el.onchange = () => { drafts[Number(el.dataset.jdChk)].checked = el.checked; renderM(); };
+        });
+        back.querySelectorAll('[data-jd-txt]').forEach(el => {
+          el.oninput = () => { drafts[Number(el.dataset.jdTxt)].text = el.value; };
+        });
+        back.querySelectorAll('[data-jd-cat]').forEach(b => {
+          b.onclick = () => { drafts[Number(b.dataset.jdCat)].category = b.dataset.cat; renderM(); };
+        });
+        back.querySelectorAll('[data-jd-star]').forEach(b => {
+          b.onclick = () => { drafts[Number(b.dataset.jdStar)].stars = Number(b.dataset.star); renderM(); };
+        });
+        const cBtn = back.querySelector('#aiJdCommitBtn');
+        if(cBtn){
+          cBtn.onclick = () => {
+            const chosen = drafts.filter(d => d.checked && d.text.trim());
+            if(!chosen.length) return;
+            if(typeof onApply === 'function') onApply(chosen);
+            back.remove();
+          };
+        }
+      };
+      back.onclick = e => { if(e.target === back) back.remove(); };
+      document.body.appendChild(back);
+      renderM();
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || '기록 초안 생성 중 오류가 발생했어요.');
+    }
+  }
+
+  // ===== 8. 밀린 할 일 → AI 자동 재배치(리스케줄링) =====
+  async function openRescheduleModal(onApply){
+    const ctx = getCtx();
+    if(!getApiKey()){
+      ctx.showNotice('설정에서 Gemini API 키를 먼저 입력해 주세요.');
+      return;
+    }
+    const today = new Date(ctx.now || new Date());
+    today.setHours(0, 0, 0, 0);
+    const todayStr = ctx.dayKey(today);
+    const overdue = (ctx.tasks || [])
+      .filter(t => t && !t.done && !t.isNote && t.date && t.date < todayStr)
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    if(!overdue.length){
+      ctx.showNotice('기한이 지난 할 일이 없어요!');
+      return;
+    }
+
+    const dowKo = ['일', '월', '화', '수', '목', '금', '토'];
+    const weekLoad = [];
+    for(let i = 0; i < 8; i++){
+      const d = ctx.moveDay(today, i);
+      const dk = ctx.dayKey(d);
+      const evs = typeof ctx.getEventsForDate === 'function' ? (ctx.getEventsForDate(dk) || []).filter(e => !e.isHoliday) : [];
+      const tCnt = (ctx.tasks || []).filter(t => t && !t.done && !t.isNote && t.date === dk).length;
+      weekLoad.push(`${dk}(${dowKo[d.getDay()]}) 일정${evs.length}·할일${tCnt}${evs.length ? ' [' + evs.slice(0, 3).map(e => e.title).join(',') + ']' : ''}`);
+    }
+
+    const loader = showLoadingModal('✨ 밀린 일정을 정리하고 있어요', `기한 지난 ${overdue.length}개를 캘린더 여유 날짜에 재배치 중입니다…`);
+    const overduePayload = overdue.slice(0, 25).map(t => ({
+      id: t.id,
+      title: t.title,
+      oldDate: t.date,
+      starred: Boolean(t.starred),
+      priority: t.priority || ''
+    }));
+    const prompt = [
+      `오늘 날짜: ${todayStr}`,
+      '앞으로 8일간 일정/할 일 혼잡도:',
+      weekLoad.join('\n'),
+      '',
+      `밀린(기한 지난) 할 일 목록: ${JSON.stringify(overduePayload)}`,
+      '',
+      '위 밀린 할 일들을 오늘부터 7일 후 사이의 날짜(YYYY-MM-DD)로 현실적으로 분산 재배치해 주세요(JSON).',
+      '- 중요 표시(starred)·우선순위가 높은 일·오래 밀린 일은 오늘~내일 우선 배치하세요.',
+      '- 이미 일정·할 일이 많은 날은 피하고 여유 있는 날로 나누세요.',
+      '- 각 항목에 짧은 재배치 이유(reason, 20자 이내)를 적고, 전체 요약을 summary에 1문장으로 적어 주세요.'
+    ].join('\n');
+
+    try{
+      const { data } = await runGemini({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              summary: { type: 'STRING' },
+              plan: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    id: { type: 'STRING' },
+                    newDate: { type: 'STRING' },
+                    reason: { type: 'STRING' }
+                  },
+                  required: ['id', 'newDate']
+                }
+              }
+            },
+            required: ['plan']
+          }
+        }
+      });
+      loader.remove();
+      const parsed = extractJson(data);
+      const planMap = new Map();
+      (Array.isArray(parsed?.plan) ? parsed.plan : []).forEach(p => {
+        if(p && p.id && /^\d{4}-\d{2}-\d{2}$/.test(String(p.newDate || ''))) planMap.set(p.id, p);
+      });
+      const rows = overdue.slice(0, 25).map(t => {
+        const p = planMap.get(t.id);
+        return {
+          id: t.id,
+          title: t.title,
+          oldDate: t.date,
+          newDate: p ? p.newDate : todayStr,
+          reason: p ? String(p.reason || '').trim() : '오늘로 이동',
+          checked: true
+        };
+      });
+
+      const back = document.createElement('div');
+      back.className = 'modal-back ai-modal-back';
+      const renderR = () => {
+        const cnt = rows.filter(r => r.checked && /^\d{4}-\d{2}-\d{2}$/.test(r.newDate)).length;
+        const rowsHtml = rows.map((r, idx) => `<div class="ai-draft-card${r.checked ? '' : ' unchecked'}">
+          <div class="ai-draft-top">
+            <input type="checkbox" class="ai-draft-chk" data-rs-chk="${idx}"${r.checked ? ' checked' : ''}>
+            <span class="ai-rs-title">${ctx.esc(r.title)}</span>
+          </div>
+          <div class="ai-rs-meta">
+            <span class="ai-rs-old">${ctx.esc(r.oldDate.slice(5))}</span>
+            <span class="ai-rs-arrow">→</span>
+            <input type="date" class="ai-draft-date ai-rs-date" data-rs-date="${idx}" value="${ctx.esc(r.newDate)}">
+            ${r.reason ? `<span class="ai-rs-reason">${ctx.esc(r.reason)}</span>` : ''}
+          </div>
+        </div>`).join('');
+
+        back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
+          <div class="ai-modal-head">
+            <h2>✨ 밀린 일정 자동 정리 (${cnt}개 선택)</h2>
+            <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
+          </div>
+          <p class="ai-modal-sub">${ctx.esc(parsed?.summary || '캘린더와 할 일 혼잡도를 고려해 날짜를 분산했어요.')}</p>
+          <div class="ai-draft-list-wrap">${rowsHtml}</div>
+          <div class="actions" style="margin-top:14px">
+            <button type="button" class="cancel" data-ai-close>취소</button>
+            <button type="button" class="save" id="aiRsCommitBtn"${cnt ? '' : ' disabled'}>선택 항목 날짜 적용 (${cnt})</button>
+          </div>
+        </div>`;
+
+        back.querySelectorAll('[data-ai-close]').forEach(b => b.onclick = () => back.remove());
+        back.querySelectorAll('[data-rs-chk]').forEach(el => {
+          el.onchange = () => { rows[Number(el.dataset.rsChk)].checked = el.checked; renderR(); };
+        });
+        back.querySelectorAll('[data-rs-date]').forEach(el => {
+          el.onchange = () => { rows[Number(el.dataset.rsDate)].newDate = el.value; };
+        });
+        const cBtn = back.querySelector('#aiRsCommitBtn');
+        if(cBtn){
+          cBtn.onclick = () => {
+            const updates = rows.filter(r => r.checked && /^\d{4}-\d{2}-\d{2}$/.test(r.newDate));
+            if(!updates.length) return;
+            if(typeof onApply === 'function') onApply(updates);
+            back.remove();
+          };
+        }
+      };
+      back.onclick = e => { if(e.target === back) back.remove(); };
+      document.body.appendChild(back);
+      renderR();
+    }catch(err){
+      loader.remove();
+      ctx.showNotice(err?.message || '일정 재배치 중 오류가 발생했어요.');
+    }
+  }
+
   window.HaruAI = {
     init(ctxFn){ getCtx = ctxFn; },
     isAiMode(){ return aiMode; },
@@ -1054,6 +1640,10 @@
     setBriefingCfg,
     testGeminiKey,
     analyzeAndPropose,
+    analyzeImageAndPropose,
+    generateSubtasksForTask,
+    openJournalDraftModal,
+    openRescheduleModal,
     openAdviceModal,
     openWeeklyBriefingModal,
     maybeAutoOpenWeeklyBriefing,
