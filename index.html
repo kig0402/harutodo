@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=433">
+<link rel="stylesheet" href="./styles.css?v=434">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=433"></script>
-<script src="./journal.js?v=433"></script>
-<script src="./ai.js?v=433"></script>
+<script src="./stats.js?v=434"></script>
+<script src="./journal.js?v=434"></script>
+<script src="./ai.js?v=434"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -552,6 +552,9 @@ const LIST_ICONS_KEY='haru-list-icons-v1';let listIcons={};try{listIcons=JSON.pa
 const LIST_ORDER_KEY='haru-list-order-v1';let listOrder=[];try{listOrder=JSON.parse(localStorage.getItem(LIST_ORDER_KEY)||'[]');if(!Array.isArray(listOrder))listOrder=[]}catch(_){listOrder=[]}
 const UNDATED_ORDER_KEY='haru-undated-order-v1';let undatedOrder=[];try{undatedOrder=JSON.parse(localStorage.getItem(UNDATED_ORDER_KEY)||'[]');if(!Array.isArray(undatedOrder))undatedOrder=[]}catch(_){undatedOrder=[]}
 const PROJECTS_KEY='haru-projects-v1';let projects=[];try{projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||'[]');if(!Array.isArray(projects))projects=[]}catch(_){projects=[]}
+const PROJECT_ORDER_KEY='haru-project-order-v1';let projectOrder=[];try{projectOrder=JSON.parse(localStorage.getItem(PROJECT_ORDER_KEY)||'[]');if(!Array.isArray(projectOrder))projectOrder=[]}catch(_){projectOrder=[]}
+function applyProjectOrder(arr){if(!Array.isArray(arr)||!arr.length)return arr;if(!Array.isArray(projectOrder)||!projectOrder.length)return arr;const pos=new Map(projectOrder.map((id,i)=>[id,i]));return arr.slice().sort((a,b)=>(pos.has(a?.id)?pos.get(a.id):999999)-(pos.has(b?.id)?pos.get(b.id):999999));}
+if(projectOrder.length&&projects.length){projects=applyProjectOrder(projects);}
 const HIDE_ARCHIVED_PROJ_KEY='haru-hide-archived-proj-v1';let hideArchivedProjects=true;try{hideArchivedProjects=localStorage.getItem(HIDE_ARCHIVED_PROJ_KEY)!=='false'}catch(_){}
 let archivedProjQuery='';
 let activeListId=null,activeTagId=null,untaggedSessionIds=null,activeProjectId=null,activeOutlineNodeId=null,forecastSel='today',listReorderMode=false,tagReorderMode=false,listRenameMode=false,tagRenameMode=false,listDeleteMode=false,draggingUndatedTaskId='',draggingUndatedListEl=null,lastLocalProjectsEditAt=0;
@@ -641,7 +644,8 @@ function saveJournalReminders(){
 }
 function saveProjects(){
   lastLocalProjectsEditAt=Date.now();
-  try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
+  projectOrder=(projects||[]).map(p=>p&&p.id).filter(Boolean);
+  try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));localStorage.setItem(PROJECT_ORDER_KEY,JSON.stringify(projectOrder))}catch(_){}
   if(fbUser&&fbReady)scheduleFirebaseSync();
 }
 function createOutlineNode(text='',depth=0,type='node',taskId=''){
@@ -6429,6 +6433,7 @@ function buildCloudSnapshot(){
     listIcons:listIcons||{},
     listOrder:listOrder||[],
     undatedOrder:undatedOrder||[],
+    projectOrder:projectOrder||[],
     projects:projects||[],
     dailyLogs:dailyLogs||{},
     dailyLogsUpdatedAt:dailyLogsUpdatedAt||0,
@@ -8622,6 +8627,7 @@ function fbBuildMetaObj(){
     listIcons:listIcons||{},
     listOrder:listOrder||[],
     undatedOrder:undatedOrder||[],
+    projectOrder:projectOrder||[],
     dailyLogs:dailyLogs||{},
     dailyLogsUpdatedAt:dailyLogsUpdatedAt||0,
     journalReminders:journalReminders||[],
@@ -8655,6 +8661,12 @@ function fbApplyMetaObj(m){
   if(Array.isArray(m.listOrder)&&JSON.stringify(listOrder||[])!==JSON.stringify(m.listOrder)){
     listOrder=m.listOrder;changed=true;
     try{localStorage.setItem(LIST_ORDER_KEY,JSON.stringify(listOrder))}catch(_){}
+  }
+  if(Array.isArray(m.projectOrder)&&JSON.stringify(projectOrder||[])!==JSON.stringify(m.projectOrder)){
+    projectOrder=m.projectOrder;changed=true;
+    try{localStorage.setItem(PROJECT_ORDER_KEY,JSON.stringify(projectOrder))}catch(_){}
+    projects=applyProjectOrder(projects);
+    try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
   }
   if(Array.isArray(m.undatedOrder)&&JSON.stringify(undatedOrder||[])!==JSON.stringify(m.undatedOrder)){
     undatedOrder=m.undatedOrder;changed=true;
@@ -8962,11 +8974,11 @@ async function refreshFirebaseCloud(forceRender=false){
         const sp=pMap.get(lp.id);
         if(!sp||(Number(lp.updatedAt)||0)>(Number(sp.updatedAt)||0))pMap.set(lp.id,lp);
       }
-      projects=[...pMap.values()];
+      projects=applyProjectOrder([...pMap.values()]);
     }else{
       tasks=normSrvTasks;
       calendarEvents=srvEvents.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
-      projects=srvProjects;
+      projects=applyProjectOrder(srvProjects);
     }
     let metaChanged=false;
     const mPayload=mDoc.exists?mDoc.data()?.payload:'';
@@ -8986,6 +8998,7 @@ async function refreshFirebaseCloud(forceRender=false){
           fbSyncedMetaJson=mPayload;
         }else{
           metaChanged=fbApplyMetaObj(srvMeta);
+          projects=applyProjectOrder(projects);
           fbSyncedMetaJson=mPayload;
         }
       }catch(_){}
@@ -9141,6 +9154,7 @@ function subscribeFirebaseRealtime(){
           const idx=projects.findIndex(x=>x.id===proj.id||fbDocId(x.id)===docId);
           if(idx>=0)projects[idx]=proj;
           else projects.push(proj);
+          if(projectOrder.length)projects=applyProjectOrder(projects);
           changed=true;
         }catch(_){}
       }
@@ -9604,7 +9618,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v433')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v434')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
