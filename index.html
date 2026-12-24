@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=437">
+<link rel="stylesheet" href="./styles.css?v=438">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=437"></script>
-<script src="./journal.js?v=437"></script>
-<script src="./ai.js?v=437"></script>
+<script src="./stats.js?v=438"></script>
+<script src="./journal.js?v=438"></script>
+<script src="./ai.js?v=438"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -5012,10 +5012,10 @@ function calcReminderTarget(dateStr,timeStr,offsetMin){
 const notifiedEventKeys=new Set();
 const notifiedJournalRemKeys=new Set();
 function reminders(){syncCurrentDayIfChanged();const d=new Date(),key=dayKey(d),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');tasks.forEach(t=>{if(t.done||!t.date||!t.time)return;const r=calcReminderTarget(t.date,t.time,t.remindOffset);if(r&&r.date===key&&r.time===time&&t.notifiedAt!==key+' '+time){t.notifiedAt=key+' '+time;persist();const msg=r.offset?(r.offset+'분 전 알림 · '+t.title):('할 일 시간이에요 · '+t.title);showNotice('⏰ '+msg);fireAppNotification(r.offset?('하루 · '+r.offset+'분 전 알림'):'하루 · 할 일 시간이에요',t.title,'haru-reminder-'+t.id)}});const checkEvDates=[key,dayKey(moveDay(d,1))];for(const evDate of checkEvDates){getEventsForDate(evDate).forEach(ev=>{if(ev.isHoliday||ev.isAllDay||!ev.time)return;const r=calcReminderTarget(evDate,ev.time,ev.remindOffset??15);if(r&&r.date===key&&r.time===time){const nKey=key+'|'+time+'|'+ev.id+'|'+r.offset;if(!notifiedEventKeys.has(nKey)){notifiedEventKeys.add(nKey);const msg=r.offset?(r.offset+'분 전 일정 · '+ev.title):('일정 시간이에요 · '+ev.title);showNotice('📅 '+msg);fireAppNotification(r.offset?('하루 · '+r.offset+'분 전 일정'):'하루 · 일정 시간이에요',ev.title,'haru-ev-reminder-'+ev.id)}}})}(journalReminders||[]).forEach(jr=>{if(!jr||!jr.enabled||jr.time!==time)return;const nKey=key+'|'+time+'|'+jr.id;if(!notifiedJournalRemKeys.has(nKey)){notifiedJournalRemKeys.add(nKey);const lbl=jr.label||DEFAULT_JOURNAL_REM_LABEL;showNotice('📝 '+lbl);fireAppNotification('하루 · 기록 알림',lbl,'haru-jrem-'+jr.id)}})}
-let composerDraft={starred:false,priority:'',date:'',dateSet:false,time:'',remindOffset:0,repeat:'',listId:'',listSet:false,tags:[],pendingFiles:[]};
+let composerDraft={starred:false,priority:'',date:'',dateSet:false,time:'',remindOffset:0,repeat:'',listId:'',listSet:false,tags:[],projectId:'',projectNodeId:'',pendingFiles:[]};
 let activeComposerInput=null,activeComposerCtx=null,activeKbPicker='',kbCalMonth=new Date(now.getFullYear(),now.getMonth(),1);
 function resetComposerDraft(){
-  composerDraft={starred:false,priority:'',date:'',dateSet:false,time:'',remindOffset:0,repeat:'',listId:'',listSet:false,tags:[],pendingFiles:[]};
+  composerDraft={starred:false,priority:'',date:'',dateSet:false,time:'',remindOffset:0,repeat:'',listId:'',listSet:false,tags:[],projectId:'',projectNodeId:'',pendingFiles:[]};
   renderKbQuickBar();
 }
 function getComposerContext(inputEl){
@@ -5355,13 +5355,16 @@ function renderKbQuickBar(){
     ?THINGS_ICONS.today(16)
     :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.4l2.85 5.77 6.37.93-4.61 4.49 1.09 6.34L12 16.93l-5.7 3 1.09-6.34L2.78 9.1l6.37-.93L12 2.4z"/></svg>';
   const clipSvg='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
-  const hasDraft=Boolean(composerDraft.starred||composerDraft.priority||composerDraft.dateSet||composerDraft.time||composerDraft.repeat||composerDraft.listSet||tagCnt||attCnt);
-  bar.innerHTML='<div class="kb-quick-bar-left"><button type="button" class="kb-opt-btn'+(composerDraft.starred?' star-active':'')+'" data-kb-star aria-label="중요 별표">'+starSvg+'</button><button type="button" class="kb-opt-btn'+(composerDraft.priority?' active':'')+'" data-kb-priority aria-label="중요도" title="중요도">'+flagSvg(composerDraft.priority,16)+'</button><button type="button" class="kb-opt-btn'+(effDate?' active':'')+'" data-kb-date>'+calSvg+'<span>'+esc(dateLabel)+'</span></button><button type="button" class="kb-opt-btn'+(composerDraft.listSet?' active':'')+'" data-kb-list><span>'+listIcon+'</span><span>'+esc(curList.title)+'</span></button><button type="button" class="kb-opt-btn'+(tagCnt?' active':'')+'" data-kb-tag><span>🏷️</span><span>'+(tagCnt?('태그 '+tagCnt):'태그')+'</span></button><button type="button" class="kb-opt-btn'+(attCnt?' active':'')+'" data-kb-att aria-label="첨부파일 추가" title="첨부파일 추가">'+clipSvg+(attCnt?('<span>'+attCnt+'</span>'):'')+'</button></div><input type="file" id="kbDraftFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><button type="button" class="kb-reset-btn'+(hasDraft?' has-changes':'')+'" data-kb-reset aria-label="선택 초기화" title="날짜·목록·태그 초기화">×</button>';
+  const selProj=composerDraft.projectId?projects.find(p=>p&&p.id===composerDraft.projectId&&!p.archived):null;
+  const projActive=Boolean(selProj);
+  const hasDraft=Boolean(composerDraft.starred||composerDraft.priority||composerDraft.dateSet||composerDraft.time||composerDraft.repeat||composerDraft.listSet||tagCnt||projActive||attCnt);
+  bar.innerHTML='<div class="kb-quick-bar-left"><button type="button" class="kb-opt-btn'+(composerDraft.starred?' star-active':'')+'" data-kb-star aria-label="중요 별표">'+starSvg+'</button><button type="button" class="kb-opt-btn'+(composerDraft.priority?' active':'')+'" data-kb-priority aria-label="중요도" title="중요도">'+flagSvg(composerDraft.priority,16)+'</button><button type="button" class="kb-opt-btn'+(effDate?' active':'')+'" data-kb-date>'+calSvg+'<span>'+esc(dateLabel)+'</span></button><button type="button" class="kb-opt-btn'+(composerDraft.listSet?' active':'')+'" data-kb-list><span>'+listIcon+'</span><span>'+esc(curList.title)+'</span></button><button type="button" class="kb-opt-btn'+(projActive?' active':'')+'" data-kb-project aria-label="프로젝트 선택" title="'+(projActive?('프로젝트: '+esc(selProj.title)):'프로젝트 선택')+'"><span>📁</span></button><button type="button" class="kb-opt-btn'+(tagCnt?' active':'')+'" data-kb-tag aria-label="태그" title="태그"><span>🏷️</span>'+(tagCnt?('<span>'+tagCnt+'</span>'):'')+'</button><button type="button" class="kb-opt-btn'+(attCnt?' active':'')+'" data-kb-att aria-label="첨부파일 추가" title="첨부파일 추가">'+clipSvg+(attCnt?('<span>'+attCnt+'</span>'):'')+'</button></div><input type="file" id="kbDraftFileInput" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px"><button type="button" class="kb-reset-btn'+(hasDraft?' has-changes':'')+'" data-kb-reset aria-label="선택 초기화" title="날짜·목록·프로젝트·태그 초기화">×</button>';
   bar.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
   bar.querySelector('[data-kb-star]').onclick=()=>{composerDraft.starred=!composerDraft.starred;renderKbQuickBar()};
   bar.querySelector('[data-kb-priority]').onclick=()=>openKbPicker('priority');
   bar.querySelector('[data-kb-date]').onclick=()=>openKbPicker('date');
   bar.querySelector('[data-kb-list]').onclick=()=>openKbPicker('list');
+  bar.querySelector('[data-kb-project]').onclick=()=>openKbPicker('project');
   bar.querySelector('[data-kb-tag]').onclick=()=>openKbPicker('tag');
   const kbFileInp=bar.querySelector('#kbDraftFileInput');
   bar.querySelector('[data-kb-att]').onclick=()=>{
@@ -5388,7 +5391,7 @@ function renderKbQuickBar(){
 function showKbQuickBar(inputEl){
   const nextCtx=getComposerContext(inputEl);
   if(activeComposerInput&&activeComposerInput!==inputEl){
-    composerDraft={starred:false,priority:'',date:'',dateSet:false,time:'',repeat:'',listId:'',listSet:false,tags:[],pendingFiles:[]};
+    composerDraft={starred:false,priority:'',date:'',dateSet:false,time:'',repeat:'',listId:'',listSet:false,tags:[],projectId:'',projectNodeId:'',pendingFiles:[]};
   }
   activeComposerInput=inputEl;
   activeComposerCtx=nextCtx;
@@ -5518,12 +5521,62 @@ function openKbPicker(mode){
         else composerDraft.tags.push(tid);
         closeSheet(true);
       });
+    }else if(mode==='project'){
+      const activeProjs=projects.filter(p=>p&&!p.archived);
+      const curProj=composerDraft.projectId?activeProjs.find(p=>p.id===composerDraft.projectId):null;
+      const projBtns='<button type="button" class="tag-pick-btn'+(!curProj?' active':'')+'" data-kb-pick-proj="">선택 안 함</button>'
+        +activeProjs.map(p=>'<button type="button" class="tag-pick-btn'+(curProj&&p.id===curProj.id?' active':'')+'" data-kb-pick-proj="'+esc(p.id)+'">📁 '+esc(p.title)+'</button>').join('');
+      const catNodes=(curProj&&Array.isArray(curProj.nodes))?curProj.nodes.filter(n=>n&&n.type!=='task'&&String(n.text||'').trim()):[];
+      const catSection=catNodes.length
+        ?('<div style="margin-top:12px;font-size:12px;font-weight:750;color:var(--muted)">카테고리 위치</div><div class="tag-picker" style="margin-top:6px"><button type="button" class="tag-pick-btn'+(!composerDraft.projectNodeId?' active':'')+'" data-kb-pick-pnode="">맨 아래</button>'+catNodes.map(n=>'<button type="button" class="tag-pick-btn'+(composerDraft.projectNodeId===n.id?' active':'')+'" data-kb-pick-pnode="'+esc(n.id)+'">'+esc(n.text)+'</button>').join('')+'</div>')
+        :'';
+      back.innerHTML='<div class="kb-picker-sheet"><div class="kb-picker-head"><button type="button" class="kb-picker-icon-btn" data-kb-close>×</button><h3>프로젝트 선택</h3><button type="button" class="kb-picker-icon-btn confirm" data-kb-confirm>✓</button></div>'+(activeProjs.length?('<div class="tag-picker">'+projBtns+'</div>'+catSection):'<div style="font-size:13px;color:var(--muted);padding:8px 0">진행 중인 프로젝트가 없어요.</div>')+'</div>';
+      back.querySelectorAll('[data-kb-pick-proj]').forEach(b=>b.onclick=()=>{
+        const pid=b.dataset.kbPickProj||'';
+        if(!pid){
+          composerDraft.projectId='';
+          composerDraft.projectNodeId='';
+          closeSheet(true);
+          return;
+        }
+        composerDraft.projectId=pid;
+        composerDraft.projectNodeId='';
+        const chosenP=activeProjs.find(p=>p.id===pid);
+        const hasCats=Boolean(chosenP&&Array.isArray(chosenP.nodes)&&chosenP.nodes.some(n=>n&&n.type!=='task'&&String(n.text||'').trim()));
+        if(hasCats){
+          renderKbQuickBar();
+          renderSheet();
+        }else{
+          closeSheet(true);
+        }
+      });
+      back.querySelectorAll('[data-kb-pick-pnode]').forEach(b=>b.onclick=()=>{
+        composerDraft.projectNodeId=b.dataset.kbPickPnode||'';
+        closeSheet(true);
+      });
     }
     back.querySelector('[data-kb-close]').onclick=()=>closeSheet(true);
     back.querySelector('[data-kb-confirm]').onclick=()=>{const tInp=back.querySelector('#kbTimeInp');if(tInp){const raw=(tInp.value||'').trim();composerDraft.time=raw?to24(raw):'';renderKbQuickBar()}closeSheet(true)};
   }
   back.onclick=e=>{if(e.target===back)closeSheet(true)};
   renderSheet();
+}
+function attachTaskToProject(task,projId,parentNodeId=''){
+  if(!task||!projId)return false;
+  const proj=projects.find(p=>p&&p.id===projId&&!p.archived);
+  if(!proj)return false;
+  if(!Array.isArray(proj.nodes))proj.nodes=[];
+  pushOutlineUndo(proj);
+  const parentIdx=parentNodeId?proj.nodes.findIndex(n=>n&&n.id===parentNodeId):-1;
+  const parentNode=parentIdx>=0?proj.nodes[parentIdx]:null;
+  const depth=parentNode?(Math.max(0,Number(parentNode.depth)||0)+1):0;
+  const insertAt=parentNode?getSubtreeEnd(proj.nodes,parentIdx):proj.nodes.length;
+  if(parentNode)parentNode.collapsed=false;
+  const nd=createOutlineNode(task.title,depth,'task',task.id);
+  proj.nodes.splice(insertAt,0,nd);
+  proj.updatedAt=Date.now();
+  saveProjects();
+  return true;
 }
 function addDraftsToExistingProject(projId,parentNodeId,items,defaults={}){
   const proj=projects.find(p=>p&&p.id===projId);
@@ -5722,7 +5775,7 @@ function addTasksBulk(items){
   }
   return added;
 }
-function submitTask(form){const input=form.querySelector('[name="task"]');if(!input)return;const wasFocused=document.activeElement===input;const valStr=String(input.value||'').trim();if(!valStr){input.focus();return}if(window.HaruAI&&window.HaruAI.isAiMode()){const defDate=form.dataset.defaultDate||'';const defListId=form.dataset.listId||'';const defTagId=form.dataset.tagId||'';window.HaruAI.setAiMode(false);input.value='';if(wasFocused)try{input.blur()}catch(_){}closeMobileComposerDock();hideKbQuickBar();render();window.HaruAI.analyzeAndPropose(valStr,{defaultDate:defDate,defaultListId:defListId,defaultTagId:defTagId});return}const raw=parse(input.value,form.dataset.defaultDate||'');if(!raw.title){input.focus();return}const draftFiles=Array.isArray(composerDraft.pendingFiles)?composerDraft.pendingFiles.slice():[];const p=applyComposerDraft(raw,form.dataset.defaultDate||'',form.dataset.listId||'',form.dataset.tagId||'');if(p.time)askNotice();const task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...p,done:false,notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(task);if(task.date)selected=task.date;pendingBackgroundRender=false;if(wasFocused)try{input.blur()}catch(_){}input.value='';resetComposerDraft();const saved=persist();render();if(draftFiles.length)uploadTaskAttachments(task,draftFiles,()=>render());if(wasFocused&&window.innerWidth>680){requestAnimationFrame(()=>{const nextInp=document.querySelector('.view.active form[data-form] [name="task"]');if(nextInp){nextInp.value='';nextInp.focus()}})}if(!saved)showNotice('이 브라우저에 저장할 수 없어요. 일반 브라우저 모드인지 확인해 주세요.')}
+function submitTask(form){const input=form.querySelector('[name="task"]');if(!input)return;const wasFocused=document.activeElement===input;const valStr=String(input.value||'').trim();if(!valStr){input.focus();return}if(window.HaruAI&&window.HaruAI.isAiMode()){const defDate=form.dataset.defaultDate||'';const defListId=form.dataset.listId||'';const defTagId=form.dataset.tagId||'';window.HaruAI.setAiMode(false);input.value='';if(wasFocused)try{input.blur()}catch(_){}closeMobileComposerDock();hideKbQuickBar();render();window.HaruAI.analyzeAndPropose(valStr,{defaultDate:defDate,defaultListId:defListId,defaultTagId:defTagId});return}const raw=parse(input.value,form.dataset.defaultDate||'');if(!raw.title){input.focus();return}const draftFiles=Array.isArray(composerDraft.pendingFiles)?composerDraft.pendingFiles.slice():[];const draftProjId=composerDraft.projectId||'';const draftProjNodeId=composerDraft.projectNodeId||'';const p=applyComposerDraft(raw,form.dataset.defaultDate||'',form.dataset.listId||'',form.dataset.tagId||'');if(p.time)askNotice();const task={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...p,done:false,notifiedAt:'',createdAt:Date.now(),localUpdated:new Date().toISOString()};tasks.unshift(task);if(draftProjId)attachTaskToProject(task,draftProjId,draftProjNodeId);if(task.date)selected=task.date;pendingBackgroundRender=false;if(wasFocused)try{input.blur()}catch(_){}input.value='';resetComposerDraft();const saved=persist();render();if(draftFiles.length)uploadTaskAttachments(task,draftFiles,()=>render());if(wasFocused&&window.innerWidth>680){requestAnimationFrame(()=>{const nextInp=document.querySelector('.view.active form[data-form] [name="task"]');if(nextInp){nextInp.value='';nextInp.focus()}})}if(!saved)showNotice('이 브라우저에 저장할 수 없어요. 일반 브라우저 모드인지 확인해 주세요.')}
 function reopenDayPopup(date){selected=date;render();const cell=document.querySelector('[data-day="'+date+'"]');if(cell)showDayPopup(date,cell)}
 let suppressClickUntil=0;
 function handleToggleWithAnimation(id,btn,onComplete){const t=tasks.find(x=>x.id===id);if(!t)return;if(!t.done){triggerCompleteHaptic();const article=btn?.closest('.task');if(article){if(article.dataset.completingLock==='1')return;article.dataset.completingLock='1';if(btn)btn.textContent='✓';if(article.classList.contains('postit-card')){article.classList.add('completing-strike');setTimeout(()=>{if(article.isConnected)article.classList.add('completing-fall')},420);setTimeout(()=>{toggleTask(id);if(onComplete)onComplete();else render()},1120);return}article.classList.add('completing');setTimeout(()=>{toggleTask(id);if(onComplete)onComplete();else render()},320);return}}toggleTask(id);if(onComplete)onComplete();else render()}
@@ -9695,7 +9748,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v437')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v438')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
