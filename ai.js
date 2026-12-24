@@ -323,6 +323,27 @@
       }
     });
 
+    // 활성 아웃라이너 프로젝트 & 카테고리 노드 컨텍스트
+    const activeProjs = (Array.isArray(ctx.projects) ? ctx.projects : []).filter(p => p && !p.archived);
+    let fallbackProjId = '';
+    let fallbackNodeId = '';
+    const projContextLines = activeProjs.slice(0, 20).map(p => {
+      const catNodes = (Array.isArray(p.nodes) ? p.nodes : []).filter(n => n && n.type !== 'task' && String(n.text || '').trim());
+      const pMatch = normKey(p.title) && normText.includes(normKey(p.title));
+      if(pMatch && !fallbackProjId) fallbackProjId = p.id;
+      const catsStr = catNodes.slice(0, 30).map(n => {
+        const nt = String(n.text || '').trim();
+        if(pMatch && !fallbackNodeId && normKey(nt) && normText.includes(normKey(nt))){
+          fallbackNodeId = n.id;
+        }
+        return `${n.id}:${nt}`;
+      }).join(', ');
+      return `- id="${p.id}" 제목="${p.title}"${catsStr ? ` | 카테고리=[${catsStr}]` : ''}`;
+    });
+    if(projContextLines.length){
+      contextBlocks.push(`[사용 가능한 기존 프로젝트]\n${projContextLines.join('\n')}`);
+    }
+
     const refContextSection = contextBlocks.length ? ('\n' + contextBlocks.join('\n\n') + '\n') : '';
 
     const prompt = [
@@ -333,8 +354,10 @@
       refContextSection,
       '아래 사용자 입력을 분석해서 실행 가능한 할 일 목록 초안(JSON)으로 만들어 주세요.',
       '- 여러 할 일이 섞여 있으면 각각 분리하세요.',
+      '- [중요 · 기존 프로젝트/카테고리 연결 규칙] 사용자가 위 "[사용 가능한 기존 프로젝트]" 중 하나(예: "2026년 100권읽기")와 그 안의 카테고리(예: "세계문학")에 넣어달라고 요청하면, targetProjectId와 targetNodeId에 해당 프로젝트의 정확한 id와 카테고리 id를 넣어 주세요. 언급이 없으면 둘 다 빈 문자열("")로 두세요.',
       '- [중요 · 기존 태그·목록 항목에서 추천/선택 규칙] 위 "[참고용 기존 항목]"이 제공되었고 사용자가 그 중에서 작품·할 일·항목을 골라달라거나 추천해 달라고 요청하면, 절대 "가장 먼저 볼 영화 추천", "작품 고르기" 같은 막연한 메타 할 일을 만들지 마세요! 반드시 참고용 기존 항목 목록 안에 있는 **실제 제목을 직접 선택**해서 할 일 제목(title)에 적고(예: "🎬 인터스텔라 보기"), 추천 이유와 다른 후보 1~2개는 summary 필드에 짧게 정리해 주세요.',
-      '- [중요 · 추천 및 아이디어 적극 제안 규칙] 사용자가 장소 추천, 가볼 만한 곳, 맛집, 코스, 아이디어, 계획 짜기 등을 요청하거나 "찾아서 넣어달라"고 하면 절대 "가볼 만한 곳 검색하기", "맛집 찾아보기", "정보 조사하기" 같은 막연한 메타 할 일을 만들지 마세요! 대신 AI가 알고 있는 실제 유명 장소·코스·활동·준비물 아이디어를 직접 제목(title)에 구체적으로 적어서 제안하세요.',
+      '- [중요 · 추천 및 아이디어 적극 제안 규칙] 사용자가 책·영화·장소 추천, 가볼 만한 곳, 맛집, 코스, 아이디어, 계획 짜기 등을 요청하거나 "찾아서 넣어달라"고 하면 절대 "추천 도서 검색하기", "가볼 만한 곳 검색하기", "정보 조사하기" 같은 막연한 메타 할 일을 만들지 마세요! 대신 AI가 알고 있는 실제 작품(제목·저자)·장소·코스·활동·준비물 아이디어를 직접 제목(title)에 구체적으로 적어서 제안하세요.',
+      '  * 예: "세계문학 추천책 5권" → "이방인 (알베르 카뮈)", "죄와 벌 (표도르 도스토옙스키)" 등 실제 도서명과 저자',
       '  * 예: "포항 비학산 자연휴양림 2박3일 여행, 근처 가볼 만한 곳 찾아서 일정별로 넣어줘" → "1일차: 비학산 자연휴양림 체크인 및 산책", "2일차: 보경사·내연산 12폭포 트레킹", "2일차: 영일대해수욕장·스페이스워크 야경", "3일차: 죽도시장 장보기 및 귀가" 처럼 실제 장소·코스명을 넣어 작성하세요.',
       '  * 실제 장소나 정보를 추천할 때는 지역·동선·계절(월)을 고려해 현실적이고 검증된 대표적인 곳을 고르세요.',
       '  * 추천 이유나 간단한 동선 팁(예: 거리/이동 팁, 예약 주의사항)은 summary 필드에 짧게 정리해 주세요.',
@@ -375,6 +398,8 @@
             type: 'OBJECT',
             properties: {
               summary: { type: 'STRING' },
+              targetProjectId: { type: 'STRING' },
+              targetNodeId: { type: 'STRING' },
               items: {
                 type: 'ARRAY',
                 items: {
@@ -405,14 +430,26 @@
         ctx.showNotice('추출할 할 일을 찾지 못했어요. 조금 더 구체적으로 입력해 보세요.');
         return;
       }
-      openDraftApprovalModal(items, parsed?.summary || '', defaults, text);
+      const aiProjId = String(parsed?.targetProjectId || '').trim();
+      const aiNodeId = String(parsed?.targetNodeId || '').trim();
+      const validProj = activeProjs.find(p => p.id === aiProjId) || activeProjs.find(p => p.id === fallbackProjId) || null;
+      let validNodeId = '';
+      if(validProj){
+        const pNodes = Array.isArray(validProj.nodes) ? validProj.nodes : [];
+        if(aiNodeId && pNodes.some(n => n && n.id === aiNodeId && n.type !== 'task')) validNodeId = aiNodeId;
+        else if(fallbackNodeId && pNodes.some(n => n && n.id === fallbackNodeId && n.type !== 'task')) validNodeId = fallbackNodeId;
+      }
+      openDraftApprovalModal(items, parsed?.summary || '', defaults, text, {
+        projectId: validProj ? validProj.id : '',
+        nodeId: validNodeId
+      });
     }catch(err){
       loader.remove();
       ctx.showNotice(err?.message || 'AI 분석 중 오류가 발생했어요.');
     }
   }
 
-  function openDraftApprovalModal(rawItems, summary, defaults = {}, originalInput = ''){
+  function openDraftApprovalModal(rawItems, summary, defaults = {}, originalInput = '', projectHint = {}){
     const ctx = getCtx();
     const lists = ctx.googleTaskLists || [{ id: '__default__', title: '기본 목록', isDefault: true }];
     const tags = ctx.userTags || [];
@@ -599,19 +636,29 @@
         </div>${insertHtml}`;
       }).join('');
 
+      const activeProjsModal = (Array.isArray(ctx.projects) ? ctx.projects : []).filter(p => p && !p.archived);
+      const hintProj = projectHint?.projectId ? activeProjsModal.find(p => p.id === projectHint.projectId) : null;
+      const hintNode = (hintProj && projectHint?.nodeId)
+        ? (Array.isArray(hintProj.nodes) ? hintProj.nodes : []).find(n => n && n.id === projectHint.nodeId && n.type !== 'task')
+        : null;
+      const projHintHtml = hintProj
+        ? `<div class="ai-proj-hint-pill">📁 연결 대상: <b>${ctx.esc(hintProj.title)}</b>${hintNode ? ` › <b>${ctx.esc(hintNode.text)}</b>` : ''}</div>`
+        : '';
+
       back.innerHTML = `<div class="modal ai-modal" role="dialog" aria-modal="true">
         <div class="ai-modal-head">
           <h2>✨ AI 할 일 초안 (${checkedCnt}개 선택)</h2>
           <button type="button" class="day-popover-close" data-ai-close aria-label="닫기">×</button>
         </div>
         ${curSummary ? `<p class="ai-modal-sub">${ctx.esc(curSummary)}</p>` : '<p class="ai-modal-sub">등록할 항목을 검토하고 필요하면 수정하세요.</p>'}
+        ${projHintHtml}
         <div class="ai-draft-list-wrap">${rowsHtml}</div>
         <div class="ai-refine-bar">
           <input type="text" class="ai-refine-inp" id="aiRefineInp" placeholder="추가 지시 (예: 맛집 2곳 더, 하루씩 미루기...)"${isRefining ? ' disabled' : ''}>
           <button type="button" class="ai-refine-btn" id="aiRefineBtn"${isRefining ? ' disabled' : ''}>${isRefining ? '수정 중…' : '✨ 수정'}</button>
         </div>
         <div class="actions" style="margin-top:10px;justify-content:space-between">
-          <button type="button" class="cancel ai-draft-proj-btn" id="aiDraftProjBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'} title="초안을 아웃라이너 프로젝트로 바로 저장">📁 프로젝트로</button>
+          <button type="button" class="cancel ai-draft-proj-btn" id="aiDraftProjBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'} title="초안을 기존 프로젝트에 추가하거나 새 프로젝트로 생성">📁 프로젝트에 넣기</button>
           <div style="display:inline-flex;gap:8px">
             <button type="button" class="cancel" data-ai-close>취소</button>
             <button type="button" class="save" id="aiDraftCommitBtn"${(checkedCnt && !isRefining) ? '' : ' disabled'}>선택 항목 등록 (${checkedCnt})</button>
@@ -701,40 +748,113 @@
         projBtn.onclick = () => {
           const chosen = drafts.filter(d => d.checked && d.title.trim());
           if(!chosen.length) return;
-          if(typeof ctx.createProjectFromDrafts !== 'function'){
-            ctx.showNotice('프로젝트 생성 기능을 불러오지 못했어요.');
+          const activeList = (Array.isArray(ctx.projects) ? ctx.projects : []).filter(p => p && !p.archived);
+          const canAddExisting = activeList.length > 0 && typeof ctx.addDraftsToExistingProject === 'function';
+          const canCreateNew = typeof ctx.createProjectFromDrafts === 'function';
+          if(!canAddExisting && !canCreateNew){
+            ctx.showNotice('프로젝트 연동 기능을 불러오지 못했어요.');
             return;
           }
+          let pMode = canAddExisting ? 'existing' : 'new';
+          let selProjId = (projectHint?.projectId && activeList.some(p => p.id === projectHint.projectId))
+            ? projectHint.projectId
+            : (activeList[0]?.id || '');
+          let selNodeId = projectHint?.nodeId || '';
           const suggest = String(originalInput || curSummary || chosen[0]?.title || '새 AI 프로젝트')
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 28);
+
           const pBack = document.createElement('div');
           pBack.className = 'modal-back ai-modal-back';
           pBack.style.zIndex = '105';
-          pBack.innerHTML = `<form class="modal" style="max-width:360px;width:100%" autocomplete="off">
-            <h2 style="margin:0 0 10px;font-size:17px">📁 새 프로젝트로 만들기</h2>
-            <p class="ai-modal-sub">선택한 ${chosen.length}개 항목을 날짜별 아웃라이너 프로젝트로 저장합니다. (할 일 목록에도 함께 등록됩니다.)</p>
-            <label for="aiNewProjTitleInp">프로젝트 이름</label>
-            <input type="search" id="aiNewProjTitleInp" value="${ctx.esc(suggest)}" placeholder="프로젝트 이름" required autocomplete="off" style="font-size:15px;font-weight:650">
-            <div class="actions" style="margin-top:14px">
-              <button type="button" class="cancel" data-p-cancel>취소</button>
-              <button type="submit" class="save">프로젝트 생성</button>
-            </div>
-          </form>`;
-          document.body.appendChild(pBack);
-          const pInp = pBack.querySelector('#aiNewProjTitleInp');
-          setTimeout(() => { pInp?.focus(); pInp?.select(); }, 30);
-          pBack.onclick = ev => { if(ev.target === pBack) pBack.remove(); };
-          pBack.querySelector('[data-p-cancel]').onclick = () => pBack.remove();
-          pBack.querySelector('form').onsubmit = ev => {
-            ev.preventDefault();
-            const pTitle = (pInp?.value || '').trim();
-            if(!pTitle){ pInp?.focus(); return; }
-            pBack.remove();
-            back.remove();
-            ctx.createProjectFromDrafts(pTitle, chosen, defaults);
+
+          const buildNodeOptionsHtml = (projId, curNodeId) => {
+            const p = activeList.find(x => x.id === projId);
+            const catNodes = (p && Array.isArray(p.nodes))
+              ? p.nodes.filter(n => n && n.type !== 'task' && String(n.text || '').trim())
+              : [];
+            let opts = `<option value=""${!curNodeId ? ' selected' : ''}>프로젝트 맨 아래 (최상위)</option>`;
+            catNodes.forEach(n => {
+              const d = Math.max(0, Number(n.depth) || 0);
+              const indent = d > 0 ? ('\u00a0'.repeat(Math.min(4, d) * 2) + '↳ ') : '';
+              opts += `<option value="${ctx.esc(n.id)}"${curNodeId === n.id ? ' selected' : ''}>${indent}${ctx.esc(n.text)}</option>`;
+            });
+            return opts;
           };
+
+          const renderProjPicker = () => {
+            const projOpts = activeList.map(p => `<option value="${ctx.esc(p.id)}"${p.id === selProjId ? ' selected' : ''}>📁 ${ctx.esc(p.title)}</option>`).join('');
+            const tabHtml = (canAddExisting && canCreateNew)
+              ? `<div class="ai-proj-tabs">
+                  <button type="button" class="ai-proj-tab${pMode === 'existing' ? ' active' : ''}" data-pmode="existing">기존 프로젝트에 추가</button>
+                  <button type="button" class="ai-proj-tab${pMode === 'new' ? ' active' : ''}" data-pmode="new">새 프로젝트 만들기</button>
+                </div>`
+              : '';
+            const bodyHtml = pMode === 'existing'
+              ? `<p class="ai-modal-sub">선택한 ${chosen.length}개 항목을 기존 프로젝트의 원하는 위치에 추가합니다.</p>
+                <label for="aiExistProjSel">대상 프로젝트</label>
+                <select id="aiExistProjSel">${projOpts}</select>
+                <label for="aiExistNodeSel" style="margin-top:10px">넣을 카테고리 위치</label>
+                <select id="aiExistNodeSel">${buildNodeOptionsHtml(selProjId, selNodeId)}</select>`
+              : `<p class="ai-modal-sub">선택한 ${chosen.length}개 항목을 날짜별 아웃라이너 프로젝트로 새로 만듭니다.</p>
+                <label for="aiNewProjTitleInp">프로젝트 이름</label>
+                <input type="search" id="aiNewProjTitleInp" value="${ctx.esc(suggest)}" placeholder="프로젝트 이름" required autocomplete="off" style="font-size:15px;font-weight:650">`;
+
+            pBack.innerHTML = `<form class="modal" style="max-width:380px;width:100%" autocomplete="off">
+              <h2 style="margin:0 0 10px;font-size:17px">📁 프로젝트에 넣기</h2>
+              ${tabHtml}
+              ${bodyHtml}
+              <div class="actions" style="margin-top:14px">
+                <button type="button" class="cancel" data-p-cancel>취소</button>
+                <button type="submit" class="save">${pMode === 'existing' ? '여기에 추가' : '프로젝트 생성'}</button>
+              </div>
+            </form>`;
+
+            pBack.querySelectorAll('[data-pmode]').forEach(tb => {
+              tb.onclick = () => {
+                pMode = tb.dataset.pmode;
+                renderProjPicker();
+              };
+            });
+            pBack.querySelector('[data-p-cancel]').onclick = () => pBack.remove();
+            const pSel = pBack.querySelector('#aiExistProjSel');
+            const nSel = pBack.querySelector('#aiExistNodeSel');
+            if(pSel){
+              pSel.onchange = () => {
+                selProjId = pSel.value;
+                selNodeId = '';
+                if(nSel) nSel.innerHTML = buildNodeOptionsHtml(selProjId, '');
+              };
+            }
+            if(nSel){
+              nSel.onchange = () => { selNodeId = nSel.value; };
+            }
+            if(pMode === 'new'){
+              const pInp = pBack.querySelector('#aiNewProjTitleInp');
+              setTimeout(() => { pInp?.focus(); pInp?.select(); }, 30);
+            }
+            pBack.querySelector('form').onsubmit = ev => {
+              ev.preventDefault();
+              if(pMode === 'existing'){
+                if(!selProjId) return;
+                pBack.remove();
+                back.remove();
+                ctx.addDraftsToExistingProject(selProjId, selNodeId, chosen, defaults);
+              } else {
+                const pInp = pBack.querySelector('#aiNewProjTitleInp');
+                const pTitle = (pInp?.value || '').trim();
+                if(!pTitle){ pInp?.focus(); return; }
+                pBack.remove();
+                back.remove();
+                ctx.createProjectFromDrafts(pTitle, chosen, defaults);
+              }
+            };
+          };
+
+          pBack.onclick = ev => { if(ev.target === pBack) pBack.remove(); };
+          document.body.appendChild(pBack);
+          renderProjPicker();
         };
       }
       const commitBtn = back.querySelector('#aiDraftCommitBtn');
