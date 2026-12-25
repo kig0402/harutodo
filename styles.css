@@ -681,8 +681,6 @@ html.dark .stats-rate-track{background:#232c3b}
 .next-agenda-sub{font-size:14px;font-weight:650;color:var(--muted);line-height:1.2}
 .next-agenda-hol{font-size:10.5px;font-weight:700;padding:1.5px 6px;border-radius:999px;background:rgba(229,72,77,.12);color:#e5484d}
 .next-agenda-meta{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:11.5px;font-weight:650;color:var(--muted)}
-.next-agenda-add{width:26px;height:26px;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:50%;font-size:16px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-html.dark .next-agenda-add{background:#232c3b;border-color:#2e3a4d;color:#7cb3ff}
 .next-agenda-evs{display:flex;flex-direction:column;gap:4px;margin:0 2px 10px}
 .next-agenda-ev{display:flex;align-items:center;gap:7px;font-size:13px;line-height:1.35;color:var(--muted);padding:2px 0}
 .next-agenda-ev-bar{width:3px;height:14px;border-radius:2px;flex:none;background:var(--blue)}
@@ -922,7 +920,7 @@ html.todoist-theme .composer:focus-within,html.todoist-theme .group-quick-add:fo
 html.todoist-theme .add,html.todoist-theme .save,html.todoist-theme .kb-add-btn,html.todoist-theme .day-event-submit,html.todoist-theme .group-quick-add button{background:#dc4c3e}
 html.todoist-theme .add:hover,html.todoist-theme .save:hover{background:#c3392c}
 html.todoist-theme .tag,html.todoist-theme .cal-item{color:#c3392c;background:#ffefe5}
-html.todoist-theme .group-date-add,html.todoist-theme .next-agenda-add{background:#ffefe5;color:#dc4c3e;border-color:#f6cfc8}
+html.todoist-theme .group-date-add{background:#ffefe5;color:#dc4c3e;border-color:#f6cfc8}
 html.todoist-theme .kb-opt-btn.active,html.todoist-theme .kb-date-preset.active,html.todoist-theme .kb-picker-icon-btn.confirm,html.todoist-theme .tag-import-untagged-btn,html.todoist-theme .ag-mini-add-btn{background:#ffefe5;border-color:#dc4c3e;color:#c3392c}
 html.todoist-theme .pc-split-view .task.active-pane-card,html.todoist-theme .pc-split-view .list-folder-card.active-pane-card,html.todoist-theme .pc-split-view .proj-card.active-pane-card{background:#fff5f2;border-color:#f2b5aa;box-shadow:0 0 0 1px rgba(220,76,62,.2)}
 html.todoist-theme .pc-split-view .task.postit-card.active-pane-card{border-color:#dc4c3e;box-shadow:0 0 0 2px #dc4c3e}
@@ -1080,7 +1078,7 @@ html.navy-theme .composer:focus-within,html.navy-theme .group-quick-add:focus-wi
 html.navy-theme .add,html.navy-theme .save,html.navy-theme .kb-add-btn,html.navy-theme .day-event-submit,html.navy-theme .group-quick-add button,html.navy-theme .mobile-add-fab{background:#1b365d}
 html.navy-theme .add:hover,html.navy-theme .save:hover{background:#122745}
 html.navy-theme .tag,html.navy-theme .cal-item{color:#1b365d;background:#e6eef8}
-html.navy-theme .group-date-add,html.navy-theme .next-agenda-add{background:#e6eef8;color:#1b365d;border-color:#c6d6ec}
+html.navy-theme .group-date-add{background:#e6eef8;color:#1b365d;border-color:#c6d6ec}
 html.navy-theme .kb-opt-btn.active,html.navy-theme .kb-date-preset.active,html.navy-theme .kb-picker-icon-btn.confirm,html.navy-theme .tag-import-untagged-btn,html.navy-theme .ag-mini-add-btn{background:#e6eef8;border-color:#1b365d;color:#142d52}
 html.navy-theme .pc-split-view .task.active-pane-card,html.navy-theme .pc-split-view .list-folder-card.active-pane-card,html.navy-theme .pc-split-view .proj-card.active-pane-card{background:#eef4fc;border-color:#9db7db;box-shadow:0 0 0 1px rgba(27,54,93,.22)}
 html.navy-theme .pc-split-view .task.postit-card.active-pane-card{border-color:#1b365d;box-shadow:0 0 0 2px #1b365d}
@@ -2045,3 +2043,8 @@ html.dark .ai-proj-tabs{background:#141a24}
 .ai-proj-tab{border:0;border-radius:8px;padding:6px 8px;font-size:12.5px;font-weight:750;background:transparent;color:var(--muted);cursor:pointer;transition:all .15s}
 .ai-proj-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
 html.dark .ai-proj-tab.active{background:#232c3b;color:#f8fafc}
+
+.next-agenda-head{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border-radius:8px 8px 0 0;transition:background-color .12s ease}
+.next-agenda-head:active{background:rgba(45,127,249,.1)}
+html.dark .next-agenda-head:active{background:rgba(96,165,250,.16)}
+.next-agenda-head:focus-visible{outline:2px solid var(--blue);outline-offset:2px}

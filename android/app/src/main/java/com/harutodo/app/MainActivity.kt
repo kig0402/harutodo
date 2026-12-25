@@ -698,6 +698,40 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun openInBrowser(url: String): Boolean {
+            return try {
+                val uri = Uri.parse(url)
+                val scheme = uri.scheme?.lowercase()
+                if (scheme != "http" && scheme != "https") return false
+                val pm = packageManager
+                val browserPackages = listOf(
+                    "com.android.chrome",
+                    "com.sec.android.app.sbrowser",
+                    "com.navercorp.puppy",
+                    "org.mozilla.firefox",
+                    "com.microsoft.emmx",
+                    "com.opera.browser"
+                )
+                val target = browserPackages.firstOrNull { pkg ->
+                    try {
+                        Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).resolveActivity(pm) != null
+                    } catch (_: Exception) {
+                        false
+                    }
+                } ?: return false
+                runOnUiThread {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(target))
+                    } catch (_: Exception) {
+                    }
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
         fun saveBackupFile(fileName: String, content: String): Boolean {
             return try {
                 val safeName = fileName.ifBlank { "haru-backup.json" }
