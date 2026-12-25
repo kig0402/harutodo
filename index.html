@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=452">
+<link rel="stylesheet" href="./styles.css?v=453">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=452"></script>
-<script src="./journal.js?v=452"></script>
-<script src="./ai.js?v=452"></script>
+<script src="./stats.js?v=453"></script>
+<script src="./journal.js?v=453"></script>
+<script src="./ai.js?v=453"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4652,7 +4652,7 @@ function mountTaskDetailPanel(container,id,opts={}){
       +'<button type="button" class="gtd-pill'+(gtdBInfo==='waiting'?' active':'')+'" data-info-gtd-pick="waiting" aria-pressed="'+(gtdBInfo==='waiting'?'true':'false')+'">⏳ 대기 중</button>'
       +'<button type="button" class="gtd-pill'+(gtdBInfo==='someday'?' active':'')+'" data-info-gtd-pick="someday" aria-pressed="'+(gtdBInfo==='someday'?'true':'false')+'">💭 언젠가</button>'
       +'</div></div>'
-      +(gtdBInfo==='waiting'?'<input type="text" class="gtd-waiting-input" data-info-waiting-for value="'+esc(t.waitingFor||'')+'" placeholder="대기 대상 메모 (예: 천병태님 회신 대기)" autocomplete="off" aria-label="대기 대상 메모">':'');
+      +(gtdBInfo==='waiting'?'<input type="text" class="gtd-waiting-input" data-info-waiting-for value="'+esc(t.waitingFor||'')+'" placeholder="대기 대상 메모" autocomplete="off" aria-label="대기 대상 메모">':'');
     const bottomBarHtml='<div class="tt-bottom-bar"><div class="tt-bottom-icons"><button type="button" class="tt-icon-btn'+(tagEditOpen?' active':'')+'" data-info-tag-edit title="태그 지정" aria-label="태그 지정">'+icoTagSvg+'</button><button type="button" class="tt-icon-btn'+(subBoxOpen?' active':'')+'" data-info-sub-toggle-box title="하위 할 일" aria-label="하위 할 일">'+icoSubSvg+(t.subtasks.length?'<span class="tt-icon-badge">'+t.subtasks.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(attBoxOpen?' active':'')+'" data-info-att-toggle-box title="첨부파일" aria-label="첨부파일">'+icoClipSvg+(t.attachments.length?'<span class="tt-icon-badge">'+t.attachments.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(t.isNote?' note-on':'')+'" data-info-toggle-note title="'+(t.isNote?'할 일로 변환':'노트로 변환')+'" aria-label="'+(t.isNote?'할 일로 변환':'노트로 변환')+'">'+icoNoteSvg+'</button></div><div class="tt-bottom-right"><button type="button" class="tt-del-btn" data-info-delete>삭제</button>'+(isInline?'':'<button type="button" class="tt-close-btn" data-close>닫기</button>')+'</div></div>';
 
     const panelHtml=topBarHtml+listSectionHtml+schedHtml+gtdInfoHtml
