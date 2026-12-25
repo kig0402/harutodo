@@ -3,7 +3,7 @@
   let getState = () => ({});
 
   const STATE_KEY = 'haru-journal-ui-v1';
-  let mode = 'daily'; // 'daily' | 'weekly' | 'monthly' | 'yearly'
+  let mode = 'daily'; // 'daily' | 'weekly' | 'monthly' | 'yearly' | 'past'
   let cursorDate = ''; // YYYY-MM-DD
   let catFilter = ''; // '' | 'work' | 'personal'
   let starFilter = 0; // 0 | 1 | 2 | 3
@@ -17,7 +17,7 @@
   function loadUiState(){
     try{
       const raw = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
-      if(['daily','weekly','monthly','yearly'].includes(raw.mode)) mode = raw.mode;
+      if(['daily','weekly','monthly','yearly','past'].includes(raw.mode)) mode = raw.mode;
       if(raw.draftCategory === 'work' || raw.draftCategory === 'personal') draftCategory = raw.draftCategory;
     }catch(_){}
   }
@@ -63,7 +63,7 @@
     return toYmd(d);
   }
   function shiftCursor(ymd, m, dir){
-    if(m === 'daily') return addDays(ymd, dir);
+    if(m === 'daily' || m === 'past') return addDays(ymd, dir);
     if(m === 'weekly') return addDays(ymd, dir * 7);
     if(m === 'monthly') return addMonths(ymd, dir);
     return addYears(ymd, dir);
@@ -798,10 +798,92 @@
     </div>`;
   }
 
+  function renderPastViewHtml(targetDate, todayKey){
+    const st = getState();
+    const esc = st.esc || (s => String(s || ''));
+    const mmdd = String(targetDate || '').slice(5, 10);
+    const tDate = parseYmd(targetDate);
+    const mNum = tDate.getMonth() + 1;
+    const dNum = tDate.getDate();
+    const curYear = parseYmd(todayKey).getFullYear();
+    const map = getLogsMap();
+    const hasFilter = Boolean(catFilter || starFilter);
+
+    const groups = [];
+    Object.keys(map)
+      .filter(ymd => ymd.length >= 10 && ymd.slice(5, 10) === mmdd)
+      .sort()
+      .reverse()
+      .forEach(ymd => {
+        const rawLogs = Array.isArray(map[ymd]) ? map[ymd] : [];
+        const filtered = rawLogs.filter(matchesFilter);
+        if(!filtered.length) return;
+        const y = Number(ymd.slice(0, 4)) || 0;
+        groups.push({ ymd, year: y, items: filtered });
+      });
+
+    const totalItems = groups.reduce((acc, g) => acc + g.items.length, 0);
+    const filterDesc = [catFilter === 'work' ? '업무' : catFilter === 'personal' ? '개인' : '', starFilter ? starsText(starFilter) : ''].filter(Boolean).join(' · ');
+
+    const summaryHtml = groups.length
+      ? `<div class="journal-past-summary">
+          <span class="journal-past-summary-txt">🕰️ <b>${mNum}월 ${dNum}일</b>의 기록 · <b>${groups.length}개 연도</b> · 총 <b>${totalItems}건</b></span>
+          ${hasFilter ? '<button type="button" class="journal-link-btn" data-j-clear-filter>필터 해제</button>' : ''}
+        </div>`
+      : '';
+
+    const cardsHtml = groups.length ? groups.map(g => {
+      const diff = curYear - g.year;
+      let relBadge = '';
+      if(diff === 0) relBadge = '<span class="jpast-rel is-now">올해</span>';
+      else if(diff > 0) relBadge = `<span class="jpast-rel">${diff}년 전</span>`;
+      else relBadge = `<span class="jpast-rel is-future">${Math.abs(diff)}년 후</span>`;
+      const dow = parseYmd(g.ymd).getDay();
+      const dowCls = dow === 0 ? ' is-sun' : dow === 6 ? ' is-sat' : '';
+
+      const linesHtml = g.items.map(item => {
+        const isWork = item.category !== 'personal';
+        const sVal = Number(item.stars) || 1;
+        return `<div class="journal-log-line" data-j-open-detail="${esc(item.id)}" data-j-date="${esc(g.ymd)}" role="button" tabindex="0">
+          <span class="jcat-badge ${isWork?'work':'personal'}">${isWork?'업무':'개인'}</span>
+          <span class="journal-log-text">${esc(item.text)}</span>
+          <span class="jstar-btn s${sVal}">${starsText(sVal)}</span>
+        </div>`;
+      }).join('');
+
+      return `<section class="journal-past-year-card${diff === 0 ? ' is-this-year' : ''}">
+        <div class="journal-past-year-head" data-j-jump-day="${esc(g.ymd)}" role="button" tabindex="0">
+          <div class="journal-past-year-left">
+            <span class="jpast-year">${g.year}년</span>
+            ${relBadge}
+            <span class="jpast-dow${dowCls}">${DOW_KO[dow]}요일</span>
+          </div>
+          <span class="journal-week-cnt">${g.items.length}건 ›</span>
+        </div>
+        <div class="journal-week-log-list">${linesHtml}</div>
+      </section>`;
+    }).join('') : `<section class="journal-card journal-past-empty-card">
+      <div class="journal-past-empty-ico">🕰️</div>
+      <div class="journal-past-empty-title">${mNum}월 ${dNum}일에 ${hasFilter ? `조건(${esc(filterDesc)})에 맞는 ` : ''}기록이 없어요</div>
+      <div class="journal-past-empty-sub">좌우로 스와이프해 과거의 어제·그저께 기록도 둘러보세요.</div>
+      <div class="journal-past-empty-actions">
+        ${hasFilter ? '<button type="button" class="journal-link-btn" data-j-clear-filter>필터 해제</button>' : ''}
+        <button type="button" class="journal-past-write-btn" data-j-jump-day="${esc(targetDate)}">${targetDate === todayKey ? '오늘 기록 작성하기' : `${mNum}월 ${dNum}일 일간으로`}</button>
+      </div>
+    </section>`;
+
+    return `<div class="journal-past-wrap">
+      ${renderFilterChipsHtml()}
+      ${summaryHtml}
+      <div class="journal-past-list">${cardsHtml}</div>
+    </div>`;
+  }
+
   function renderPanelBody(targetDate, todayKey, readonly){
     if(mode === 'daily') return renderDailyViewHtml(targetDate, todayKey, readonly);
     if(mode === 'weekly') return renderWeeklyViewHtml(targetDate, todayKey);
     if(mode === 'monthly') return renderMonthlyViewHtml(targetDate, todayKey, readonly);
+    if(mode === 'past') return renderPastViewHtml(targetDate, todayKey);
     return renderYearlyViewHtml(targetDate);
   }
 
@@ -839,7 +921,7 @@
     }).join('');
   }
 
-  function getPeriodHeading(targetDate){
+  function getPeriodHeading(targetDate, todayKey){
     if(mode === 'daily') return fmtDateFull(targetDate);
     if(mode === 'weekly'){
       const days = getWeekRange(targetDate);
@@ -849,6 +931,13 @@
     if(mode === 'monthly'){
       const d = parseYmd(targetDate);
       return `${d.getFullYear()}년 ${d.getMonth()+1}월`;
+    }
+    if(mode === 'past'){
+      const d = parseYmd(targetDate);
+      const mmdd = targetDate.slice(5, 10);
+      const todayMmdd = todayKey ? todayKey.slice(5, 10) : '';
+      const suffix = mmdd === todayMmdd ? ' · 과거의 오늘' : ' · 과거 기록';
+      return `${d.getMonth()+1}월 ${d.getDate()}일${suffix}`;
     }
     const d = parseYmd(targetDate);
     return `${d.getFullYear()}년`;
@@ -867,7 +956,8 @@
       { id: 'daily', label: '일간' },
       { id: 'weekly', label: '주간' },
       { id: 'monthly', label: '월간' },
-      { id: 'yearly', label: '연간' }
+      { id: 'yearly', label: '연간' },
+      { id: 'past', label: '과거' }
     ];
 
     const prevDate = shiftCursor(cursorDate, mode, -1);
@@ -897,7 +987,7 @@
 
         <div class="journal-period-nav">
           <button type="button" class="journal-nav-arrow" data-j-step="-1" aria-label="이전 기간">‹</button>
-          <div class="journal-period-label">${getPeriodHeading(cursorDate)}</div>
+          <div class="journal-period-label">${getPeriodHeading(cursorDate, todayKey)}</div>
           <button type="button" class="journal-nav-arrow" data-j-step="1" aria-label="다음 기간">›</button>
         </div>
       </div>
