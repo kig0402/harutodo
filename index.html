@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=448">
+<link rel="stylesheet" href="./styles.css?v=449">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=448"></script>
-<script src="./journal.js?v=448"></script>
-<script src="./ai.js?v=448"></script>
+<script src="./stats.js?v=449"></script>
+<script src="./journal.js?v=449"></script>
+<script src="./ai.js?v=449"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -5965,10 +5965,47 @@ function watchaPediaSearchUrl(query){
   const q=getWatchaSearchQuery(query);
   return 'https://pedia.watcha.com/ko/search'+(q?('?query='+encodeURIComponent(q)):'');
 }
+function copyWatchaQuery(text){
+  const str=String(text==null?'':text);
+  if(!str)return false;
+  let ok=false;
+  // 1) Synchronous hidden-textarea copy first: runs inside the tap gesture and finishes before Android switches to the Watcha app.
+  //    (navigator.clipboard is async and can reject inside a WebView without focus, so this is the WebView-safe path.)
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=str;
+    ta.setAttribute('readonly','');
+    ta.setAttribute('aria-hidden','true');
+    ta.setAttribute('tabindex','-1');
+    ta.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none';
+    document.body.appendChild(ta);
+    const prev=document.activeElement;
+    try{ta.focus({preventScroll:true})}catch(_){ta.focus()}
+    ta.select();
+    try{ta.setSelectionRange(0,str.length)}catch(_){}
+    ok=document.execCommand('copy')===true;
+    ta.remove();
+    if(prev&&prev!==document.body&&typeof prev.focus==='function'){
+      try{prev.focus({preventScroll:true})}catch(_){}
+    }
+  }catch(_){ok=false}
+  // 2) Modern Clipboard API when available (preferred on web/PWA); fire-and-forget so it never delays opening Watcha.
+  try{
+    if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+      const p=navigator.clipboard.writeText(str);
+      if(p&&typeof p.catch==='function')p.catch(()=>{});
+      ok=true;
+    }
+  }catch(_){}
+  return ok;
+}
 function openWatchaPedia(query){
   const q=getWatchaSearchQuery(query);
   if(!q){showNotice('검색할 제목이 비어 있어요.');return false;}
   const url=watchaPediaSearchUrl(q);
+  const copied=copyWatchaQuery(q);
+  const shown=q.length>16?(q.slice(0,15)+'…'):q;
+  showNotice(copied?('「'+shown+'」 복사됨 · 왓챠피디아에서 붙여넣기'):('제목을 복사하지 못했어요 · 왓챠피디아에서 “'+shown+'” 검색'));
   try{
     if(window.HaruNative&&typeof window.HaruNative.openExternalUrl==='function'){
       if(window.HaruNative.openExternalUrl(url))return true;
@@ -9998,7 +10035,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v448')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v449')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
