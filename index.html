@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=446">
+<link rel="stylesheet" href="./styles.css?v=447">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=446"></script>
-<script src="./journal.js?v=446"></script>
-<script src="./ai.js?v=446"></script>
+<script src="./stats.js?v=447"></script>
+<script src="./journal.js?v=447"></script>
+<script src="./ai.js?v=447"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -4391,7 +4391,10 @@ function mountTaskDetailPanel(container,id,opts={}){
     const icoProjSvg='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
 
     const topBarHtml='<div class="tt-detail-top"><button type="button" class="tt-list-btn" data-info-list-edit title="눌러서 목록 변경"><span>'+curListIcon+'</span><span>'+esc(curList.title)+'</span><span class="tt-list-chev">↕</span></button><div class="tt-top-actions"><button type="button" class="tt-icon-btn'+(t.starred?' star-on':'')+'" data-info-star title="중요 별표" aria-label="중요 별표">'+starSvg+'</button><button type="button" class="tt-icon-btn'+(curProj?' active':'')+'" data-info-proj-edit title="'+(curProj?('프로젝트: '+esc(curProj.title)):'프로젝트에 넣기')+'" aria-label="프로젝트">'+icoProjSvg+'</button><button type="button" class="tt-icon-btn" data-info-priority-edit title="중요도 · '+esc(priorityLabel(t.priority))+'" aria-label="중요도 변경">'+flagSvg(t.priority,18)+'</button><button type="button" class="tt-icon-btn'+(getTaskMapQuery(t)?' map-on':'')+'" data-info-map title="'+(esc(getTaskMapQuery(t)||t.title||'네이버지도')+' · 네이버지도 열기')+'" aria-label="네이버지도에서 검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></button></div></div>';
-    const schedHtml='<div class="tt-schedule-row"><div class="tt-schedule-main"><button type="button" class="tt-date-btn'+(t.date?(overdue?' late':''):' empty')+'" data-tap-edit="date">📅 '+esc(dateLabel)+(overdue?' · 지연':'')+'</button><button type="button" class="tt-time-btn'+(t.time?'':' empty')+'" data-tap-edit="time">'+(t.time?('⏰ '+esc(t.time)):'+ 시간')+'</button></div><button type="button" class="tt-rep-btn'+(rep?' has-rep':'')+'" data-tap-edit="repeat">'+(rep?(esc(rep)+' ↻'):'반복 없음 ↻')+'</button></div>';
+    const watchaInList=isWatchaPediaListTask(t);
+    const watchaQuery=getWatchaSearchQuery(t.title);
+    const watchaBtnHtml=watchaInList?'<a class="tt-watcha-btn" data-info-watcha href="'+esc(watchaPediaSearchUrl(watchaQuery))+'" target="_blank" rel="noopener noreferrer" title="'+esc(watchaQuery?('왓챠피디아에서 검색: '+watchaQuery):'왓챠피디아에서 검색')+'" aria-label="'+esc(watchaQuery?('왓챠피디아에서 검색: '+watchaQuery):'왓챠피디아에서 검색')+'"'+(watchaQuery?'':' hidden')+'>왓챠피디아 <span class="tt-watcha-arrow" aria-hidden="true">↗</span></a>':'';
+    const schedHtml='<div class="tt-schedule-row"><div class="tt-schedule-main"><button type="button" class="tt-date-btn'+(t.date?(overdue?' late':''):' empty')+'" data-tap-edit="date">📅 '+esc(dateLabel)+(overdue?' · 지연':'')+'</button><button type="button" class="tt-time-btn'+(t.time?'':' empty')+'" data-tap-edit="time">'+(t.time?('⏰ '+esc(t.time)):'+ 시간')+'</button>'+watchaBtnHtml+'</div><button type="button" class="tt-rep-btn'+(rep?' has-rep':'')+'" data-tap-edit="repeat">'+(rep?(esc(rep)+' ↻'):'반복 없음 ↻')+'</button></div>';
     const bottomBarHtml='<div class="tt-bottom-bar"><div class="tt-bottom-icons"><button type="button" class="tt-icon-btn'+(tagEditOpen?' active':'')+'" data-info-tag-edit title="태그 지정" aria-label="태그 지정">'+icoTagSvg+'</button><button type="button" class="tt-icon-btn'+(subBoxOpen?' active':'')+'" data-info-sub-toggle-box title="하위 할 일" aria-label="하위 할 일">'+icoSubSvg+(t.subtasks.length?'<span class="tt-icon-badge">'+t.subtasks.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(attBoxOpen?' active':'')+'" data-info-att-toggle-box title="첨부파일" aria-label="첨부파일">'+icoClipSvg+(t.attachments.length?'<span class="tt-icon-badge">'+t.attachments.length+'</span>':'')+'</button><button type="button" class="tt-icon-btn'+(t.isNote?' note-on':'')+'" data-info-toggle-note title="'+(t.isNote?'할 일로 변환':'노트로 변환')+'" aria-label="'+(t.isNote?'할 일로 변환':'노트로 변환')+'">'+icoNoteSvg+'</button></div><div class="tt-bottom-right"><button type="button" class="tt-del-btn" data-info-delete>삭제</button>'+(isInline?'':'<button type="button" class="tt-close-btn" data-close>닫기</button>')+'</div></div>';
 
     const panelHtml=topBarHtml+listSectionHtml+schedHtml
@@ -4437,7 +4440,7 @@ function mountTaskDetailPanel(container,id,opts={}){
       const fitTitle=()=>{inlineTitleInp.style.height='auto';inlineTitleInp.style.height=inlineTitleInp.scrollHeight+'px'};
       fitTitle();
       requestAnimationFrame(fitTitle);
-      inlineTitleInp.oninput=fitTitle;
+      inlineTitleInp.oninput=()=>{fitTitle();syncWatchaBtn()};
       inlineTitleInp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inlineTitleInp.blur()}};
       inlineTitleInp.onblur=()=>{
         const nextVal=inlineTitleInp.value.trim();
@@ -4452,6 +4455,30 @@ function mountTaskDetailPanel(container,id,opts={}){
         }
       };
     }
+    const watchaBtn=back.querySelector('[data-info-watcha]');
+    const syncWatchaBtn=()=>{
+      const btn=back.querySelector('[data-info-watcha]');
+      if(!btn)return;
+      const q=getWatchaSearchQuery(inlineTitleInp?inlineTitleInp.value:t.title);
+      if(q){
+        btn.hidden=false;
+        btn.href=watchaPediaSearchUrl(q);
+        btn.title='왓챠피디아에서 검색: '+q;
+        btn.setAttribute('aria-label','왓챠피디아에서 검색: '+q);
+      }else{
+        btn.hidden=true;
+        btn.removeAttribute('href');
+        btn.title='왓챠피디아에서 검색';
+        btn.setAttribute('aria-label','왓챠피디아에서 검색');
+      }
+    };
+    if(watchaBtn)watchaBtn.onclick=e=>{
+      e.preventDefault();
+      e.stopPropagation();
+      const q=getWatchaSearchQuery(inlineTitleInp?inlineTitleInp.value:t.title);
+      openWatchaPedia(q);
+    };
+    syncWatchaBtn();
     const infoDelBtn=back.querySelector('[data-info-delete]');
     if(infoDelBtn)infoDelBtn.onclick=()=>{confirmDeleteTask(t.id,()=>{if(!isInline&&back.isConnected)back.remove();render()})};
     const descBoxBtn=back.querySelector('[data-info-desc-toggle-box]');
@@ -5908,6 +5935,50 @@ function taskMapLinkHtml(t,cls){
   const q=getTaskMapQuery(t);
   if(!q)return '';
   return '<a class="'+(cls||'task-map-link')+'" href="'+esc(naverMapSearchUrl(q))+'" target="_blank" rel="noopener noreferrer" data-map-link="1" onclick="event.stopPropagation()" title="'+esc(q)+' 네이버지도에서 보기">📍 지도</a>';
+}
+function normalizeWatchaListTitle(title){
+  return String(title||'').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+}
+function isWatchaPediaListTitle(title){
+  const n=normalizeWatchaListTitle(title);
+  return n==='책영화'||n==='영화책'||n==='책과영화'||n==='영화와책';
+}
+function isWatchaPediaListTask(t){
+  if(!t)return false;
+  if(isWatchaPediaListTitle(getTaskListTitle(t)))return true;
+  if(!t.googleListId){
+    const proj=projects.find(p=>Array.isArray(p.nodes)&&p.nodes.some(n=>n.type==='task'&&n.taskId===t.id));
+    if(proj&&proj.listId){
+      const plst=getOrderedTaskLists().find(l=>l.id===proj.listId);
+      if(plst&&isWatchaPediaListTitle(plst.title))return true;
+    }
+  }
+  return false;
+}
+function getWatchaSearchQuery(rawTitle){
+  let s=String(rawTitle==null?'':rawTitle).replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,' ').trim();
+  s=s.replace(/^(?:[\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]|[\u{1F000}-\u{1FAFF}])+\s*/u,'').trim();
+  return s;
+}
+function watchaPediaSearchUrl(query){
+  const q=getWatchaSearchQuery(query);
+  return 'https://pedia.watcha.com/ko/search'+(q?('?query='+encodeURIComponent(q)):'');
+}
+function openWatchaPedia(query){
+  const q=getWatchaSearchQuery(query);
+  if(!q){showNotice('검색할 제목이 비어 있어요.');return false;}
+  const url=watchaPediaSearchUrl(q);
+  try{
+    if(window.HaruNative&&typeof window.HaruNative.openExternalUrl==='function'){
+      if(window.HaruNative.openExternalUrl(url))return true;
+    }
+  }catch(_){}
+  try{
+    const a=document.createElement('a');
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+    document.body.appendChild(a);a.click();a.remove();
+  }catch(_){location.href=url;}
+  return true;
 }
 function addTasksBulk(items){
   if(!Array.isArray(items)||!items.length)return 0;
@@ -9926,7 +9997,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v446')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v447')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();

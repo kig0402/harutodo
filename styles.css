@@ -996,6 +996,13 @@ html.dark .tt-icon-btn.map-on{color:#6ee7b7;background:rgba(3,199,90,.2)}
 html.dark .tt-date-btn,html.dark .tt-time-btn{color:#f59e0b}
 html.dark .tt-date-btn.empty,html.dark .tt-time-btn.empty{color:#7f8ea3}
 html.dark .tt-date-btn.late{color:#f87171}
+.tt-watcha-btn{display:inline-flex;align-items:center;gap:3px;flex:none;white-space:nowrap;margin-left:auto;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,5,88,.32);background:rgba(255,5,88,.08);color:#e30b55;font-size:12px;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.tt-watcha-btn:hover,.tt-watcha-btn:active{background:rgba(255,5,88,.16);border-color:rgba(255,5,88,.5)}
+.tt-watcha-btn[hidden]{display:none}
+.tt-watcha-arrow{font-size:11px;line-height:1;opacity:.85}
+html.dark .tt-watcha-btn{background:rgba(255,5,88,.2);border-color:rgba(255,120,160,.42);color:#ff9ab8}
+html.dark .tt-watcha-btn:hover,html.dark .tt-watcha-btn:active{background:rgba(255,5,88,.3)}
+@media (max-width:380px){.tt-watcha-btn{padding:4px 8px;font-size:11.5px}}
 .tt-title-main{font-size:19px;font-weight:750;line-height:1.38;color:var(--ink);margin:2px 0 8px;cursor:pointer;word-break:break-word}
 .tt-title-main.done{text-decoration:line-through;color:var(--muted)}
 .modal textarea.tt-title-inp,.pc-task-detail-card textarea.tt-title-inp,textarea.tt-title-inp{width:100%!important;box-sizing:border-box!important;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;font-family:inherit!important;font-size:19px!important;font-weight:750!important;line-height:1.38!important;color:var(--ink)!important;margin:2px 0 8px!important;padding:0!important;min-height:0!important;resize:none!important;overflow:hidden!important;word-break:break-word!important;display:block!important}
