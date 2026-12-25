@@ -3753,7 +3753,7 @@ function calendarView(){
 function isUserTyping(){if(document.querySelector('.modal-back'))return true;const active=document.activeElement;if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA'||active.tagName==='SELECT'))return true;const inputs=document.querySelectorAll('.composer [name="task"]');for(const input of inputs){if(input.value&&input.value.trim().length>0)return true}return false}
 let pendingBackgroundRender=false;
 function requestBackgroundRender(){if(isUserTyping()){pendingBackgroundRender=true;const active=document.activeElement;if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA')){const onBlur=()=>{active.removeEventListener('blur',onBlur);setTimeout(()=>{if(pendingBackgroundRender&&!isUserTyping()){pendingBackgroundRender=false;render()}},150)};active.addEventListener('blur',onBlur)}return}pendingBackgroundRender=false;render()}
-function taskFingerprint(list){return JSON.stringify((list||[]).map(t=>[t.id,t.title,t.description||'',t.date||'',t.time||'',t.repeat||'',t.done,t.completedAt||'',!!t.starred,t.priority||'',!!t.isNote,t.remindOffset||0,t.tags||[],t.subtasks||[],t.attachments||[],t.googleTaskId||'',t.googleListId||'']))}
+function taskFingerprint(list){return JSON.stringify((list||[]).map(t=>[t.id,t.title,t.description||'',t.date||'',t.time||'',t.repeat||'',t.done,t.completedAt||'',!!t.starred,t.priority||'',!!t.isNote,t.remindOffset||0,t.tags||[],t.subtasks||[],t.attachments||[],t.googleTaskId||'',t.googleListId||'',t.gtdBucket||'',t.waitingFor||'']))}
 const LIST_ICON_PRESETS=['📋','🏢','🏫','🏡','📖','🎬','🚗','🎁','🛒','📚','📙','📝','💼','💻','⭐','🎯','💪','🏃','✈️','🍽️','☕','🎵','🎨','📷','💰','🌱','🐾','🏥','🎓','❤️'];
 function getListIcon(lst){
   if(lst&&listIcons&&listIcons[lst.id])return listIcons[lst.id];
