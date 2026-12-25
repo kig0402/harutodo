@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=447">
+<link rel="stylesheet" href="./styles.css?v=448">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=447"></script>
-<script src="./journal.js?v=447"></script>
-<script src="./ai.js?v=447"></script>
+<script src="./stats.js?v=448"></script>
+<script src="./journal.js?v=448"></script>
+<script src="./ai.js?v=448"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -3509,7 +3509,8 @@ function calendarView(){
       const hol=getKoreanHoliday(pDk);
       const lunarTxt=showLunar?('음 '+getLunarLabel(pDk)):'';
       const heroCls='cal-day-hero-left'+(isToday?' today':'')+(wd===0?' sun':'')+(wd===6?' sat':'')+(hol?' hol':'');
-      return '<div class="cal-day-hero"><div class="'+heroCls+'" data-cal-day-add="'+pDk+'" title="이 날짜에 일정·할 일 추가"><span class="cal-day-hero-num">'+dObj.getDate()+'</span><div class="cal-day-hero-meta"><span class="cal-day-hero-wd">'+wdFull[wd]+(hol?'<span class="cal-day-hero-hol">'+esc(hol)+'</span>':'')+renderWeatherBadge(pDk,false)+'</span><span class="cal-day-hero-sub">'+dObj.getFullYear()+'.'+String(dObj.getMonth()+1).padStart(2,'0')+'.'+String(dObj.getDate()).padStart(2,'0')+(lunarTxt?(' · '+lunarTxt):'')+'</span></div></div><div class="cal-day-hero-nav"><button type="button" data-cal-day-nav="-1" aria-label="이전 날">‹</button><button type="button" data-cal-today aria-label="오늘">오늘</button><button type="button" data-cal-day-nav="1" aria-label="다음 날">›</button></div></div>';
+      const weatherHtml=renderWeatherBadge(pDk,false);
+      return '<div class="cal-day-hero"><div class="'+heroCls+'" data-cal-day-add="'+pDk+'" title="이 날짜에 일정·할 일 추가"><span class="cal-day-hero-num">'+dObj.getDate()+'</span><div class="cal-day-hero-meta"><span class="cal-day-hero-wd"><span class="cal-day-hero-wd-txt">'+wdFull[wd]+'</span>'+(hol?'<span class="cal-day-hero-hol">'+esc(hol)+'</span>':'')+'</span><span class="cal-day-hero-sub">'+dObj.getFullYear()+'.'+String(dObj.getMonth()+1).padStart(2,'0')+'.'+String(dObj.getDate()).padStart(2,'0')+(lunarTxt?(' · '+lunarTxt):'')+'</span></div></div><div class="cal-day-hero-right">'+(weatherHtml?'<div class="cal-day-hero-weather">'+weatherHtml+'</div>':'')+'<div class="cal-day-hero-nav"><button type="button" data-cal-day-nav="-1" aria-label="이전 날">‹</button><button type="button" data-cal-today aria-label="오늘">오늘</button><button type="button" data-cal-day-nav="1" aria-label="다음 날">›</button></div></div></div>';
     };
     const titleTxt=centerObj.getFullYear()+'년 '+(centerObj.getMonth()+1)+'월';
     const dayFabHtml='<button type="button" class="cal-day-fab" data-cal-day-add="'+dk+'" aria-label="종일 일정·할 일 추가" title="일정·할 일 추가"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>';
@@ -9997,7 +9998,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyPend
 window.addEventListener('focus',()=>{applyPendingWidgetCompletions();checkPendingNativeShare()});
 })();
 if('serviceWorker' in navigator){
-  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v447')caches.delete(k)}))}}catch(_){}
+  try{if(window.caches){caches.keys().then(keys=>keys.forEach(k=>{if(k!=='haru-mobile-v448')caches.delete(k)}))}}catch(_){}
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       reg.update();
