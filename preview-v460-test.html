@@ -333,12 +333,12 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
         ev.defaultPrevented===false && task.classList.contains('task-dragging') && dt.getData('text/plain')===task.dataset.taskId,
         'defaultPrevented='+ev.defaultPrevented+' taskDragging='+task.classList.contains('task-dragging')+' data='+dt.getData('text/plain')+' id='+task.dataset.taskId);
     const sb=qSc().scrollTop;
-    task.dispatchEvent(new W.DragEvent('dragover',{bubbles:true,cancelable:true,clientY:Math.round(B.bottom-120),clientX:sx}));
+    task.dispatchEvent(new W.DragEvent('dragover',{bubbles:true,cancelable:true,clientY:Math.round(B.bottom-120),clientX:sx,dataTransfer:new W.DataTransfer()}));
     const t0=performance.now();
     while(performance.now()-t0<650){ await sleep(60); }
     const sa=qSc().scrollTop;
     add('desktop mouse drag auto-scroll DOWN (dragover at bottom-120)', sa-sb>100, 'scrollTop '+sb+' -> '+sa+' (delta '+(sa-sb)+'px in 650ms)');
-    task.dispatchEvent(new W.DragEvent('dragover',{bubbles:true,cancelable:true,clientY:Math.round(B.top+120),clientX:sx}));
+    task.dispatchEvent(new W.DragEvent('dragover',{bubbles:true,cancelable:true,clientY:Math.round(B.top+120),clientX:sx,dataTransfer:new W.DataTransfer()}));
     const sb2=qSc().scrollTop; const t1=performance.now();
     while(performance.now()-t1<550){ await sleep(60); }
     const sa2=qSc().scrollTop;
@@ -365,7 +365,10 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
   // =========================================================== suite: colors (touch=1)
   if(suite==='colors'){
     sc=qSc(); sc.scrollTop=0; await sleep(150);
-    const B=visBounds();
+    let B=visBounds();
+    const gsC=getGroups();
+    if(gsC.length>=3){ sc.scrollTop += Math.round(gsC[2].getBoundingClientRect().top - (B.bottom - 70)); await sleep(180); }
+    B=visBounds();
     const task=pickTask(B.top+25,B.top+175);
     if(task){
       const tr=task.getBoundingClientRect();
