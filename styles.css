@@ -241,10 +241,10 @@ body.is-task-dragging,body.is-task-dragging *{user-select:none!important;-webkit
 .cal-events-today-block{margin:14px 0 16px;background:#f7f9fc;border:1px solid #e6ebf4;border-radius:12px;padding:11px 13px}
 .cal-events-header{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:750;color:#3b4963;margin-bottom:8px}
 .cal-events-header small{font-size:11px;color:#7a869a;font-weight:600}
-.cal-event-card{display:flex;align-items:center;gap:8px;background:#ffffff;border:1px solid #e6ebf4;border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:13px;color:#1c1e21}
+.cal-event-card{display:flex;align-items:center;gap:8px;background:#ffffff;border:1px solid #e6ebf4;border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:13px;color:#1c1e21;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 .cal-event-card:last-child{margin-bottom:0}
-.cal-event-badge{font-size:10px;background:#eef4ff;color:#1f6feb;font-weight:700;padding:2px 6px;border-radius:4px;flex:none}
-.cal-event-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px;color:#1c1e21}
+.cal-event-badge{font-size:10px;background:#eef4ff;color:#1f6feb;font-weight:700;padding:2px 6px;border-radius:4px;flex:none;white-space:nowrap}
+.cal-event-title{flex:1 1 0%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px;color:#1c1e21}
 .cal-month-title-btn{border:0;background:transparent;font:inherit;font-size:21px;font-weight:750;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;margin-left:-6px;border-radius:9px;transition:background .12s;white-space:nowrap}
 .cal-month-title-btn:hover{background:rgba(127,127,127,.1)}
 @media(min-width:681px){.cal-month-title-btn{font-size:27px;font-weight:800;letter-spacing:-.5px}}
@@ -257,9 +257,9 @@ body.is-task-dragging,body.is-task-dragging *{user-select:none!important;-webkit
 .month-picker-btn.today{border-color:var(--green);color:var(--green)}
 .month-picker-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
 .done-time-meta{color:var(--green);font-weight:600;background:rgba(69,107,84,.1);padding:1px 6px;border-radius:5px;font-size:11px}
-.cal-event-time{font-size:11px;color:#7a828e;flex:none}
-.next-events-wrap{margin-bottom:7px;display:grid;gap:5px}
-.next-event-card{display:flex;align-items:center;gap:7px;background:#f7f9fc;border:1px solid #e6ebf4;border-radius:9px;padding:7px 10px;font-size:13px;color:#1c1e21}
+.cal-event-time{font-size:11px;color:#7a828e;flex:none;white-space:nowrap}
+.next-events-wrap{margin-bottom:7px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.next-event-card{display:flex;align-items:center;gap:7px;background:#f7f9fc;border:1px solid #e6ebf4;border-radius:9px;padding:7px 10px;font-size:13px;color:#1c1e21;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 .cal-event-pill{font-size:12.5px;line-height:1.3;padding:2.5px 6px;border-radius:4px;background:#eef4ff;color:#1f6feb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-weight:600}
 @media(max-width:680px){.cal-event-pill{font-size:10px;line-height:1.25;padding:1.5px 4px}}
 .untagged-task-card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
