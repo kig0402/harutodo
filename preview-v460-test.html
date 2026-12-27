@@ -90,7 +90,7 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
   if(!navBtn){add('app boot', false, 'next nav button not found'); out.done=true; pub(); return;}
   navBtn.click();
   for(let i=0;i<40 && !D.querySelector('.forecast-scroll-area');i++) await sleep(100);
-  await sleep(500);
+  await sleep(1600);
 
   // always re-query after any render() (render replaces #app DOM)
   const qSc=()=>D.querySelector('.forecast-scroll-area');
@@ -162,9 +162,14 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
     sc.scrollTop=0; await sleep(120);
     let B=visBounds();
     let gs=getGroups();
-    if(gs.length>=3){
-      sc.scrollTop += Math.round(gs[2].getBoundingClientRect().top - (B.bottom - 70));
-      await sleep(180);
+    for(let attempt=0; attempt<4; attempt++){
+      B=visBounds(); gs=getGroups();
+      if(gs.length<3) break;
+      const r2=gs[2].getBoundingClientRect();
+      const target=B.bottom-110;
+      if(Math.abs(r2.top-target)<=4) break;
+      sc.scrollTop += Math.round(r2.top-target);
+      await sleep(260);
     }
     B=visBounds(); gs=getGroups();
     out.layoutAtStart={scrollTop:Math.round(sc.scrollTop),bounds:B,groups:gs.map(g=>{const r=g.getBoundingClientRect();return g.dataset.groupDate+':'+Math.round(r.top)+'-'+Math.round(r.bottom)})};
@@ -214,9 +219,9 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
       // move finger onto another date group (group 3 near bottom)
       B=visBounds();
       const others=getGroups().filter(g=>g!==taskA.closest('.next-date-group'));
-      const gOther=others.find(g=>{const r=g.getBoundingClientRect(); return r.top>=B.top+10 && r.top<=B.bottom-24;});
+      const gOther=others.find(g=>{const r=g.getBoundingClientRect(); return r.top>=B.top+10 && r.top<=B.bottom-30;});
       const gOtherDate=gOther?gOther.dataset.groupDate:'';
-      const ty2=gOther?Math.round(Math.min(B.bottom-12,gOther.getBoundingClientRect().top+30)):Math.round(B.top+240);
+      const ty2=gOther?Math.round(Math.min(B.bottom-12, Math.max(B.top+30, gOther.getBoundingClientRect().top+30))):Math.round(B.top+240);
       tMove(taskA,sx,ty2);
       await sleep(90);
       const gh1=D.querySelector('.task-drag-ghost');
