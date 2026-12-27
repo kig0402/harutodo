@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>harutodo v461 preview harness (temp, not for merge)</title>
+<style>
+  html,body{margin:0;padding:0;background:#3a3f4b;font-family:system-ui,sans-serif}
+  #wrap{position:absolute;left:0;top:0}
+  iframe{display:block;border:0;background:#fff}
+  #hint{position:fixed;right:8px;top:8px;color:#fff;font-size:12px;opacity:.7}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="frame"></iframe></div>
+<div id="hint">v461 preview</div>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search);
+  const W=Number(q.get('w')||390), H=Number(q.get('h')||844);
+  const theme=q.get('theme')==='light'?'light':'dark';
+  const inboxN=q.has('inbox')?Number(q.get('inbox')):3;
+  const allOn=q.get('all')==='1';
+  const autoView=q.get('view')||'today';
+  const autoSettings=q.get('settings')==='1';
+  const seed=q.get('seed')!=='0';
+  const pad=(n)=>String(n).padStart(2,'0');
+  function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  const now=new Date();
+  const today=dk(now);
+  const yest=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  const twoAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-2);
+  if(seed){
+    try{localStorage.clear()}catch(_){}
+    localStorage.setItem('haru-theme-v2',theme);
+    localStorage.setItem('haru-deco-theme-v1','none');
+    localStorage.setItem('haru-hide-done-v1','false');
+    localStorage.setItem('haru-today-view-mode-v1','list');
+    localStorage.setItem('haru-list-view-mode-v1','list');
+    localStorage.setItem('haru-tag-view-mode-v1','list');
+    localStorage.setItem('haru-next-view-mode-v1','list');
+    if(allOn)localStorage.setItem('haru-show-all-list-v1','true');
+    localStorage.setItem('haru-google-lists-v1',JSON.stringify([
+      {id:'__default__',title:'기본함',isDefault:true},
+      {id:'list_work',title:'업무'},
+      {id:'list_personal',title:'개인'},
+      {id:'list_books',title:'책 영화'},
+      {id:'list_buy',title:'살 것'}
+    ]));
+    localStorage.setItem('haru-list-order-v1',JSON.stringify(['__default__','list_work','list_personal','list_books','list_buy']));
+    localStorage.setItem('haru-list-icons-v1',JSON.stringify({list_work:'🏢',list_personal:'🏡',list_books:'📖',list_buy:'🎁'}));
+    const base=now.getTime();
+    let seq=0;
+    const mk=(o)=>({id:'t'+(++seq),title:o.title||'',description:o.description||'',date:o.date||'',deadline:o.deadline||'',time:o.time||'',repeat:'',done:Boolean(o.done),completedAt:o.completedAt||'',starred:Boolean(o.starred),priority:o.priority||'',isNote:false,remindOffset:0,locationQuery:'',tags:o.tags||[],subtasks:[],attachments:[],notifiedAt:'',createdAt:base-seq*60000,googleTaskId:'',googleListId:o.googleListId||'',googleUpdated:'',googleSnapshot:'',localUpdated:'',gtdBucket:o.gtdBucket||'',waitingFor:''});
+    const tasks=[];
+    const inboxRows=[
+      {title:'세미나 발표 자료 준비'},
+      {title:'12월 회비 정산하기'},
+      {title:'민지에게 주말 약속 답장하기'},
+      {title:'기획안 초안 보내기',done:true,completedAt:twoAgo.toISOString()}
+    ];
+    inboxRows.slice(0,Math.min(inboxN,3)).concat([inboxRows[3]]).forEach(r=>tasks.push(mk(r)));
+    tasks.push(mk({title:'인셉션 보기',date:today}));
+    tasks.push(mk({title:'채근담 필사하기',date:today,time:'22:00'}));
+    tasks.push(mk({title:'아침 스트레칭',date:today,done:true,completedAt:now.toISOString()}));
+    tasks.push(mk({title:'주간 업무 보고',date:today,googleListId:'list_work',priority:'high'}));
+    tasks.push(mk({title:'회의록 정리',googleListId:'list_work'}));
+    tasks.push(mk({title:'장보기 목록 정리',googleListId:'list_personal'}));
+    tasks.push(mk({title:'새 책 읽기',googleListId:'list_books'}));
+    tasks.push(mk({title:'수리 기사 연락 기다리기',date:today,googleListId:'list_personal',gtdBucket:'waiting'}));
+    tasks.push(mk({title:'제주도 한 달 살기',googleListId:'list_personal',gtdBucket:'someday'}));
+    tasks.push(mk({title:'겨울 패딩 세탁 맡기기',date:yest,googleListId:'list_personal'}));
+    localStorage.setItem('haru-todos-v2',JSON.stringify(tasks));
+    localStorage.setItem('haru-ical-events-cache-v1',JSON.stringify([
+      {id:'ev_today_1',title:'가족과 포항 비학산 자연휴양림',date:today,time:'',endTime:'',isAllDay:true,calType:'personal',calendarId:'personal'},
+      {id:'ev_yest_1',title:'문화관광과 주간 회의',date:dk(yest),time:'10:00',endTime:'11:00',isAllDay:false,calType:'work',calendarId:'work'}
+    ]));
+    localStorage.setItem('haru-projects-v1',JSON.stringify([
+      {id:'proj_1',title:'집 정리',listId:'',nodes:[{id:'n1',text:'옷장 정리',done:false},{id:'n2',text:'책장 정리',done:true}]},
+      {id:'proj_2',title:'연말 결산',listId:'list_work',nodes:[{id:'n3',text:'카드 명세서 확인',done:false}]}
+    ]));
+    localStorage.setItem('haru-tags-v1',JSON.stringify([{id:'tag_work',name:'업무',color:'#8b5cf6'}]));
+  }
+  const frame=document.getElementById('frame');
+  frame.style.width=W+'px';frame.style.height=H+'px';
+  const src='./index.html?v=461&h='+Date.now();
+  frame.addEventListener('load',function(){
+    try{
+      const w=frame.contentWindow;
+      if(autoView==='lists'){w.eval("view='lists';activeListId=null;render();");}
+      if(autoSettings){w.eval("openSettingsModal();");}
+    }catch(e){console.error(e)}
+  });
+  frame.src=src;
+  window.__haruFrame=frame;
+  window.__haruReady=new Promise(function(res){
+    frame.addEventListener('load',function(){
+      setTimeout(function(){try{res(frame.contentWindow.document.querySelector('.view.active,.view')?true:false)}catch(_){res(false)}},500);
+    });
+  });
+  window.addEventListener('message',function(e){});
+})();
+</script>
+</body>
+</html>
