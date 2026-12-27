@@ -336,6 +336,18 @@
     setTimeout(() => document.body.classList.remove('kb-open'), 60);
   }
 
+  function getMode(){ return mode; }
+  function setMode(nextMode){
+    if(!['daily','weekly','monthly','yearly','past'].includes(nextMode)) return false;
+    if(mode === nextMode) return false;
+    flushPendingDrafts();
+    blurActiveInput();
+    mode = nextMode;
+    monthSelectedDay = '';
+    saveUiState();
+    return true;
+  }
+
   function goToday(){
     flushPendingDrafts();
     blurActiveInput();
@@ -1288,6 +1300,8 @@
     },
     renderView,
     bind,
-    goToday
+    goToday,
+    getMode,
+    setMode
   };
 })();
