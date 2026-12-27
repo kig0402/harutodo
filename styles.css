@@ -62,8 +62,12 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .next-date-group.drag-over{background-color:var(--soft);outline:2px dashed var(--green);outline-offset:-2px;box-shadow:0 4px 14px rgba(69,107,84,.15)}
 .next-date-group .date-drop-hint{padding:14px;text-align:center;font-size:13px;color:var(--muted);border:1.5px dashed #dcded6;border-radius:12px;background:#fafbfa;margin:4px 0;transition:all .2s ease}
 .next-date-group.drag-over .date-drop-hint{color:var(--green);border-color:var(--green);background:#fff;font-weight:600}
+html.dark .next-date-group.drag-over{background-color:rgba(45,127,249,.12);outline-color:#4b93ff;box-shadow:none}
+html.dark .next-date-group .date-drop-hint{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.14)}
+html.dark .next-date-group.drag-over .date-drop-hint{color:#8bb8fc;border-color:#4b93ff;background:rgba(45,127,249,.16)}
 .task[draggable="true"]{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-article.task.task-dragging,article.task.task-touch-dragging,.task.postit-card.task-dragging,.task.postit-card.task-touch-dragging{opacity:1!important;background-color:#f3f5f9!important;border:1px dashed #cfd6e0!important;border-radius:10px!important;box-shadow:none!important;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+article.task.task-dragging,article.task.task-touch-dragging,.task.postit-card.task-dragging,.task.postit-card.task-touch-dragging{opacity:1!important;background-color:rgba(15,23,42,.035)!important;border:1px dashed rgba(15,23,42,.16)!important;border-radius:10px!important;box-shadow:none!important;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+html.dark article.task.task-dragging,html.dark article.task.task-touch-dragging,html.dark .task.postit-card.task-dragging,html.dark .task.postit-card.task-touch-dragging{opacity:1!important;background-color:rgba(255,255,255,.045)!important;border:1px dashed rgba(255,255,255,.18)!important;border-radius:10px!important;box-shadow:none!important}
 .task.task-dragging .task-main,.task.task-touch-dragging .task-main,.task.task-dragging>.check,.task.task-touch-dragging>.check,.task.task-dragging>.note-icon,.task.task-touch-dragging>.note-icon,.task.task-dragging>.delete,.task.task-touch-dragging>.delete{opacity:.18}
 .task.task-drop-above{box-shadow:inset 0 2.5px 0 #2d7ff9;translate:0 2px;transition:translate .22s cubic-bezier(0.22, 1, 0.36, 1),box-shadow .18s ease}
 .task.task-drop-below{box-shadow:inset 0 -2.5px 0 #2d7ff9;translate:0 -2px;transition:translate .22s cubic-bezier(0.22, 1, 0.36, 1),box-shadow .18s ease}
@@ -196,9 +200,10 @@ html.dark .kb-date-extra{background:#161c26;border-color:var(--line)}
 html.dark .subtask-editor-row{background:#232c3b;border-color:#2e3a4d}
 html.dark .subtask-mini-inp{background:#141a24;color:var(--ink);border-color:#3b82f6}
 html.dark .outline-task-meta{background:#232c3b;color:#9aa6ba}
-html.dark .task-drag-ghost{background:#1c2330;color:var(--ink);border-color:rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
-.task-drag-ghost{position:fixed;pointer-events:none;z-index:10000;background:#ffffff;border:1px solid rgba(15,23,42,.08);box-shadow:0 12px 30px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) scale(1.02);opacity:.98;will-change:transform;transition:box-shadow .18s ease}
-.ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600;opacity:.9}
+.task-drag-ghost{position:fixed;pointer-events:none!important;z-index:10000;background:#ffffff;background-color:#ffffff;border:1px solid rgba(15,23,42,.14);box-shadow:0 16px 36px rgba(15,23,42,.22),0 4px 10px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.04);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) scale(1.03);opacity:1!important;will-change:transform;backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate}
+html.dark .task-drag-ghost{background:#232c3b;background-color:#232c3b;color:var(--ink);border-color:rgba(255,255,255,.2);box-shadow:0 18px 40px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
+.ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600;opacity:1}
+html.dark .ghost-target-date{color:#8bb8fc}
 /* Things 3 스타일 이동 FLIP 애니메이션 (v458) */
 .task-flip-exit{pointer-events:none!important;box-shadow:0 10px 24px rgba(15,23,42,.12)!important;transform-origin:center center!important;will-change:transform,opacity}
 @media (prefers-reduced-motion: reduce){
