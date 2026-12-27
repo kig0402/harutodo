@@ -7108,7 +7108,7 @@ function attachTaskDragEvents(task,onMovedCallback){
       ghost.style.left=startX+'px';
       ghost.style.top=startY+'px';
       dragScrollEl=task.closest('.tab-scroll-area, .forecast-scroll-area, .cal-agenda-scroll')||getActiveDragScrollEl();
-      startDragAutoScroll(getDragScrollEl,()=>lastClientY,()=>{if(isDragging&&hasMovedEnough)updateDragTarget(lastClientX,lastClientY)});
+      startDragAutoScroll(getDragScrollEl,()=>hasMovedEnough?lastClientY:null,()=>{if(isDragging&&hasMovedEnough)updateDragTarget(lastClientX,lastClientY)});
       scheduleBackgroundRenderAfterDrag();
     },holdDelay);
 
