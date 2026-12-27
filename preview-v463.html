@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>harutodo v463 preview harness (temp, not for merge)</title>
+<style>
+  html,body{margin:0;padding:0;background:#3a3f4b;font-family:system-ui,sans-serif}
+  #wrap{position:absolute;left:0;top:0}
+  iframe{display:block;border:0;background:#fff}
+  #out{position:fixed;left:430px;top:8px;width:560px;max-height:92vh;overflow:auto;background:#111;color:#9f9;font:11px/1.35 monospace;padding:6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="frame"></iframe></div>
+<pre id="out"></pre>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search);
+  const W=Number(q.get('w')||390), H=Number(q.get('h')||844);
+  const theme=q.get('theme')==='light'?'light':'dark';
+  const layout=q.get('layout')==='agenda'?'agenda':'strip';
+  const pad=(n)=>String(n).padStart(2,'0');
+  function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  const now=new Date();
+  const today=dk(now);
+  const dayKeys=[1,2,3,4,5,6,8].map(function(i){return dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()+i))});
+  // seed isolated mock data in this origin's localStorage only (never Firebase)
+  try{localStorage.clear()}catch(_){}
+  localStorage.setItem('haru-theme-v2',theme);
+  localStorage.setItem('haru-deco-theme-v1','none');
+  localStorage.setItem('haru-hide-done-v1','false');
+  localStorage.setItem('haru-today-view-mode-v1','list');
+  localStorage.setItem('haru-list-view-mode-v1','list');
+  localStorage.setItem('haru-tag-view-mode-v1','list');
+  localStorage.setItem('haru-next-view-mode-v1','list');
+  localStorage.setItem('haru-next-layout-v1',layout);
+  localStorage.setItem('haru-show-all-list-v1','false');
+  localStorage.setItem('haru-google-lists-v1',JSON.stringify([
+    {id:'__default__',title:'기본함',isDefault:true},
+    {id:'list_work',title:'업무'},
+    {id:'list_personal',title:'개인'},
+    {id:'list_books',title:'책 영화'},
+    {id:'list_buy',title:'살 것'}
+  ]));
+  localStorage.setItem('haru-list-order-v1',JSON.stringify(['__default__','list_work','list_personal','list_books','list_buy']));
+  const base=now.getTime();
+  let seq=0;
+  const mk=(o)=>({id:'t'+(++seq),title:o.title||'',description:o.description||'',date:o.date||'',deadline:o.deadline||'',time:o.time||'',repeat:'',done:Boolean(o.done),completedAt:o.completedAt||'',starred:Boolean(o.starred),priority:o.priority||'',isNote:false,remindOffset:0,locationQuery:'',tags:o.tags||[],subtasks:[],attachments:[],notifiedAt:'',createdAt:base-seq*60000,googleTaskId:'',googleListId:o.googleListId||'',googleListName:''});
+  const tasks=[];
+  tasks.push(mk({title:'아침 스트레칭',date:today,done:true,completedAt:now.toISOString()}));
+  tasks.push(mk({title:'채근담 필사하기',date:today,time:'22:00',googleListId:'list_personal'}));
+  tasks.push(mk({title:'아이패드 수리하러 가기',date:dayKeys[0],time:'09:00',googleListId:'list_personal',priority:'high'}));
+  tasks.push(mk({title:'오후에 세차할지',date:dayKeys[0],time:'13:00',googleListId:'list_personal'}));
+  tasks.push(mk({title:'스벅아메무료쿠폰 1.4까지',date:dayKeys[0],time:'14:00',googleListId:'list_personal'}));
+  tasks.push(mk({title:'나영이랑 자동차학원 가보기 복구에 있었던 일 정리',date:dayKeys[0],time:'13:00',googleListId:'list_personal',priority:'high'}));
+  tasks.push(mk({title:'장보기 목록 정리',date:dayKeys[1],googleListId:'list_personal'}));
+  tasks.push(mk({title:'치과 예약 확인',date:dayKeys[1],time:'15:00',googleListId:'list_personal'}));
+  localStorage.setItem('haru-todos-v2',JSON.stringify(tasks));
+  localStorage.setItem('haru-ical-events-cache-v1',JSON.stringify([
+    // 오늘 탭 .cal-event-card 확인용: 아주 긴 제목 + 시간범위 / 종일
+    {id:'ev_today_1',title:'문화관광과 외솔한글계 연말 업무 협의 및 차년도 사업 계획 점검 회의',date:today,time:'09:00',endTime:'10:30',isAllDay:false,calType:'work',calendarId:'work'},
+    {id:'ev_today_2',title:'가족과 포항 비학산 자연휴양림',date:today,time:'',endTime:'',isAllDay:true,calType:'personal',calendarId:'personal'},
+    // 내일: 사용자 스크린샷 재현 (긴 제목 시간일정 + 짧은 제목 종일일정 + 업무 긴 제목)
+    {id:'ev_tom_1',title:'픽스애플 아이패드 수리(무거동 620-3번지 2층 방문)',date:dayKeys[0],time:'10:00',endTime:'11:00',isAllDay:false,calType:'personal',calendarId:'personal'},
+    {id:'ev_tom_2',title:'연가',date:dayKeys[0],time:'',endTime:'',isAllDay:true,calType:'personal',calendarId:'personal'},
+    {id:'ev_tom_3',title:'문화관광과 주간 회의 및 외솔한글계 업무 협의 자료 준비',date:dayKeys[0],time:'14:00',endTime:'15:30',isAllDay:false,calType:'work',calendarId:'work'}
+  ]));
+  localStorage.setItem('haru-projects-v1','[]');
+  localStorage.setItem('haru-tags-v1','[]');
+
+  const frame=document.getElementById('frame');
+  frame.style.width=W+'px';frame.style.height=H+'px';
+  const out=document.getElementById('out');
+  function log(s){out.textContent=(s===undefined?'':s)+'\n'+out.textContent}
+  const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+  function w(){return frame.contentWindow}
+  function d(){return frame.contentWindow.document}
+
+  function rectObj(r){return {l:+r.left.toFixed(2),r:+r.right.toFixed(2),w:+r.width.toFixed(2),t:+r.top.toFixed(2),b:+r.bottom.toFixed(2),h:+r.height.toFixed(2)}}
+
+  function measureCards(root, containerEl, kind){
+    const dc=d();
+    const cr=containerEl?containerEl.getBoundingClientRect():{right:w().innerWidth,left:0,width:w().innerWidth};
+    const wraps=[...root.querySelectorAll('.next-events-wrap')];
+    const wrapInfo=wraps.map(wr=>{
+      const rr=wr.getBoundingClientRect();
+      const cs=w().getComputedStyle(wr);
+      return {cols:cs.gridTemplateColumns, rect:rectObj(rr), clientWidth:wr.clientWidth, scrollWidth:wr.scrollWidth, overflowPx:wr.scrollWidth-wr.clientWidth,
+        rightOverContainer:+(rr.right-cr.right).toFixed(2)};
+    });
+    const cards=[...root.querySelectorAll(kind==='today'?'.cal-event-card':'.next-event-card')];
+    const cardInfo=cards.map(card=>{
+      const cardR=card.getBoundingClientRect();
+      const badge=card.querySelector('.cal-event-badge');
+      const title=card.querySelector('.cal-event-title');
+      const time=card.querySelector('.cal-event-time');
+      const tR=time.getBoundingClientRect();
+      const tiR=title.getBoundingClientRect();
+      const bR=badge.getBoundingClientRect();
+      const cs=w().getComputedStyle(card);
+      const html=card.textContent.replace(/\s+/g,' ').trim();
+      return {
+        dialog:!!card.closest('.day-popover'),
+        text:html,
+        card:rectObj(cardR),
+        wrapRight:+(cardR.right-cr.right).toFixed(2),
+        cardClientW:card.clientWidth, cardScrollW:card.scrollWidth,
+        cardOverflowPx:card.scrollWidth-card.clientWidth,
+        timeText:time.textContent, time:rectObj(tR),
+        timeOverCardRight:+(tR.right-cardR.right).toFixed(2),
+        timeOverContainerRight:+(tR.right-cr.right).toFixed(2),
+        timeVisibleW:(()=>{const vw=Math.min(tR.right,cr.right,cardR.right)-Math.max(tR.left,cr.left,cardR.left);return +Math.max(0,vw).toFixed(2)})(),
+        timeFullW:+tR.width.toFixed(2),
+        timeClipped:(Math.min(tR.right,cr.right,cardR.right)-tR.left) < tR.width-0.5,
+        timeWrapped:tR.height>18,
+        title:rectObj(tiR), titleClientW:title.clientWidth, titleScrollW:title.scrollWidth,
+        titleEllipsis:title.scrollWidth>title.clientWidth+0.5,
+        titleOverTime:+(tiR.right-tR.left).toFixed(2),
+        badge:rectObj(bR),
+        cardDisplay:cs.display, cardMinWidth:cs.minWidth, flexWrap:cs.flexWrap,
+        timeWhiteSpace:w().getComputedStyle(time).whiteSpace, timeFlex:w().getComputedStyle(time).flex
+      };
+    });
+    return {containerRect:rectObj(cr), wraps:wrapInfo, cards:cardInfo};
+  }
+
+  const __h={
+    frame,sleep,w,d,log,dayKeys,today,layout,rectObj,
+    async waitReady(){
+      for(let i=0;i<80;i++){
+        if(d()&&d().querySelector('.view.active'))return true;
+        await sleep(100);
+      }
+      return false;
+    },
+    async goNext(){
+      const b=d().querySelector('.bottom button[data-view="next"], .nav button[data-view="next"]');
+      if(b)b.click();
+      await sleep(450);
+      return !!d().querySelector('.view.active.next-view');
+    },
+    async goToday(){
+      const b=d().querySelector('.bottom button[data-view="today"], .nav button[data-view="today"]');
+      if(b)b.click();
+      await sleep(450);
+      return !!d().querySelector('.view.active.today-view');
+    },
+    async selectCell(dateKey){
+      const cell=d().querySelector('.forecast-cell[data-forecast-date="'+dateKey+'"]');
+      if(!cell)return false;
+      cell.click();
+      await sleep(400);
+      return true;
+    },
+    async openPopover(dateKey){
+      const dd=d(),ww=w();
+      const anchor=dd.querySelector('.forecast-strip')||dd.querySelector('.view.active')||dd.body;
+      if(typeof ww.showDayPopup!=='function')return {error:'showDayPopup not global'};
+      ww.showDayPopup(dateKey,anchor);
+      await sleep(400);
+      return {exists:!!dd.querySelector('.day-popover'), date:(dd.querySelector('.day-popover')||{}).dataset?.date||null};
+    },
+    async closePopover(){
+      const dd=d();
+      const c=dd.querySelector('.day-popover-close');
+      if(c)c.click();
+      await sleep(200);
+      return !dd.querySelector('.day-popover');
+    },
+    async resetScroll(){
+      const sc=d().querySelector('.view.active .forecast-scroll-area, .view.active .tab-scroll-area');
+      if(sc)sc.scrollTop=0;
+      await sleep(60);
+    },
+    async measureView(){
+      const dd=d(),ww=w();
+      const active=dd.querySelector('.view.active');
+      const sc=dd.querySelector('.view.active .forecast-scroll-area, .view.active .tab-scroll-area');
+      const res={
+        w:ww.innerWidth,h:ww.innerHeight,
+        htmlClass:dd.documentElement.className,
+        activeView:active?active.className:null,
+        docOverflowX:dd.documentElement.scrollWidth-dd.documentElement.clientWidth,
+        bodyOverflowX:dd.body.scrollWidth-dd.body.clientWidth,
+        scrollAreaOverflowX:sc?sc.scrollWidth-sc.clientWidth:null,
+        scrollArea:sc?measureCards(active,sc,'view'):null
+      };
+      const pop=dd.querySelector('.day-popover');
+      if(pop){
+        const list=pop.querySelector('.day-popover-list')||pop;
+        res.popover=measureCards(pop,list,'view');
+      }
+      return res;
+    }
+  };
+
+  frame.addEventListener('load',function(){
+    if(q.get('touch')==='1'){
+      try{
+        const ww=w();
+        const orig=ww.matchMedia.bind(ww);
+        ww.matchMedia=function(qq){
+          if(/pointer\s*:\s*coarse/.test(qq))return {matches:true,media:qq,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};
+          if(/hover\s*:\s*hover/.test(qq))return {matches:false,media:qq,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};
+          if(/pointer\s*:\s*fine/.test(qq))return {matches:false,media:qq,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};
+          if(/hover\s*:\s*none/.test(qq))return {matches:true,media:qq,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};
+          return orig(qq);
+        };
+      }catch(e){log('shim error '+e)}
+    }
+  });
+  frame.src='./index.html?h='+Date.now();
+  window.__h=__h;
+})();
+</script>
+</body>
+</html>
