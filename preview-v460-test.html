@@ -272,10 +272,15 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
 
       // drop just outside the edge zone (no drift) on a different group
       B=visBounds();
-      const dropY=Math.round(B.bottom-160);
-      tMove(taskA,sx,dropY);
-      await sleep(110);
-      const overDrop=D.querySelector('.next-date-group.drag-over');
+      let dropY=Math.round(B.bottom-160), overDrop=null;
+      for(const dy of [160,150,170,140,180,130,190,120,200,110]){
+        const yy=Math.round(B.bottom-dy);
+        if(yy<=B.top+80) continue;
+        tMove(taskA,sx,yy);
+        await sleep(90);
+        const ov=D.querySelector('.next-date-group.drag-over');
+        if(ov && ov.dataset.groupDate && ov.dataset.groupDate!==srcDate){ overDrop=ov; dropY=yy; break; }
+      }
       const dropDate=overDrop?overDrop.dataset.groupDate:'';
       out.dropInfo={dropY:dropY,scrollTopAtDrop:Math.round(qSc().scrollTop),dropDate:dropDate,srcDate:srcDate};
       tEnd(taskA,sx,dropY);
