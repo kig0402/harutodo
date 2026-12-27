@@ -27,6 +27,7 @@
   // seed isolated mock data in this origin's localStorage only (never Firebase)
   try{localStorage.clear()}catch(_){}
   localStorage.setItem('haru-theme-v2',theme);
+  if(q.get('scale'))localStorage.setItem('haru-font-scale-v1',q.get('scale'));
   localStorage.setItem('haru-deco-theme-v1','none');
   localStorage.setItem('haru-hide-done-v1','false');
   localStorage.setItem('haru-today-view-mode-v1','list');
