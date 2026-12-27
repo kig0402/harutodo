@@ -13,6 +13,13 @@
 <body>
 <div id="wrap"><iframe id="frame"></iframe></div>
 <div id="hint">v461 preview</div>
+<div id="ctrl" style="position:fixed;left:420px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:9">
+  <button id="btnBack" type="button">back</button>
+  <button id="btnReload" type="button">reloadIframe</button>
+  <button id="btnToday" type="button">goToday</button>
+  <button id="btnLists" type="button">goLists</button>
+  <button id="btnSettings" type="button">openSettings</button>
+</div>
 <script>
 (function(){
   const q=new URLSearchParams(location.search);
@@ -91,6 +98,11 @@
   });
   frame.src=src;
   window.__haruFrame=frame;
+  document.getElementById('btnBack').onclick=function(){try{frame.contentWindow.history.back()}catch(_){}};
+  document.getElementById('btnReload').onclick=function(){try{frame.contentWindow.location.reload()}catch(_){}};
+  document.getElementById('btnToday').onclick=function(){try{const w=frame.contentWindow;w.eval("view='today';activeListId=null;activeProjectId=null;activeTagId=null;render();window.scrollTo(0,0);")}catch(_){}};
+  document.getElementById('btnLists').onclick=function(){try{const w=frame.contentWindow;w.eval("view='lists';activeListId=null;activeProjectId=null;activeTagId=null;render();window.scrollTo(0,0);")}catch(_){}};
+  document.getElementById('btnSettings').onclick=function(){try{frame.contentWindow.eval('openSettingsModal()')}catch(_){}};
   window.__haruReady=new Promise(function(res){
     frame.addEventListener('load',function(){
       setTimeout(function(){try{res(frame.contentWindow.document.querySelector('.view.active,.view')?true:false)}catch(_){res(false)}},500);
