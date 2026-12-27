@@ -63,12 +63,12 @@ body[data-view="calendar"] .layout{height:100dvh;max-height:100dvh;overflow:hidd
 .next-date-group .date-drop-hint{padding:14px;text-align:center;font-size:13px;color:var(--muted);border:1.5px dashed #dcded6;border-radius:12px;background:#fafbfa;margin:4px 0;transition:all .2s ease}
 .next-date-group.drag-over .date-drop-hint{color:var(--green);border-color:var(--green);background:#fff;font-weight:600}
 .task[draggable="true"]{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.task.task-dragging{opacity:.35;border-style:dashed}
-.task.task-touch-dragging{opacity:.35;border-color:var(--green);border-style:dashed}
-.task.task-drop-above{box-shadow:inset 0 2.5px 0 #2d7ff9}
-.task.task-drop-below{box-shadow:inset 0 -2.5px 0 #2d7ff9}
-.task.postit-card.task-drop-above{box-shadow:-4px 0 0 0 #2d7ff9,inset 3px 0 0 #2d7ff9}
-.task.postit-card.task-drop-below{box-shadow:4px 0 0 0 #2d7ff9,inset -3px 0 0 #2d7ff9}
+.task.task-dragging,.task.task-touch-dragging{opacity:1;background:#f3f5f9;border:1px dashed #cfd6e0;box-shadow:none;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.task.task-dragging .task-main,.task.task-touch-dragging .task-main,.task.task-dragging>.check,.task.task-touch-dragging>.check,.task.task-dragging>.note-icon,.task.task-touch-dragging>.note-icon,.task.task-dragging>.delete,.task.task-touch-dragging>.delete{opacity:.18}
+.task.task-drop-above{box-shadow:inset 0 2.5px 0 #2d7ff9;translate:0 2px;transition:translate .22s cubic-bezier(0.22, 1, 0.36, 1),box-shadow .18s ease}
+.task.task-drop-below{box-shadow:inset 0 -2.5px 0 #2d7ff9;translate:0 -2px;transition:translate .22s cubic-bezier(0.22, 1, 0.36, 1),box-shadow .18s ease}
+.task.postit-card.task-drop-above{box-shadow:-4px 0 0 0 #2d7ff9,inset 3px 0 0 #2d7ff9;translate:2px 0}
+.task.postit-card.task-drop-below{box-shadow:4px 0 0 0 #2d7ff9,inset -3px 0 0 #2d7ff9;translate:-2px 0}
 .title-flag{display:inline-flex;align-items:center;vertical-align:-2px;margin-right:5px;flex:none}
 .forecast-detail-right{display:inline-flex;align-items:center;gap:8px;flex:none}
 .sort-toggle-btn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -196,9 +196,15 @@ html.dark .kb-date-extra{background:#161c26;border-color:var(--line)}
 html.dark .subtask-editor-row{background:#232c3b;border-color:#2e3a4d}
 html.dark .subtask-mini-inp{background:#141a24;color:var(--ink);border-color:#3b82f6}
 html.dark .outline-task-meta{background:#232c3b;color:#9aa6ba}
-html.dark .task-drag-ghost{background:#1c2330;color:var(--ink)}
-.task-drag-ghost{position:fixed;pointer-events:none;z-index:10000;background:#ffffff;border:2px solid var(--green);box-shadow:0 14px 32px rgba(0,0,0,.22);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) rotate(2.5deg) scale(1.05)}
-.ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600}
+html.dark .task-drag-ghost{background:#1c2330;color:var(--ink);border-color:rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
+.task-drag-ghost{position:fixed;pointer-events:none;z-index:10000;background:#ffffff;border:1px solid rgba(15,23,42,.08);box-shadow:0 12px 30px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-70%) scale(1.02);opacity:.98;will-change:transform;transition:box-shadow .18s ease}
+.ghost-target-date{font-size:11px;color:var(--green);margin-top:2px;font-weight:600;opacity:.9}
+/* Things 3 스타일 이동 FLIP 애니메이션 (v458) */
+.task-flip-exit{pointer-events:none!important;box-shadow:0 10px 24px rgba(15,23,42,.12)!important;transform-origin:center center!important;will-change:transform,opacity}
+@media (prefers-reduced-motion: reduce){
+  .task.task-drop-above,.task.task-drop-below,.task.postit-card.task-drop-above,.task.postit-card.task-drop-below{translate:none!important;transition:none!important}
+  .task-flip-exit{transition:none!important}
+}
 .cell.drag-over,.cal-week-cell.drag-over{background:var(--soft)!important;outline:2px dashed var(--green)!important;outline-offset:-2px;border-radius:6px;transition:transform .12s ease,background-color .12s ease;z-index:25}
 .cell.drag-over{transform:scale(1.06)}
 .day-popover.dragging-out, .day-popover.dragging-out *{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .15s ease}
