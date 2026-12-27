@@ -605,7 +605,13 @@ html.xmas-theme .deco-top-curtain,html.winter2-theme .deco-top-curtain,html.xmas
 .mobile-composer-back{position:fixed;inset:0;z-index:63;background:rgba(15,23,42,.24)}
 .mobile-composer-dock{position:fixed;left:0;right:0;bottom:0;z-index:66;background:#fff;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:10px 12px;box-shadow:0 -8px 24px rgba(15,23,42,.12)}
 html.dark .mobile-composer-dock{background:#18202c;border-color:#2a3444}
-.mobile-composer-dock .composer{display:flex!important;margin:0;padding:8px 10px;border-radius:12px}
+.mobile-composer-dock .composer{display:grid!important;grid-template-columns:auto auto auto minmax(0,1fr);gap:7px 8px;align-items:center;margin:0;padding:8px 10px 9px;border-radius:12px}
+.mobile-composer-dock .composer>.composer-ai-file-chip{grid-column:1/-1}
+.mobile-composer-dock .composer>textarea[name="task"]{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;font-size:15px;line-height:1.45;padding:4px 3px 2px}
+.mobile-composer-dock .composer>.composer-ai-btn{grid-column:1;height:32px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+.mobile-composer-dock .composer>.composer-mic-btn{grid-column:2;width:34px;height:32px}
+.mobile-composer-dock .composer>.composer-cam-btn{grid-column:3;width:34px;height:32px}
+.mobile-composer-dock .composer>.add{grid-column:4;justify-self:end;height:32px;padding:0 16px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .modal .settings-select{width:auto!important;min-width:112px;max-width:134px;padding:6px 10px;margin:0;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:650;cursor:pointer;flex:none}
 html.dark .modal .settings-select{background:#141a24;border-color:#2e3a4d;color:var(--ink)}
 .settings-item-info{flex:1;min-width:0}
