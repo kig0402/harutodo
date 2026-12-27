@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=464">
+<link rel="stylesheet" href="./styles.css?v=465">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=464"></script>
-<script src="./journal.js?v=464"></script>
-<script src="./ai.js?v=464"></script>
+<script src="./stats.js?v=465"></script>
+<script src="./journal.js?v=465"></script>
+<script src="./ai.js?v=465"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -2715,7 +2715,7 @@ const THINGS_ICONS={
   search:(s=16)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   note:(s=18)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>'
 };
-function timeSection(title,hint,secKey,arr,ico='',usePostit=false){return '<div class="time-section" data-time-section="'+secKey+'"><div class="time-section-bar"><span class="sec-title">'+(ico||'')+title+' <small>'+hint+'</small></span><b>'+arr.length+'개</b></div><div class="time-dropzone '+(usePostit?'postit-grid':'list')+' undated-sortable-list" data-section="'+secKey+'">'+(arr.length?arr.map(t=>usePostit?postitRow(t):row(t)).join(''):'<div class="section-empty">'+title+' 할 일을 여기에 드래그해 옮길 수 있어요</div>')+'</div></div>'}
+function timeSection(title,hint,secKey,arr,ico='',usePostit=false,rowOptsFn=null){return '<div class="time-section" data-time-section="'+secKey+'"><div class="time-section-bar"><span class="sec-title">'+(ico||'')+title+' <small>'+hint+'</small></span><b>'+arr.length+'개</b></div><div class="time-dropzone '+(usePostit?'postit-grid':'list')+' undated-sortable-list" data-section="'+secKey+'">'+(arr.length?arr.map(t=>{const ro=rowOptsFn?(rowOptsFn(t)||{}):{};return usePostit?postitRow(t,ro):row(t,ro)}).join(''):'<div class="section-empty">'+title+' 할 일을 여기에 드래그해 옮길 수 있어요</div>')+'</div></div>'}
 function hexToRgba(hex,alpha){
   const m=String(hex||'').match(/^#?([0-9a-f]{6})$/i);
   if(!m)return '';
@@ -3012,46 +3012,50 @@ function todayView(){
   const isOverdue=t=>!t.isNote&&((Boolean(t.date)&&t.date<todayStr)||(Boolean(t.deadline)&&t.deadline<todayStr));
   const posToday=new Map((undatedOrder||[]).map((id,i)=>[id,i]));
   const todayDefaultCmp=(a,b)=>(isOverdue(b)-isOverdue(a))||(isOverdue(a)?((a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99')):(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const priorityTasks=open.filter(t=>!t.starred&&priorityRank(t.priority)>0).slice().sort((a,b)=>{
-    if(sortMode==='manual'){
-      const ia=posToday.has(a.id)?posToday.get(a.id):999999;
-      const ib=posToday.has(b.id)?posToday.get(b.id):999999;
-      if(ia!==ib)return ia-ib;
+  const isEveningTask=t=>!isOverdue(t)&&Boolean(t.time)&&parseInt(t.time.split(':')[0],10)>=18;
+  const isImportantTask=t=>Boolean(t.starred)||priorityRank(t.priority)>0;
+  const todayOpenIds=new Set(open.map(t=>t.id));
+  // v465: 별표(중요) 할 일은 날짜와 관계없이 오늘 화면에 그대로 노출하되, 별도 섹션 대신 업무/개인·기타 섹션 상단에 배치
+  const starredExtras=tasks.filter(t=>!t.done&&t.starred&&matchesCatFilter(t)&&!todayOpenIds.has(t.id));
+  const starredExtraIds=new Set(starredExtras.map(t=>t.id));
+  // v465: 섹션 안에서 중요도(깃발 우선순위·별표)가 붙은 할 일이 항상 상단. 아래는 기존 보조 정렬(수동순/시간순)
+  const cmpTodaySection=(a,b)=>{
+    const ai=isImportantTask(a)?0:1,bi=isImportantTask(b)?0:1;
+    if(ai!==bi)return ai-bi;
+    if(ai===0){
+      if(sortMode==='manual'){
+        const ia=posToday.has(a.id)?posToday.get(a.id):999999;
+        const ib=posToday.has(b.id)?posToday.get(b.id):999999;
+        if(ia!==ib)return ia-ib;
+      }
+      const pd=priorityRank(b.priority)-priorityRank(a.priority);
+      if(pd!==0)return pd;
+      const sd=(b.starred?1:0)-(a.starred?1:0);
+      if(sd!==0)return sd;
     }
-    const pd=priorityRank(b.priority)-priorityRank(a.priority);
-    if(pd!==0)return pd;
     return todayDefaultCmp(a,b);
-  });
-  const daytimeTasks=open.filter(t=>!t.starred&&priorityRank(t.priority)===0&&(isOverdue(t)||!t.time||parseInt(t.time.split(':')[0],10)<18)).slice().sort((a,b)=>{
-    if(sortMode==='manual'){
-      const ia=posToday.has(a.id)?posToday.get(a.id):999999;
-      const ib=posToday.has(b.id)?posToday.get(b.id):999999;
-      if(ia!==ib)return ia-ib;
-    }
-    return todayDefaultCmp(a,b);
-  });
+  };
   const eveningTasks=sortWithPriorityIfEnabled(
-    open.filter(t=>!t.starred&&!isOverdue(t)&&priorityRank(t.priority)===0&&t.time&&parseInt(t.time.split(':')[0],10)>=18),
+    open.filter(isEveningTask),
     (a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')
   );
-  const starredTasks=sortWithPriorityIfEnabled(
-    tasks.filter(t=>!t.done&&t.starred&&matchesCatFilter(t)),
-    (a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99')||(a.time||'99:99').localeCompare(b.time||'99:99')
-  );
-  const starredBlock=starredTasks.length?('<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+THINGS_ICONS.today(15)+'별표 할 일 <small>중요 표시</small></span><b>'+starredTasks.length+'개</b></div><div class="'+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list">'+starredTasks.map(t=>todayPostitMode?postitRow(t,{showDate:true}):row(t,{showDate:true})).join('')+'</div></div>'):'';
-  const priorityBlock=priorityTasks.length?('<div class="time-section"><div class="time-section-bar"><span class="sec-title">'+flagSvg('high',15)+'중요한 일 <small>우선순위</small></span><b>'+priorityTasks.length+'개</b></div><div class="'+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list">'+priorityTasks.map(t=>todayPostitMode?postitRow(t):row(t)).join('')+'</div></div>'):'';
-  const daytimeEmpty=(!starredTasks.length&&!priorityTasks.length)?'<div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div>':'';
-  const daytimeBody=todayPostitMode
-    ?(daytimeTasks.length?daytimeTasks.map(t=>postitRow(t)).join(''):daytimeEmpty)
-    :(daytimeTasks.length?daytimeTasks.map(row).join(''):daytimeEmpty);
+  const daytimePool=open.filter(t=>!isEveningTask(t));
+  const workTasks=daytimePool.filter(t=>getTaskCategory(t)==='work').concat(starredExtras.filter(t=>getTaskCategory(t)==='work')).sort(cmpTodaySection);
+  const restTasks=daytimePool.filter(t=>getTaskCategory(t)!=='work').concat(starredExtras.filter(t=>getTaskCategory(t)!=='work')).sort(cmpTodaySection);
+  const workListObj=googleTaskLists.find(l=>/업무|회사|직장|work/i.test(String(l.title||'')));
+  const workIco=getListIcon(workListObj||{id:'__work__',title:'업무'});
+  const todayRowOpts=t=>starredExtraIds.has(t.id)?{showDate:true}:null;
+  const workSection=workTasks.length?timeSection('업무','업무 목록','work',workTasks,workIco,todayPostitMode,todayRowOpts):'';
+  const restSection=restTasks.length?timeSection('개인 · 기타','나머지 목록','rest',restTasks,'📋',todayPostitMode,todayRowOpts):'';
+  const daytimeFallback=(!workTasks.length&&!restTasks.length)?'<div class="time-dropzone '+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list" data-section="daytime"><div class="section-empty">할 일을 여기에 드래그해 옮길 수 있어요</div></div>':'';
   const todayDoneBody=hideCompletedTasks?'':(todayPostitMode
     ?(done.length?'<div class="postit-grid">'+done.map(t=>postitRow(t)).join('')+'</div>':'<div class="list">'+empty('완료된 할 일이 없어요.')+'</div>')
     :'<div class="list">'+(done.length?done.map(row).join(''):empty('완료된 할 일이 없어요.'))+'</div>');
   const overdueCnt=open.filter(t=>!t.isNote&&Boolean(t.date)&&t.date<todayStr).length;
   const overdueBanner=overdueCnt?('<div class="ai-overdue-banner"><span>⏰ 기한 지난 할 일 <b>'+overdueCnt+'개</b></span><button type="button" class="ai-overdue-btn" data-ai-reschedule title="캘린더 여유 날짜에 자동 분산 재배치">✨ 일정 정리</button></div>'):'';
-  const listInner='<div class="heading"><div><h1><span class="heading-ico">'+THINGS_ICONS.today(22)+'</span>오늘'+renderWeatherBadge(todayStr,false)+'</h1></div><div class="score" role="button" tabindex="0" data-open-stats title="할 일 완료 통계 보기" aria-label="할 일 완료 통계 보기"><b>'+done.length+' / '+all.length+'</b></div></div>'+composer(dayKey(now))+'<div class="bar"><div class="today-bar-left"><span>할 일 <small>'+open.length+'개</small></span>'+renderCatFilterBtns()+'</div><div style="display:inline-flex;align-items:center;gap:6px">'+renderPostitToggleBtn(todayPostitMode,'data-toggle-today-view-mode')+renderSortBtn()+'</div></div><div class="tab-scroll-area">'+overdueBanner+inboxTodayRow+evBlock+starredBlock+priorityBlock+'<div class="time-dropzone '+(todayPostitMode?'postit-grid':'list')+' undated-sortable-list" data-section="daytime">'+daytimeBody+'</div>'+timeSection('저녁','18:00 이후','evening',eveningTasks,THINGS_ICONS.evening(15),todayPostitMode)+'<div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+todayDoneBody+'</div>';
+  const listInner='<div class="heading"><div><h1><span class="heading-ico">'+THINGS_ICONS.today(22)+'</span>오늘'+renderWeatherBadge(todayStr,false)+'</h1></div><div class="score" role="button" tabindex="0" data-open-stats title="할 일 완료 통계 보기" aria-label="할 일 완료 통계 보기"><b>'+done.length+' / '+all.length+'</b></div></div>'+composer(dayKey(now))+'<div class="bar"><div class="today-bar-left"><span>할 일 <small>'+open.length+'개</small></span>'+renderCatFilterBtns()+'</div><div style="display:inline-flex;align-items:center;gap:6px">'+renderPostitToggleBtn(todayPostitMode,'data-toggle-today-view-mode')+renderSortBtn()+'</div></div><div class="tab-scroll-area">'+overdueBanner+inboxTodayRow+evBlock+workSection+restSection+daytimeFallback+timeSection('저녁','18:00 이후','evening',eveningTasks,THINGS_ICONS.evening(15),todayPostitMode)+'<div class="done-bar"><span>완료된 할 일 <small>'+done.length+'개</small></span><button type="button" class="toggle-done-btn" data-toggle-done>'+(hideCompletedTasks?'완료 목록 보기':'완료 목록 숨기기')+'</button></div>'+todayDoneBody+'</div>';
   if(window.innerWidth>=900){
-    const curTaskId=(activePcTaskId&&tasks.some(t=>t.id===activePcTaskId))?activePcTaskId:(starredTasks[0]?.id||priorityTasks[0]?.id||daytimeTasks[0]?.id||eveningTasks[0]?.id||done[0]?.id||'');
+    const curTaskId=(activePcTaskId&&tasks.some(t=>t.id===activePcTaskId))?activePcTaskId:(workTasks[0]?.id||restTasks[0]?.id||eveningTasks[0]?.id||done[0]?.id||'');
     return '<section class="view today-view pc-split-view '+(view==='today'?'active':'')+'"><div class="pc-list-pane">'+listInner+'</div><div class="pc-task-detail-pane" data-pc-task-detail-pane="'+esc(curTaskId)+'"></div></section>';
   }
   return '<section class="view today-view '+(view==='today'?'active':'')+'">'+listInner+'</section>';
