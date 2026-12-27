@@ -128,6 +128,38 @@
   }
   let last={x:0,y:0};
   const __drag={
+    async html5(title,targetDate){
+      const dd=d(),ww=w();
+      const task=findTaskEl(title);
+      if(!task)throw new Error('task not found: '+title);
+      const dt=new ww.DataTransfer();
+      const r=task.getBoundingClientRect();
+      const startEv=new ww.DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:dt,clientX:r.left+60,clientY:r.top+18});
+      task.dispatchEvent(startEv);
+      await sleep(120);
+      const afterStart={prevented:startEv.defaultPrevented,data:dt.getData('text/plain'),draggingClass:task.classList.contains('task-dragging'),ghostExists:!!dd.querySelector('.task-drag-ghost')};
+      const cell=cellByDate(targetDate);
+      const cr=cell.getBoundingClientRect();
+      const cx=cr.left+cr.width/2, cy=cr.top+cr.height/2;
+      cell.dispatchEvent(new ww.DragEvent('dragenter',{bubbles:true,cancelable:true,dataTransfer:dt,clientX:cx,clientY:cy}));
+      const overEv=new ww.DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt,clientX:cx,clientY:cy});
+      const overRet=cell.dispatchEvent(overEv);
+      const afterOver={prevented:overEv.defaultPrevented,dispatchReturn:overRet,dragOver:cell.classList.contains('drag-over'),dropEffect:dt.dropEffect};
+      cell.dispatchEvent(new ww.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt,clientX:cx,clientY:cy}));
+      await sleep(150);
+      const modal=modalText();
+      window.__lastHtml5={task,dt};
+      return {afterStart,afterOver,modal};
+    },
+    async html5End(){
+      try{
+        const o=window.__lastHtml5;
+        if(o&&o.task&&o.task.isConnected)o.task.dispatchEvent(new (w()).DragEvent('dragend',{bubbles:true,dataTransfer:o.dt}));
+      }catch(_){}
+      await sleep(60);
+      const dd=d();
+      return {draggingClass:dd.body.classList.contains('is-task-dragging'),ghostExists:!!dd.querySelector('.task-drag-ghost'),dragOverCount:dd.querySelectorAll('.drag-over').length};
+    },
     async begin(title,tx,ty,opts){
       opts=opts||{};
       const ww=w(),dd=d();
