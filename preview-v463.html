@@ -88,7 +88,7 @@
       return {cols:cs.gridTemplateColumns, rect:rectObj(rr), clientWidth:wr.clientWidth, scrollWidth:wr.scrollWidth, overflowPx:wr.scrollWidth-wr.clientWidth,
         rightOverContainer:+(rr.right-cr.right).toFixed(2)};
     });
-    const cards=[...root.querySelectorAll(kind==='today'?'.cal-event-card':'.next-event-card')];
+    const cards=[...root.querySelectorAll('.next-event-card, .cal-event-card')];
     const cardInfo=cards.map(card=>{
       const cardR=card.getBoundingClientRect();
       const badge=card.querySelector('.cal-event-badge');
@@ -101,6 +101,7 @@
       const html=card.textContent.replace(/\s+/g,' ').trim();
       return {
         dialog:!!card.closest('.day-popover'),
+        kind:card.classList.contains('cal-event-card')?'cal-event-card':'next-event-card',
         text:html,
         card:rectObj(cardR),
         wrapRight:+(cardR.right-cr.right).toFixed(2),
