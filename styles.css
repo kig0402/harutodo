@@ -2262,3 +2262,11 @@ html.dark .today-inbox-chev{color:#93a0b4}
 .ai-brief-row input[type="time"]::-webkit-calendar-picker-indicator{padding:0;margin-left:2px;width:13px;height:13px;opacity:.8}
 /* ===== v466: 오늘 탭 보기 버튼(포스트잇·시간순) — 110% 글자 크기에서도 줄바꿈 없이 ===== */
 .bar .toggle-done-btn{white-space:nowrap;flex-shrink:0}
+
+
+/* ===== v467: 설정 > '목록 탭에 전체 목록 표시' 카드 — 제목 행 우측에 배지 고정, 부제는 아래 전체 폭 ===== */
+.settings-item.settings-item-block{display:block}
+.settings-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.settings-row-head .settings-item-title{flex:1 1 auto;min-width:0;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.settings-row-head .settings-badge{flex:0 0 auto;white-space:nowrap;font-size:12px;font-weight:700;line-height:1.2;color:var(--green)}
+.settings-item-block>.settings-item-sub{margin-top:3px;max-width:100%;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
