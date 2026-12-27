@@ -6965,6 +6965,7 @@ function attachTaskDragEvents(task,onMovedCallback){
   const taskId=task.dataset.taskId;
   if(!taskId||task.dataset.dragBound==='1')return;
   task.dataset.dragBound='1';
+  if(isPureTouchPointer()&&task.getAttribute('draggable')==='true')task.setAttribute('draggable','false');
   const srcSortableList=task.closest('.undated-sortable-list');
   const isUndatedSortable=Boolean(srcSortableList&&!task.classList.contains('completed'));
   let html5DragY=null;
