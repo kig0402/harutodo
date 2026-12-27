@@ -2229,3 +2229,16 @@ html.dark .today-inbox-ico{background:#232c3b}
 html.dark .today-inbox-title{color:#eef2f7}
 html.dark .today-inbox-count{color:#b9c5d6;background:rgba(150,170,200,.16)}
 html.dark .today-inbox-chev{color:#93a0b4}
+
+/* ===== v465: 오늘 탭 업무 / 개인·기타 섹션 분리 + Things 3 수준 조밀한 할 일 행 간격 ===== */
+.task:not(.postit-card){padding:3px 4px!important;min-height:44px!important}
+.task:not(.postit-card) .task-title{line-height:1.34}
+.task:not(.postit-card) .meta{margin-top:1px;line-height:1.2;gap:4px}
+.task:not(.postit-card) .meta .tag,
+.task:not(.postit-card) .meta .list-meta-tag,
+.task:not(.postit-card) .meta .proj-meta-tag,
+.task:not(.postit-card) .meta .done-time-meta,
+.task:not(.postit-card) .meta .gtd-meta-badge{padding-top:.5px;padding-bottom:.5px;line-height:1.25}
+.time-section{margin:14px 0 4px}
+.time-section-bar{padding-bottom:5px;margin-bottom:3px}
+.done-bar{margin:14px 0 6px}
