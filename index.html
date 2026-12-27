@@ -4679,7 +4679,7 @@ function playTaskFlip(prev,opts){
         const finish=()=>{
           if(finished)return;finished=true;
           el.removeEventListener('transitionend',onEnd);
-          if(el.__flipCleanup===finish){el.style.transition='';el.style.transform='';el.style.willChange='';delete el.__flipCleanup}
+          if(el.__flipCleanup===finish){el.style.transition='none';el.style.transform='';el.style.willChange='';void el.offsetWidth;el.style.transition='';delete el.__flipCleanup}
         };
         const onEnd=e=>{if(e.target===el&&e.propertyName==='transform')finish()};
         el.addEventListener('transitionend',onEnd);
@@ -4707,7 +4707,7 @@ function playTaskFlip(prev,opts){
         const finish=()=>{
           if(finished)return;finished=true;
           el.removeEventListener('transitionend',onEnd);
-          if(el.__flipCleanup===finish){el.style.transition='';el.style.transform='';el.style.opacity='';el.style.willChange='';delete el.__flipCleanup}
+          if(el.__flipCleanup===finish){el.style.transition='none';el.style.transform='';el.style.opacity='';el.style.willChange='';void el.offsetWidth;el.style.transition='';delete el.__flipCleanup}
         };
         const onEnd=e=>{if(e.target===el&&(e.propertyName==='opacity'||e.propertyName==='transform'))finish()};
         el.addEventListener('transitionend',onEnd);
