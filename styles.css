@@ -2206,3 +2206,20 @@ html.dark .tt-deadline-btn.urgent,html.dark .tt-deadline-btn.urgent .dl-flag-svg
 .edit-deadline-field input#edit-deadline{flex:1;min-width:0;width:auto;margin:0}
 .edit-deadline-clear{flex:none;width:36px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .edit-deadline-clear[hidden]{display:none}
+
+/* v461: 오늘 탭 수집함(기본함) 한 줄 — 오늘의 일정 카드 바로 위 */
+.today-inbox-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:12px 0 0;padding:10px 13px;background:#f7f9fc;border:1px solid #e6ebf4;border-radius:12px;color:#3b4963;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s}
+.today-inbox-row:hover{background:#f0f5fb;border-color:#d6e0ee}
+.today-inbox-row:active{transform:scale(.995)}
+.today-inbox-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.today-inbox-ico{width:28px;height:28px;border-radius:8px;background:#e8f0fb;font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.today-inbox-title{font-size:14.5px;font-weight:750;letter-spacing:-.02em;color:#3b4963;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.today-inbox-right{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.today-inbox-count{font-size:11.5px;font-weight:700;line-height:1.4;color:#7a869a;background:rgba(122,134,154,.14);border-radius:999px;padding:2px 8px}
+.today-inbox-chev{font-size:16px;line-height:1;color:#93a0b4}
+html.dark .today-inbox-row{background:#1c2330;border-color:var(--line);color:#eef2f7}
+html.dark .today-inbox-row:hover{background:#222b3a;border-color:#33415a}
+html.dark .today-inbox-ico{background:#232c3b}
+html.dark .today-inbox-title{color:#eef2f7}
+html.dark .today-inbox-count{color:#b9c5d6;background:rgba(150,170,200,.16)}
+html.dark .today-inbox-chev{color:#93a0b4}
