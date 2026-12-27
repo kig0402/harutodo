@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>harutodo v460 preview</title>
+<style>html,body{margin:0;background:#2f3238;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui}
+#stage{box-shadow:0 12px 44px rgba(0,0,0,.45);background:#fff;overflow:hidden}iframe{border:0;display:block}</style>
+</head><body>
+<div id="stage"></div>
+<script>
+(()=>{
+  const q=new URLSearchParams(location.search);
+  const w=Number(q.get('w'))||390, h=Number(q.get('h'))||844;
+  const theme=q.get('theme')||'light';
+  const touch=q.get('touch')==='1';
+  const pad=n=>String(n).padStart(2,'0');
+  const k=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const add=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;};
+  const base=new Date();
+  const pool=['아이패드 수리하기','오후에 세차할지','스퀵어메무료쿠폰 1.4까지','냥이랑 자동차원인 가보기 복구에 있','차운도개 배터리 교체','보고서 정리하기','전화 돌려주기','약사동 산책하기','도서관 책 반납','장보기 목록 만들기','이메일 답장 보내기','회의 자료 준비'];
+  const tasks=[];
+  let idc=1;
+  for(let day=1; day<=7; day++){
+    const dk=k(add(base,day));
+    const count=(day<=3)?8:6;
+    for(let i=0;i<count;i++){
+      tasks.push({id:'m'+(idc++), title:pool[(day*3+i)%pool.length], date:dk, time:(i%3===0)?(String(9+i).padStart(2,'0')+':00'):'', done:false, createdAt:Date.now()-idc*1000, localUpdated:new Date().toISOString()});
+    }
+  }
+  tasks.unshift({id:'mhero', title:'오후에 세차할지', date:k(add(base,1)), time:'13:00', done:false, createdAt:Date.now(), localUpdated:new Date().toISOString()});
+  localStorage.setItem('haru-todos-v2', JSON.stringify(tasks));
+  localStorage.setItem('haru-theme-v2', theme);
+  localStorage.setItem('haru-next-layout-v1', 'agenda');
+  localStorage.setItem('haru-next-view-mode-v1', 'list');
+  localStorage.setItem('haru-today-view-mode-v1', 'list');
+  try{localStorage.removeItem('haru-hide-done-v1')}catch(_){}
+  const stage=document.getElementById('stage');
+  stage.style.width=w+'px'; stage.style.height=h+'px';
+  const fr=document.createElement('iframe');
+  fr.id='appframe'; fr.src='./preview-v460-app.html'+(touch?'?touch=1':'');
+  fr.width=w; fr.height=h; fr.style.width=w+'px'; fr.style.height=h+'px';
+  stage.appendChild(fr);
+})();
+</script>
+</body></html>
