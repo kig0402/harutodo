@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=461">
+<link rel="stylesheet" href="./styles.css?v=462">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=461"></script>
-<script src="./journal.js?v=461"></script>
-<script src="./ai.js?v=461"></script>
+<script src="./stats.js?v=462"></script>
+<script src="./journal.js?v=462"></script>
+<script src="./ai.js?v=462"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -6925,6 +6925,15 @@ function getVisibleScrollBounds(sc){
   if(nav){const nr=nav.getBoundingClientRect();if(nr.height>0&&nr.top>top+60&&nr.top<bottom)bottom=nr.top}
   return {top,bottom,left:r.left,right:r.right};
 }
+/* v462: 드래그 드롭 대상 셀(예정 탭 날짜칸 스트립·캘린더 날짜칸·시간대 드롭존)은 스크롤 컨테이너 바깥(위)에 있을 수 있다 */
+const EXTERNAL_DROP_TARGET_SEL='.forecast-cell[data-forecast-date], .cell[data-day], .cal-week-cell[data-day], .time-dropzone[data-section]';
+function isExternalDropTargetOutside(cx,cy,sc){
+  if(typeof cx!=='number'||typeof cy!=='number'||!Number.isFinite(cx)||!Number.isFinite(cy))return false;
+  const el=document.elementFromPoint(cx,cy);
+  const target=el?el.closest(EXTERNAL_DROP_TARGET_SEL):null;
+  if(!target)return false;
+  return !(sc&&typeof sc.contains==='function'&&sc.contains(target));
+}
 function getActiveDragScrollEl(){
   const el=document.querySelector('.view.active > .forecast-scroll-area, .view.active > .tab-scroll-area, .view.active .pc-list-pane .forecast-scroll-area, .view.active .pc-list-pane .tab-scroll-area, .view.active .cal-agenda-scroll, .cal-agenda-scroll');
   if(el&&el.scrollHeight>el.clientHeight+1)return el;
@@ -6983,8 +6992,8 @@ function attachTaskDragEvents(task,onMovedCallback){
   if(isPureTouchPointer()&&task.getAttribute('draggable')==='true')task.setAttribute('draggable','false');
   const srcSortableList=task.closest('.undated-sortable-list');
   const isUndatedSortable=Boolean(srcSortableList&&!task.classList.contains('completed'));
-  let html5DragY=null;
-  const onHtml5DragOver=ev=>{html5DragY=ev.clientY};
+  let html5DragX=null,html5DragY=null;
+  const onHtml5DragOver=ev=>{html5DragX=ev.clientX;html5DragY=ev.clientY};
 
   task.ondragstart=e=>{
     if(blockTouchDragStart(e))return false;
@@ -6994,18 +7003,18 @@ function attachTaskDragEvents(task,onMovedCallback){
     if(isUndatedSortable){draggingUndatedTaskId=taskId;draggingUndatedListEl=srcSortableList}
     document.querySelector('.day-popover')?.classList.add('dragging-out');
     document.querySelector('.day-popover-back')?.classList.add('dragging-out');
-    html5DragY=e.clientY;
+    html5DragX=e.clientX;html5DragY=e.clientY;
     const scEl=getActiveDragScrollEl();
     if(scEl){
       window.addEventListener('dragover',onHtml5DragOver);
-      startDragAutoScroll(()=>scEl,()=>html5DragY);
+      startDragAutoScroll(()=>scEl,()=>isExternalDropTargetOutside(html5DragX,html5DragY,scEl)?null:html5DragY);
     }
   };
 
   task.ondragend=()=>{
     window.removeEventListener('dragover',onHtml5DragOver);
     stopDragAutoScroll();
-    html5DragY=null;
+    html5DragX=null;html5DragY=null;
     task.classList.remove('task-dragging');
     draggingUndatedTaskId='';
     draggingUndatedListEl=null;
@@ -7093,7 +7102,7 @@ function attachTaskDragEvents(task,onMovedCallback){
       ghost.style.left=startX+'px';
       ghost.style.top=startY+'px';
       dragScrollEl=task.closest('.tab-scroll-area, .forecast-scroll-area, .cal-agenda-scroll')||getActiveDragScrollEl();
-      startDragAutoScroll(getDragScrollEl,()=>hasMovedEnough?lastClientY:null,()=>{if(isDragging&&hasMovedEnough)updateDragTarget(lastClientX,lastClientY)});
+      startDragAutoScroll(getDragScrollEl,()=>(isDragging&&hasMovedEnough&&!isExternalDropTargetOutside(lastClientX,lastClientY,getDragScrollEl()))?lastClientY:null,()=>{if(isDragging&&hasMovedEnough)updateDragTarget(lastClientX,lastClientY)});
       scheduleBackgroundRenderAfterDrag();
     },holdDelay);
 
@@ -7105,6 +7114,10 @@ function attachTaskDragEvents(task,onMovedCallback){
     }
 
     function dragHitPoint(cx,cy){
+      /* v462: 먼저 실제 좌표(cx,cy) 그대로 히트 테스트 — 스크롤 영역 위·바깥의 날짜칸 스트립/캘린더 셀/시간대 드롭존은 클램프하지 않고 바로 반환 */
+      const rawUnder=document.elementFromPoint(cx,cy);
+      if(rawUnder&&rawUnder.closest(EXTERNAL_DROP_TARGET_SEL))return rawUnder;
+      if(rawUnder&&rawUnder.closest('.forecast-strip'))return rawUnder;
       const sc=getDragScrollEl();
       let px=cx,py=cy;
       if(sc&&sc.isConnected&&sc!==document.scrollingElement&&sc!==document.documentElement&&sc!==document.body){
