@@ -121,7 +121,8 @@
   function fireTouch(target,type,x,y,active){
     const t=makeTouch(x,y,touchTarget);
     const list=active?[t]:[];
-    const ev=new w().TouchEvent(type,{bubbles:true,cancelable:true,touches:list,targetTouches:list,changedTouches:[t]});
+    const W=w();
+    const ev=new W.TouchEvent(type,{bubbles:true,cancelable:true,touches:list,targetTouches:list,changedTouches:[t]});
     target.dispatchEvent(ev);
     return ev.defaultPrevented;
   }
