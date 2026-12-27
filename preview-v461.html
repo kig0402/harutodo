@@ -59,16 +59,15 @@
       {title:'기획안 초안 보내기',done:true,completedAt:twoAgo.toISOString()}
     ];
     inboxRows.slice(0,Math.min(inboxN,3)).concat([inboxRows[3]]).forEach(r=>tasks.push(mk(r)));
-    tasks.push(mk({title:'인셉션 보기',date:today}));
-    tasks.push(mk({title:'채근담 필사하기',date:today,time:'22:00'}));
+    tasks.push(mk({title:'인셉션 보기',date:today,googleListId:'list_personal'}));
+    tasks.push(mk({title:'채근담 필사하기',date:today,time:'22:00',googleListId:'list_personal'}));
     tasks.push(mk({title:'아침 스트레칭',date:today,done:true,completedAt:now.toISOString()}));
-    tasks.push(mk({title:'주간 업무 보고',date:today,googleListId:'list_work',priority:'high'}));
+    tasks.push(mk({title:'주간 업무 보고',googleListId:'list_work',priority:'high'}));
     tasks.push(mk({title:'회의록 정리',googleListId:'list_work'}));
     tasks.push(mk({title:'장보기 목록 정리',googleListId:'list_personal'}));
     tasks.push(mk({title:'새 책 읽기',googleListId:'list_books'}));
-    tasks.push(mk({title:'수리 기사 연락 기다리기',date:today,googleListId:'list_personal',gtdBucket:'waiting'}));
+    tasks.push(mk({title:'수리 기사 연락 기다리기',googleListId:'list_personal',gtdBucket:'waiting'}));
     tasks.push(mk({title:'제주도 한 달 살기',googleListId:'list_personal',gtdBucket:'someday'}));
-    tasks.push(mk({title:'겨울 패딩 세탁 맡기기',date:yest,googleListId:'list_personal'}));
     localStorage.setItem('haru-todos-v2',JSON.stringify(tasks));
     localStorage.setItem('haru-ical-events-cache-v1',JSON.stringify([
       {id:'ev_today_1',title:'가족과 포항 비학산 자연휴양림',date:today,time:'',endTime:'',isAllDay:true,calType:'personal',calendarId:'personal'},
