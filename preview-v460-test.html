@@ -47,6 +47,34 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
   localStorage.setItem('haru-today-view-mode-v1', 'list');
   try{localStorage.removeItem('haru-hide-done-v1')}catch(_){}
 
+  // ---- suite: overflowall runs 360x800 / 390x844 / 412x900 sequentially in fresh iframes
+  if(suite==='overflowall'){
+    const sizes=[[360,800],[390,844],[412,900]];
+    for(const sz of sizes){
+      const ww=sz[0], hh=sz[1];
+      const st=document.getElementById('stage');
+      st.innerHTML=''; st.style.width=ww+'px'; st.style.height=hh+'px';
+      const f=document.createElement('iframe');
+      f.width=ww; f.height=hh; f.style.width=ww+'px'; f.style.height=hh+'px';
+      f.src='./preview-v460-app.html?touch=1&r='+ww;
+      await new Promise(res=>{f.onload=res; st.appendChild(f);});
+      await sleep(500);
+      const ww2=f.contentWindow, dd=f.contentDocument;
+      for(let i=0;i<60 && !dd.querySelector('.bottom button[data-view="next"]');i++) await sleep(100);
+      const nb=dd.querySelector('.bottom button[data-view="next"]'); if(nb) nb.click();
+      for(let i=0;i<40 && !dd.querySelector('.forecast-scroll-area');i++) await sleep(100);
+      await sleep(450);
+      const de=dd.documentElement;
+      const n=de.scrollWidth-de.clientWidth, nb2=dd.body.scrollWidth-dd.body.clientWidth;
+      add('no horizontal overflow '+ww+'x'+hh+' (7-day agenda)', n===0 && nb2===0, 'documentElement='+n+' body='+nb2+' groups='+dd.querySelectorAll('.next-date-group').length);
+      const tb=dd.querySelector('.bottom button[data-view="today"]');
+      if(tb){ tb.click(); await sleep(350); const n2=dd.documentElement.scrollWidth-dd.documentElement.clientWidth; add('no horizontal overflow '+ww+'x'+hh+' (today)', n2===0, 'documentElement='+n2+' body='+(dd.body.scrollWidth-dd.body.clientWidth)); }
+      f.remove();
+      await sleep(150);
+    }
+    out.done=true; out.finishedAt=new Date().toISOString(); pub(); return;
+  }
+
   // ---- iframe
   const stage=document.getElementById('stage');
   stage.style.width=w+'px'; stage.style.height=h+'px';
