@@ -41,6 +41,15 @@
         idn++;
       }
     }
+    for(var u=0; u<3; u++){
+      tasks.push({
+        id: 'u'+u,
+        title: ['장보기 목록 정리','은행 서류 확인','차량 정기점검 예약'][u] + ' U' + (u+1),
+        description: '', date: '', time: '',
+        done: false, completedAt: '', starred: false, priority: '', isNote: false,
+        tags: [], subtasks: [], attachments: [], createdAt: Date.now() - (500-u)*1000
+      });
+    }
     localStorage.setItem('haru-todos-v2', JSON.stringify(tasks));
     localStorage.setItem('haru-next-layout-v1', 'agenda');
     localStorage.setItem('haru-next-view-mode-v1', 'list');
@@ -11020,8 +11029,12 @@ initHaruBackNavigation();
     var b = document.querySelector('.bottom button[data-view="next"], .nav button[data-view="next"]');
     if(b) b.click();
   };
+  t.goToday = function(){
+    var b = document.querySelector('.bottom button[data-view="today"], .nav button[data-view="today"]');
+    if(b) b.click();
+  };
   t.state = function(){
-    var sc = document.querySelector('.view.active > .forecast-scroll-area');
+    var sc = document.querySelector('.view.active > .forecast-scroll-area') || document.querySelector('.view.active > .tab-scroll-area');
     var bottom = document.querySelector('.bottom');
     var r = sc ? sc.getBoundingClientRect() : null;
     var br = bottom ? bottom.getBoundingClientRect() : null;
@@ -11051,13 +11064,13 @@ initHaruBackNavigation();
   t.wait = function(ms){ return new Promise(function(res){ setTimeout(function(){ res(true); }, ms); }); };
   t.dragState = function(){
     var doc = window.document;
-    var sc = doc.querySelector('.view.active > .forecast-scroll-area');
+    var sc = doc.querySelector('.view.active > .forecast-scroll-area') || doc.querySelector('.view.active > .tab-scroll-area');
     var g = doc.querySelector('.task-drag-ghost');
     var gcs = g ? getComputedStyle(g) : null;
     var slot = doc.querySelector('.task-touch-dragging');
     var scs = slot ? getComputedStyle(slot) : null;
     var main = slot ? slot.querySelector('.task-main') : null;
-    var over = [].slice.call(doc.querySelectorAll('.next-date-group.drag-over, .forecast-cell.drag-over, .cell.drag-over, .time-dropzone.drag-over')).map(function(x){ return x.dataset.groupDate || x.dataset.forecastDate || x.dataset.day || x.className; });
+    var over = [].slice.call(doc.querySelectorAll('.next-date-group.drag-over, .forecast-cell.drag-over, .cell.drag-over, .time-dropzone.drag-over, .task-drop-above, .task-drop-below')).map(function(x){ return x.dataset.groupDate || x.dataset.forecastDate || x.dataset.day || x.dataset.taskId || x.className; });
     var hint = g && g.querySelector('.ghost-target-date') ? g.querySelector('.ghost-target-date').textContent : null;
     var gr = g ? g.getBoundingClientRect() : null;
     return {
@@ -11103,6 +11116,10 @@ initHaruBackNavigation();
   };
   t.bgRender = function(){
     var b = document.querySelector('.bottom button[data-view="next"]');
+    if(b) b.click();
+  };
+  t.bgRenderSameView = function(){
+    var b = document.querySelector('.bottom button[data-view]');
     if(b) b.click();
   };
   t.cancelModal = function(){
