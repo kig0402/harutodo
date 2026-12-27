@@ -11126,6 +11126,23 @@ initHaruBackNavigation();
     var c = document.querySelector('.modal.confirm-modal [data-cancel]');
     if(c) c.click();
   };
+  t.confirmModal = function(){
+    var c = document.querySelector('.modal.confirm-modal [data-confirm-move]');
+    if(c) c.click();
+    return !!c;
+  };
+  t.groupCounts = function(){
+    var grp = {};
+    [].slice.call(document.querySelectorAll('.next-date-group')).forEach(function(g){ grp[g.dataset.groupDate] = g.querySelectorAll('.task[data-task-id]').length; });
+    return grp;
+  };
+  t.findTask = function(titleSub){
+    var all = [].slice.call(document.querySelectorAll('.view.active .task[data-task-id]'));
+    var el = all.filter(function(e){ return (e.textContent || '').indexOf(titleSub) >= 0; })[0];
+    if(!el) return null;
+    var grp = el.closest('.next-date-group');
+    return { id: el.dataset.taskId, date: el.dataset.taskDate, group: grp ? grp.dataset.groupDate : null };
+  };
 })();
 </script>
 </body>
