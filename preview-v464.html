@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>harutodo v464 preview harness (temp, not for merge)</title>
+<style>
+  html,body{margin:0;padding:0;background:#3a3f4b;font-family:system-ui,sans-serif}
+  #wrap{position:absolute;left:0;top:0}
+  iframe{display:block;border:0;background:#fff}
+  #out{position:fixed;left:430px;top:8px;width:calc(100vw - 440px);max-height:96vh;overflow:auto;background:#111;color:#9f9;font:11px/1.35 monospace;padding:6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="frame"></iframe></div>
+<pre id="out"></pre>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search);
+  const W=Number(q.get('w')||360), H=Number(q.get('h')||800);
+  const theme=q.get('theme')==='light'?'light':'dark';
+  const pad=(n)=>String(n).padStart(2,'0');
+  function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  const now=new Date();
+  const today=dk(now);
+  // seed isolated mock data in this origin's localStorage only (never Firebase / Google)
+  try{localStorage.clear()}catch(_){}
+  localStorage.setItem('haru-theme-v2',theme);
+  if(q.get('scale'))localStorage.setItem('haru-font-scale-v1',q.get('scale'));
+  localStorage.setItem('haru-deco-theme-v1','none');
+  localStorage.setItem('haru-hide-done-v1','false');
+  localStorage.setItem('haru-today-view-mode-v1','list');
+  localStorage.setItem('haru-list-view-mode-v1','list');
+  localStorage.setItem('haru-tag-view-mode-v1','list');
+  localStorage.setItem('haru-next-view-mode-v1','list');
+  localStorage.setItem('haru-next-layout-v1','strip');
+  localStorage.setItem('haru-show-all-list-v1','false');
+  localStorage.setItem('haru-google-lists-v1',JSON.stringify([
+    {id:'__default__',title:'기본함',isDefault:true},
+    {id:'list_work',title:'업무'},
+    {id:'list_personal',title:'개인'}
+  ]));
+  localStorage.setItem('haru-list-order-v1',JSON.stringify(['__default__','list_work','list_personal']));
+  const base=now.getTime();
+  let seq=0;
+  const mk=(o)=>({id:'t'+(++seq),title:o.title||'',description:o.description||'',date:o.date||'',deadline:o.deadline||'',time:o.time||'',repeat:'',done:Boolean(o.done),completedAt:o.completedAt||'',starred:Boolean(o.starred),priority:o.priority||'',isNote:false,remindOffset:0,locationQuery:'',tags:o.tags||[],subtasks:[],attachments:[],notifiedAt:'',createdAt:base-seq*60000,googleTaskId:'',googleListId:o.googleListId||'',googleListName:''});
+  const tasks=[];
+  tasks.push(mk({title:'아침 스트레칭',date:today,done:true,completedAt:now.toISOString()}));
+  tasks.push(mk({title:'채근담 필사하기',date:today,time:'22:00',googleListId:'list_personal'}));
+  localStorage.setItem('haru-todos-v2',JSON.stringify(tasks));
+  localStorage.setItem('haru-ical-events-cache-v1',JSON.stringify([
+    {id:'ev_today_1',title:'서갓집식구와 포항 비학산 자연휴양림(1박 2일)',date:today,time:'',endTime:'',isAllDay:true,calType:'personal',calendarId:'personal'}
+  ]));
+  localStorage.setItem('haru-projects-v1','[]');
+  localStorage.setItem('haru-tags-v1','[]');
+
+  const frame=document.getElementById('frame');
+  frame.style.width=W+'px';frame.style.height=H+'px';
+  const out=document.getElementById('out');
+  function log(s){out.textContent=(s===undefined?'':s)+'\n'+out.textContent}
+  const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+  function w(){return frame.contentWindow}
+  function d(){return frame.contentWindow.document}
+
+  function R(el){const b=el.getBoundingClientRect();return {l:+b.left.toFixed(2),t:+b.top.toFixed(2),r:+b.right.toFixed(2),b:+b.bottom.toFixed(2),w:+b.width.toFixed(2),h:+b.height.toFixed(2)}}
+
+  const __h={
+    frame,sleep,w,d,log,today,
+    async waitReady(){
+      for(let i=0;i<100;i++){
+        if(d()&&d().querySelector('.view.active'))return true;
+        await sleep(100);
+      }
+      return false;
+    },
+    async goView(name){
+      const b=d().querySelector('.bottom button[data-view="'+name+'"], .nav button[data-view="'+name+'"]');
+      if(b)b.click();
+      await sleep(500);
+      return (d().querySelector('.view.active')||{}).className||null;
+    },
+    async openDock(){
+      const fab=d().getElementById('mobileAddFab');
+      if(!fab)return {opened:false,error:'no fab'};
+      fab.click();
+      await sleep(400);
+      return {opened:!!d().getElementById('mobileComposerDock'), fabDisplay:w().getComputedStyle(fab).display};
+    },
+    async typeText(text){
+      const ta=d().querySelector('#mobileComposerDock textarea[name="task"]')||d().querySelector('.view.active .composer textarea[name="task"]');
+      if(!ta)return {ok:false,error:'no textarea'};
+      ta.focus();
+      ta.value=text;
+      ta.dispatchEvent(new (w().Event)('input',{bubbles:true}));
+      await sleep(150);
+      return {ok:true,value:ta.value};
+    },
+    async clearText(){
+      const ta=d().querySelector('#mobileComposerDock textarea[name="task"]');
+      if(!ta)return false;
+      ta.value='';
+      ta.dispatchEvent(new (w().Event)('input',{bubbles:true}));
+      await sleep(100);
+      return true;
+    },
+    async measureDock(){
+      const dd=d(),ww=w();
+      const dock=dd.getElementById('mobileComposerDock');
+      if(!dock)return {dock:false};
+      const form=dock.querySelector('form.composer');
+      const ta=form.querySelector('textarea[name="task"]');
+      const qb=dd.getElementById('kbQuickBar');
+      const fcs=ww.getComputedStyle(form), tcs=ww.getComputedStyle(ta);
+      const fr=R(form), tr=R(ta), dr=R(dock);
+      const padL=parseFloat(fcs.paddingLeft),padR=parseFloat(fcs.paddingRight),padT=parseFloat(fcs.paddingTop),padB=parseFloat(fcs.paddingBottom);
+      const contentL=fr.l+parseFloat(fcs.borderLeftWidth)+padL;
+      const contentR=fr.r-parseFloat(fcs.borderRightWidth)-padR;
+      const contentW=+(contentR-contentL).toFixed(2);
+      const btns=['.composer-ai-btn','.composer-mic-btn','.composer-cam-btn','.add'].map(sel=>{
+        const el=form.querySelector(sel);
+        return el?{sel,text:el.textContent.replace(/\s+/g,' ').trim(),...R(el),display:ww.getComputedStyle(el).display}:null;
+      });
+      const tops=btns.map(b=>b.t),bottoms=btns.map(b=>b.b);
+      const rowSameLine=(Math.max(...tops)-Math.min(...tops))<=1.0 && (Math.max(...bottoms)-Math.min(...bottoms))<=1.0;
+      const overlaps=[];
+      for(let i=0;i<btns.length;i++)for(let j=i+1;j<btns.length;j++){
+        const a=btns[i],b=btns[j];
+        if(a.l<b.r-0.01&&b.l<a.r-0.01&&a.t<b.b-0.01&&b.t<a.b-0.01)overlaps.push(a.sel+'x'+b.sel);
+      }
+      const allInForm=btns.every(b=>b.l>=fr.l-0.01&&b.r<=fr.r+0.01&&b.t>=fr.t-0.01&&b.b<=fr.b+0.01);
+      const allInViewport=btns.every(b=>b.l>=0&&b.r<=ww.innerWidth+0.01);
+      const lineH=parseFloat(tcs.lineHeight)||20;
+      const innerTextH=ta.clientHeight-parseFloat(tcs.paddingTop)-parseFloat(tcs.paddingBottom);
+      const taLines=Math.max(1,Math.round(ta.scrollHeight/lineH));
+      const qbR=qb?R(qb):null;
+      const out={
+        dock:true,
+        viewport:{w:ww.innerWidth,h:ww.innerHeight,vvH:ww.visualViewport?ww.visualViewport.height:null},
+        htmlClass:dd.documentElement.className,
+        bodyClass:dd.body.className,
+        activeView:(dd.querySelector('.view.active')||{}).className||null,
+        form:{...fr,display:fcs.display,cols:fcs.gridTemplateColumns,rows:fcs.gridTemplateRows,gap:fcs.gap,padding:fcs.padding,border:fcs.borderWidth,contentW,bg:fcs.backgroundColor,borderColor:fcs.borderColor,clientW:form.clientWidth,scrollW:form.scrollWidth,overflowX:form.scrollWidth-form.clientWidth},
+        textarea:{...tr,clientW:ta.clientWidth,scrollW:ta.scrollWidth,scrollH:ta.scrollHeight,clientH:ta.clientHeight,fontSize:tcs.fontSize,lineHeight:tcs.lineHeight,pad:tcs.padding,lines:taLines,innerTextH:+innerTextH.toFixed(2),valueLen:ta.value.length,placeholder:ta.getAttribute('placeholder'),focused:dd.activeElement===ta,fullWidth:Math.abs(tr.w-contentW)<=1.5,leftAligned:Math.abs(tr.l-contentL)<=1.5,fillRatio:+(tr.w/contentW).toFixed(3),textOverflowWrap:ta.scrollWidth-ta.clientWidth},
+        buttons:btns,
+        rowSameLine,overlaps,allInForm,allInViewport,
+        row2Gap:btns.length?+(Math.min(...tops)-tr.b).toFixed(2):null,
+        addRightGap:btns.length?+(contentR-btns[3].r).toFixed(2):null,
+        leftBtnLeftGap:btns.length?+(btns[0].l-contentL).toFixed(2):null,
+        dockRect:{...dr,clientW:dock.clientWidth,scrollW:dock.scrollWidth,overflowX:dock.scrollWidth-dock.clientWidth,styleBottom:dock.style.bottom,pad:ww.getComputedStyle(dock).padding},
+        qb:qbR?{...qbR,styleBottom:qb.style.bottom,clientW:qb.clientWidth,scrollW:qb.scrollWidth,overflowX:qb.scrollWidth-qb.clientWidth,btns:qb.querySelectorAll('button').length}:null,
+        dockAboveQb:qbR?+(qbR.t-dr.b).toFixed(2):null,
+        docOverflowX:dd.documentElement.scrollWidth-dd.documentElement.clientWidth,
+        bodyOverflowX:dd.body.scrollWidth-dd.body.clientWidth
+      };
+      return out;
+    },
+    async simulateKeyboard(kbH){
+      const ww=w();
+      try{
+        Object.defineProperty(ww,'visualViewport',{configurable:true,value:{height:ww.innerHeight-kbH,offsetTop:0,offsetLeft:0,width:ww.innerWidth,pageTop:0,pageLeft:0,scale:1,addEventListener(){},removeEventListener(){},dispatchEvent(){return true}}});
+      }catch(e){return {error:'vv override '+e}}
+      (ww.__t||ww).syncKbClass(); (ww.__t||ww).positionKbQuickBar();
+      await sleep(200);
+      return this.measureDock();
+    },
+    async restoreKeyboard(){
+      const ww=w();
+      try{delete ww.visualViewport}catch(_){}
+      (ww.__t||ww).syncKbClass(); (ww.__t||ww).positionKbQuickBar();
+      await sleep(200);
+      return this.measureDock();
+    },
+    async v457test(){
+      const dd=d(),ww=w();
+      const dock=dd.getElementById('mobileComposerDock');
+      const ta=dock&&dock.querySelector('textarea[name="task"]');
+      const qb=dd.getElementById('kbQuickBar');
+      if(!dock||!ta)return {error:'dock not open'};
+      ta.focus();
+      await sleep(150);
+      const typed=ta.value;
+      const res={typed,hasQb:!!qb};
+      ww.__t.render({background:true});
+      await sleep(250);
+      const dock2=dd.getElementById('mobileComposerDock');
+      const ta2=dock2&&dock2.querySelector('textarea[name="task"]');
+      res.afterBgRender={dockSame:dock2===dock,dockExists:!!dock2,textSame:Boolean(ta2&&ta2.value===typed),focused:dd.activeElement===ta2,qbExists:!!dd.getElementById('kbQuickBar')};
+      const star=dd.querySelector('#kbQuickBar [data-kb-star]');
+      if(star){star.click(); await sleep(200);}
+      const dock3=dd.getElementById('mobileComposerDock');
+      const ta3=dock3&&dock3.querySelector('textarea[name="task"]');
+      res.afterQbClick={starClicked:!!star,dockSame:dock3===dock,textSame:Boolean(ta3&&ta3.value===typed),focused:dd.activeElement===ta3,qbExists:!!dd.getElementById('kbQuickBar'),starActive:!!dd.querySelector('#kbQuickBar [data-kb-star].star-active')};
+      const star2=dd.querySelector('#kbQuickBar [data-kb-star]');
+      if(star2){star2.click(); await sleep(120);}
+      ta3&&ta3.blur();
+      await sleep(350);
+      res.afterBlur={dock:!!dd.getElementById('mobileComposerDock'),qb:!!dd.getElementById('kbQuickBar'),text:ta3?ta3.value:null};
+      ta3&&ta3.focus();
+      await sleep(300);
+      res.afterRefocus={dock:!!dd.getElementById('mobileComposerDock'),qb:!!dd.getElementById('kbQuickBar'),focused:dd.activeElement===ta3};
+      return res;
+    },
+    async explicitRenderClosesDock(){
+      const dd=d(),ww=w();
+      ww.__t.render();
+      await sleep(300);
+      return {dock:!!dd.getElementById('mobileComposerDock'),qb:!!dd.getElementById('kbQuickBar')};
+    },
+    async submitByAdd(){
+      const dd=d();
+      const btn=dd.querySelector('#mobileComposerDock .add');
+      if(!btn)return {error:'no add btn'};
+      btn.click();
+      await sleep(400);
+      return {dock:!!dd.getElementById('mobileComposerDock'),tasks:(JSON.parse(localStorage.getItem('haru-todos-v2')||'[]')).map(t=>t.title)};
+    },
+    _compact(m){
+      if(!m||!m.dock)return m;
+      return {form:{display:m.form.display,cols:m.form.cols,rows:m.form.rows,contentW:m.form.contentW,h:m.form.h,scrollW:m.form.scrollW,clientW:m.form.clientW,overflowX:m.form.overflowX},
+        ta:{w:m.textarea.w,clientW:m.textarea.clientW,scrollW:m.textarea.scrollW,h:m.textarea.h,scrollH:m.textarea.scrollH,clientH:m.textarea.clientH,lines:m.textarea.lines,fontSize:m.textarea.fontSize,lh:m.textarea.lineHeight,pad:m.textarea.pad,fullWidth:m.textarea.fullWidth,fillRatio:m.textarea.fillRatio,overflow:m.textarea.textOverflowWrap,focused:m.textarea.focused,valueLen:m.textarea.valueLen,placeholder:m.textarea.placeholder},
+        btn:m.buttons.map(b=>[b.sel,b.l,b.t,b.r,b.b,b.w,b.h,b.text]),rowSameLine:m.rowSameLine,overlaps:m.overlaps,allInForm:m.allInForm,allInViewport:m.allInViewport,row2Gap:m.row2Gap,addRightGap:m.addRightGap,leftBtnLeftGap:m.leftBtnLeftGap,
+        dock:{t:m.dockRect.t,b:m.dockRect.b,h:m.dockRect.h,styleBottom:m.dockRect.styleBottom,overflowX:m.dockRect.overflowX},
+        qb:m.qb?{t:m.qb.t,b:m.qb.b,h:m.qb.h,styleBottom:m.qb.styleBottom,overflowX:m.qb.overflowX,btns:m.qb.btns}:null,dockAboveQb:m.dockAboveQb,docOverflowX:m.docOverflowX,bodyOverflowX:m.bodyOverflowX,bodyClass:m.bodyClass,view:m.activeView};
+    },
+    async runSuite(text){
+      const out={viewport:{w:w().innerWidth,h:w().innerHeight}};
+      await this.waitReady();
+      out.open=await this.openDock();
+      out.empty=this._compact(await this.measureDock());
+      out.type=await this.typeText(text);
+      const n=await this.measureDock(); out.normal=this._compact(n);
+      await this.typeText('내일 오전 10시 문화관광과 주간 회의 및 자료 준비 — 엑셀 자료와 인쇄물도 함께 챙기고 회의실 예약 확인하기');
+      out.longWrap=this._compact(await this.measureDock());
+      await this.typeText(text);
+      out.backToText=this._compact(await this.measureDock());
+      const k=await this.simulateKeyboard(300); out.kb=this._compact(k);
+      const r=await this.restoreKeyboard(); out.restored=this._compact(r);
+      out.v457=await this.v457test();
+      out.afterV457=this._compact(await this.measureDock());
+      const dd=d();
+      const ai=dd.querySelector('#mobileComposerDock [data-ai-toggle]');
+      if(ai){ai.click(); await sleep(300);}
+      const am=await this.measureDock(); out.aiMode=this._compact(am);
+      if(am.dock){out.aiMode.aiText=am.buttons[0].text;out.aiMode.addText=am.buttons[3].text;out.aiMode.placeholder=am.textarea.placeholder;}
+      if(ai){ai.click(); await sleep(200);}
+      out.explicit=await this.explicitRenderClosesDock();
+      return JSON.stringify(out);
+    },
+    async runSubmitSuite(text){
+      const out={};
+      await this.waitReady();
+      out.open=await this.openDock();
+      out.type=await this.typeText(text);
+      out.before=this._compact(await this.measureDock());
+      out.submit=await this.submitByAdd();
+      await sleep(300);
+      const dd=d();
+      out.after={dock:!!dd.getElementById('mobileComposerDock'),qb:!!dd.getElementById('kbQuickBar'),firstTask:(JSON.parse(localStorage.getItem('haru-todos-v2')||'[]')[0]||{}).title,docOverflowX:dd.documentElement.scrollWidth-dd.documentElement.clientWidth};
+      return JSON.stringify(out);
+    },
+    async runTabSuite(viewName,text){
+      const out={viewName};
+      await this.waitReady();
+      out.view=await this.goView(viewName);
+      out.open=await this.openDock();
+      out.empty=this._compact(await this.measureDock());
+      out.type=await this.typeText(text);
+      out.normal=this._compact(await this.measureDock());
+      const k=await this.simulateKeyboard(300); out.kb=this._compact(k);
+      await this.restoreKeyboard();
+      out.v457=await this.v457test();
+      return JSON.stringify(out);
+    },
+    async runDesktopSuite(){
+      const out={viewport:{w:w().innerWidth,h:w().innerHeight}};
+      await this.waitReady();
+      const dd=d();
+      out.initialView=(dd.querySelector('.view.active')||{}).className||null;
+      out.inline=await this.measureInline();
+      out.dockInitially=!!dd.getElementById('mobileComposerDock');
+      return JSON.stringify(out);
+    },
+    async measureInline(){
+      const dd=d(),ww=w();
+      const form=dd.querySelector('.view.active form.composer');
+      if(!form)return {found:false};
+      const ta=form.querySelector('textarea[name="task"]');
+      const btns=[...form.querySelectorAll('.composer-ai-btn,.composer-mic-btn,.composer-cam-btn,.add')].map(el=>({cls:el.className,...R(el)}));
+      const fcs=ww.getComputedStyle(form);
+      const fab=dd.getElementById('mobileAddFab');
+      return {found:true,display:fcs.display,...R(form),textarea:R(ta),buttons:btns,rowSameLine:(Math.max(...btns.map(b=>b.t))-Math.min(...btns.map(b=>b.t)))<=1.0,docOverflowX:dd.documentElement.scrollWidth-dd.documentElement.clientWidth,fabDisplay:fab?ww.getComputedStyle(fab).display:'absent'};
+    }
+  };
+  window.__h=__h;
+  (async function(){
+    try{
+      const res=await fetch('./index.html?h='+Date.now());
+      let html=await res.text();
+      const marker="\n})();\nif('serviceWorker' in navigator){";
+      if(html.includes(marker)){
+        html=html.replace(marker,"\nwindow.__t={render,requestBackgroundRender,syncKbClass,positionKbQuickBar,hideKbQuickBar,isUserTyping,closeMobileComposerDock};\n})();\nif('serviceWorker' in navigator){");
+      }
+      frame.srcdoc=html;
+    }catch(e){log('boot error '+e)}
+  })();
+})();
+</script>
+</body>
+</html>
