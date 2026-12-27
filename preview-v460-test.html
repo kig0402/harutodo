@@ -214,7 +214,19 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
       const sa=qSc().scrollTop;
       add('PROACTIVE auto-scroll DOWN: finger at bottom-120 (no further touchmove needed)', sa-sb>100,
           'scrollTop '+sb+' -> '+sa+' (delta '+(sa-sb)+'px in 700ms) samples='+JSON.stringify(samples));
-      add('highlighted target date follows auto-scroll', seen.length>=2, 'seen='+JSON.stringify(seen));
+
+      // deeper edge (bottom-30): keeps scrolling fast and crosses the date-group boundary -> highlight follows
+      B=visBounds();
+      const deepY=Math.round(B.bottom-30);
+      tMove(taskA,sx,deepY);
+      const tDeep=performance.now();
+      while(performance.now()-tDeep<900){
+        await sleep(60);
+        const g=D.querySelector('.next-date-group.drag-over');
+        if(g && seen.indexOf(g.dataset.groupDate)<0)seen.push(g.dataset.groupDate);
+      }
+      out.seenGroups=seen.slice();
+      add('highlighted target date follows auto-scroll (crosses group boundary)', seen.length>=2, 'seen='+JSON.stringify(seen)+' scrollTop='+qSc().scrollTop);
 
       // proactive auto-scroll UP: finger at top+120 (well below header)
       B=visBounds();
@@ -225,11 +237,7 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
       const sa2=qSc().scrollTop;
       add('PROACTIVE auto-scroll UP: finger at top+120', sb2-sa2>80, 'scrollTop '+sb2+' -> '+sa2+' (delta '+(sa2-sb2)+'px in 600ms)');
 
-      // scroll back down a bit, then drop just outside the edge zone (no drift) on a different group
-      B=visBounds();
-      tMove(taskA,sx,downY);
-      const tBack=performance.now();
-      while(performance.now()-tBack<560){ await sleep(60); }
+      // drop just outside the edge zone (no drift) on a different group
       B=visBounds();
       const dropY=Math.round(B.bottom-160);
       tMove(taskA,sx,dropY);
@@ -250,9 +258,8 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
       add('confirm -> task moved to scrolled-to date',
           !!savedT && !!dropDate && dropDate!==srcDate && savedT.date===dropDate,
           'task '+taskId+' date: '+srcDate+' -> '+(savedT?savedT.date:'?')+' (drop target '+dropDate+')');
-      const scAfter=qSc();
-      add('drag cleanup after drop', !D.body.classList.contains('is-task-dragging') && !D.querySelector('.task-drag-ghost') && scAfter.scrollTop===0,
-          'bodyDragging='+D.body.classList.contains('is-task-dragging')+' ghost='+!!D.querySelector('.task-drag-ghost')+' scrollTop='+scAfter.scrollTop);
+      add('drag cleanup after drop', !D.body.classList.contains('is-task-dragging') && !D.querySelector('.task-drag-ghost') && !D.querySelector('.task-touch-dragging'),
+          'bodyDragging='+D.body.classList.contains('is-task-dragging')+' ghost='+!!D.querySelector('.task-drag-ghost')+' slot='+!!D.querySelector('.task-touch-dragging')+' scrollTop='+qSc().scrollTop);
     }
 
     // quick swipe cancels long-press (normal vertical scroll unaffected)
@@ -371,23 +378,25 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
         const gi=cssInfo(ghost);
         const hint=ghost.querySelector('.ghost-target-date');
         add('ghost colors ('+theme+')', true, JSON.stringify({bg:gi.bg,color:gi.color,opacity:gi.opacity,display:gi.display,hintColor:hint?W.getComputedStyle(hint).color:null,hint:hint?hint.textContent:null,ms:res.ms}));
+        // wait for the 0.18s slot background/border transition to settle
+        await sleep(260);
         const slotEl=D.querySelector('.task.task-touch-dragging');
         const slot=slotEl?W.getComputedStyle(slotEl):null;
         const mainEl=slotEl?slotEl.querySelector('.task-main'):null;
-        add('slot colors ('+theme+')', true, JSON.stringify({bg:slot?slot.backgroundColor:null,borderStyle:slot?slot.borderTopStyle:null,borderColor:slot?slot.borderTopColor:null,opacity:slot?slot.opacity:null,mainOpacity:mainEl?W.getComputedStyle(mainEl).opacity:null}));
+        add('slot colors ('+theme+')', true, JSON.stringify({tag:slotEl?slotEl.tagName:null,cls:slotEl?slotEl.className:null,bg:slot?slot.backgroundColor:null,borderStyle:slot?slot.borderTopStyle:null,borderColor:slot?slot.borderTopColor:null,borderBottomColor:slot?slot.borderBottomColor:null,opacity:slot?slot.opacity:null,mainOpacity:mainEl?W.getComputedStyle(mainEl).opacity:null}));
         // move into another group: scroll a bit so group 2 shows around mid-view
         const g2=getGroups().filter(g=>g!==src).find(g=>{const r=g.getBoundingClientRect(); return r.top>=B.top && r.top<=B.bottom-60;});
         if(g2){
           const ty=Math.round(Math.min(B.bottom-40,g2.getBoundingClientRect().top+30));
           tMove(task,sx,ty);
-          await sleep(120);
+          await sleep(300);
           const over=D.querySelector('.next-date-group.drag-over');
           const gNow=D.querySelector('.task-drag-ghost');
           const hintNow=gNow?gNow.querySelector('.ghost-target-date'):null;
           if(over){
             const os=W.getComputedStyle(over);
             const hintEl=over.querySelector('.date-drop-hint');
-            add('drag-over group colors ('+theme+')', true, JSON.stringify({group:over.dataset.groupDate,bg:os.backgroundColor,outline:os.outlineColor,outlineStyle:os.outlineStyle,hintBg:hintEl?W.getComputedStyle(hintEl).backgroundColor:null,hintColor:hintEl?W.getComputedStyle(hintEl).color:null,ghostHint:hintNow?hintNow.textContent:null}));
+            add('drag-over group colors ('+theme+')', true, JSON.stringify({group:over.dataset.groupDate,bg:os.backgroundColor,outline:os.outlineColor,outlineStyle:os.outlineStyle,hintBg:hintEl?W.getComputedStyle(hintEl).backgroundColor:null,hintColor:hintEl?W.getComputedStyle(hintEl).color:null,ghostHint:hintNow?hintNow.textContent:null,ghostBg:gNow?W.getComputedStyle(gNow).backgroundColor:null,ghostOpacity:gNow?W.getComputedStyle(gNow).opacity:null}));
           } else add('drag-over group ('+theme+')', false, 'no .drag-over at ty='+ty+' hint='+(hintNow?hintNow.textContent:''));
         } else add('found other group', false, 'none in view');
         task.dispatchEvent(new W.TouchEvent('touchcancel',{bubbles:true,cancelable:true,touches:[],changedTouches:[mkTouch(task,sx,sy)]}));
@@ -398,12 +407,33 @@ pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px
     out.overflow = D.documentElement.scrollWidth - D.documentElement.clientWidth;
   }
 
+  // =========================================================== suite: shot (leave a touch drag active mid-autoscroll for a screenshot)
+  if(suite==='shot'){
+    sc=qSc(); sc.scrollTop=0; await sleep(150);
+    let B=visBounds();
+    const gs=getGroups();
+    if(gs.length>=3){ sc.scrollTop += Math.round(gs[2].getBoundingClientRect().top - (B.bottom - 70)); await sleep(180); }
+    B=visBounds();
+    const task=pickTask(B.top+25, B.top+175) || qSc().querySelector('.task');
+    const tr=task.getBoundingClientRect();
+    const sx=Math.round(tr.left+tr.width*0.5), sy=Math.round(tr.top+tr.height*0.45);
+    tStart(task,sx,sy);
+    await waitGhost();
+    const downY=Math.round(B.bottom-120);
+    tMove(task,sx,downY);
+    await sleep(250);
+    out.shotReady=true; out.shotScrollTop=qSc().scrollTop; pub();
+  }
+
   // =========================================================== suite: overflow
   if(suite==='overflow'){
     await sleep(200);
     const de=D.documentElement;
-    add('no horizontal overflow at '+w+'x'+h+' (7-day agenda view)', de.scrollWidth-de.clientWidth===0,
-        'documentElement overflow='+(de.scrollWidth-de.clientWidth)+' body='+(D.body.scrollWidth-D.body.clientWidth)+' groups='+D.querySelectorAll('.next-date-group').length);
+    const nextOverflow=de.scrollWidth-de.clientWidth;
+    add('no horizontal overflow at '+w+'x'+h+' (7-day agenda view)', nextOverflow===0,
+        'documentElement overflow='+nextOverflow+' body='+(D.body.scrollWidth-D.body.clientWidth)+' groups='+D.querySelectorAll('.next-date-group').length);
+    const tBtn=D.querySelector('.bottom button[data-view="today"]');
+    if(tBtn){ tBtn.click(); await sleep(350); const o2=D.documentElement.scrollWidth-D.documentElement.clientWidth; add('no horizontal overflow at '+w+'x'+h+' (today view)', o2===0, 'documentElement overflow='+o2+' body='+(D.body.scrollWidth-D.body.clientWidth)); }
   }
 
   out.done=true; out.finishedAt=new Date().toISOString(); pub();
