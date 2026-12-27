@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>harutodo v460 self-test</title>
+<style>html,body{margin:0;background:#2f3238;color:#fff;font-family:system-ui}
+#wrap{display:flex;gap:16px;align-items:flex-start;padding:10px}
+#stage{box-shadow:0 12px 44px rgba(0,0,0,.45);background:#fff;overflow:hidden}
+iframe{border:0;display:block}
+pre#result{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;width:560px;max-height:900px;overflow:auto;background:#1e2024;border-radius:8px}
+</style>
+</head><body>
+<div id="wrap">
+  <div id="stage"></div>
+  <pre id="result">pending</pre>
+</div>
+<script>
+(async function(){
+  const q=new URLSearchParams(location.search);
+  const w=Number(q.get('w'))||390, h=Number(q.get('h'))||844;
+  const theme=q.get('theme')||'dark';
+  const touch=q.get('touch')!=='0';
+  const suite=q.get('suite')||'main';
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const out={suite:suite,touch:touch,w:w,h:h,theme:theme,done:false,pass:true,results:[],errors:[]};
+  const pub=()=>{document.getElementById('result').textContent=JSON.stringify(out,null,1);window.__v460=out;};
+  pub();
+  const add=(name,pass,detail)=>{out.results.push({name:name,pass:Boolean(pass),detail:detail===undefined?'':String(detail)}); if(!pass)out.pass=false; pub();};
+
+  // ---- seed mock data (same as stage page)
+  const pad=n=>String(n).padStart(2,'0');
+  const k=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const addDays=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;};
+  const base=new Date();
+  const pool=['아이패드 수리하기','오후에 세차할지','스퀵어메무료쿠폰 1.4까지','냥이랑 자동차원인 가보기 복구에 있','차운도개 배터리 교체','보고서 정리하기','전화 돌려주기','약사동 산책하기','도서관 책 반납','장보기 목록 만들기','이메일 답장 보내기','회의 자료 준비'];
+  const tasks=[];
+  let idc=1;
+  for(let day=1; day<=7; day++){
+    const dk=k(addDays(base,day));
+    const count=(day<=3)?8:6;
+    for(let i=0;i<count;i++){
+      tasks.push({id:'m'+(idc++), title:pool[(day*3+i)%pool.length], date:dk, time:(i%3===0)?(String(9+i).padStart(2,'0')+':00'):'', done:false, createdAt:Date.now()-idc*1000, localUpdated:new Date().toISOString()});
+    }
+  }
+  tasks.unshift({id:'mhero', title:'오후에 세차할지', date:k(addDays(base,1)), time:'13:00', done:false, createdAt:Date.now(), localUpdated:new Date().toISOString()});
+  localStorage.setItem('haru-todos-v2', JSON.stringify(tasks));
+  localStorage.setItem('haru-theme-v2', theme);
+  localStorage.setItem('haru-next-layout-v1', 'agenda');
+  localStorage.setItem('haru-next-view-mode-v1', 'list');
+  localStorage.setItem('haru-today-view-mode-v1', 'list');
+  try{localStorage.removeItem('haru-hide-done-v1')}catch(_){}
+
+  // ---- iframe
+  const stage=document.getElementById('stage');
+  stage.style.width=w+'px'; stage.style.height=h+'px';
+  const fr=document.createElement('iframe');
+  fr.id='appframe'; fr.src='./preview-v460-app.html'+(touch?'?touch=1':'');
+  fr.width=w; fr.height=h; fr.style.width=w+'px'; fr.style.height=h+'px';
+  await new Promise(res=>{fr.onload=res; stage.appendChild(fr);});
+  await sleep(500);
+  const W=fr.contentWindow, D=fr.contentDocument;
+  W.addEventListener('error',e=>{out.errors.push('iframe error: '+(e.message||e.type));pub();});
+  // wait for app render
+  for(let i=0;i<60 && !D.querySelector('.bottom button[data-view="next"]');i++) await sleep(100);
+  const navBtn=D.querySelector('.bottom button[data-view="next"]');
+  if(!navBtn){add('app boot', false, 'next nav button not found'); out.done=true; pub(); return;}
+  navBtn.click();
+  for(let i=0;i<40 && !D.querySelector('.forecast-scroll-area');i++) await sleep(100);
+  await sleep(500);
+
+  const sc=D.querySelector('.forecast-scroll-area');
+  if(!sc){add('next(7-day agenda) view rendered', false, 'no .forecast-scroll-area'); out.done=true; pub(); return;}
+
+  const visBounds=()=>{
+    const r=sc.getBoundingClientRect();
+    const nav=D.querySelector('.bottom'); const nr=nav?nav.getBoundingClientRect():null;
+    const vh=W.innerHeight;
+    const top=Math.max(r.top,0); let bottom=Math.min(r.bottom,vh);
+    if(nr&&nr.height>0&&nr.top>top+60&&nr.top<bottom)bottom=nr.top;
+    return {top:top,bottom:bottom,left:r.left,right:r.right};
+  };
+  const getGroups=()=>Array.prototype.slice.call(D.querySelectorAll('.next-date-group'));
+  const pickTask=(minY,maxY)=>{
+    const ts=Array.prototype.slice.call(sc.querySelectorAll('.task'));
+    for(const t of ts){
+      if(t.classList.contains('completed'))continue;
+      const r=t.getBoundingClientRect();
+      const cy=(r.top+r.bottom)/2;
+      if(r.height>10 && cy>=minY && cy<=maxY) return t;
+    }
+    return null;
+  };
+  const mkTouch=(target,x,y)=>new W.Touch({identifier:Date.now()%100000+1,target:target,clientX:x,clientY:y,pageX:x,pageY:y,screenX:x,screenY:y,radiusX:4,radiusY:4,rotationAngle:0,force:1});
+  const tStart=(target,x,y)=>{
+    const t=mkTouch(target,x,y);
+    const ev=new W.TouchEvent('touchstart',{bubbles:true,cancelable:true,composed:true,touches:[t],targetTouches:[t],changedTouches:[t]});
+    target.dispatchEvent(ev); return ev;
+  };
+  const tMove=(target,x,y)=>{
+    const t=mkTouch(target,x,y);
+    const ev=new W.TouchEvent('touchmove',{bubbles:true,cancelable:true,composed:true,touches:[t],targetTouches:[t],changedTouches:[t]});
+    target.dispatchEvent(ev); return ev;
+  };
+  const tEnd=(target,x,y)=>{
+    const t=mkTouch(target,x,y);
+    const ev=new W.TouchEvent('touchend',{bubbles:true,cancelable:true,composed:true,touches:[],targetTouches:[],changedTouches:[t]});
+    target.dispatchEvent(ev); return ev;
+  };
+  const cssInfo=(el)=>{const cs=W.getComputedStyle(el);return {opacity:cs.opacity,bg:cs.backgroundColor,color:cs.color,display:cs.display,border:cs.borderTopStyle+' '+cs.borderTopColor};};
+
+  async function waitDragStart(task, sx, sy){
+    const t0=performance.now();
+    let ghost=null;
+    while(performance.now()-t0<1200){
+      await sleep(5);
+      ghost=D.querySelector('.task-drag-ghost');
+      if(ghost)return {ghost:ghost,ms:Math.round(performance.now()-t0)};
+    }
+    return {ghost:null,ms:-1};
+  }
+
+  // =========================================================== suite: main (touch=1, 390x844)
+  if(suite==='main'){
+    // T3: CSS @media (pointer: coarse) rule
+    let coarseRule='';
+    for(let si=0;si<D.styleSheets.length;si++){
+      try{const rules=D.styleSheets[si].cssRules; for(let ri=0;ri<rules.length;ri++){const r=rules[ri]; if(r.conditionText && r.conditionText.indexOf('pointer: coarse')>=0) coarseRule+=r.cssText+' ';}}catch(_){}
+    }
+    add('CSS @media (pointer: coarse) { -webkit-user-drag: none } for .task[draggable="true"]',
+        coarseRule.indexOf('.task[draggable="true"]')>=0 && coarseRule.indexOf('-webkit-user-drag: none')>=0,
+        coarseRule.replace(/\s+/g,' ').slice(0,300));
+    add('pure-touch device stripped draggable attr (all [draggable=true] -> 0)',
+        D.querySelectorAll('[draggable="true"]').length===0,
+        'remaining='+D.querySelectorAll('[draggable="true"]').length+' first task draggable='+(sc.querySelector('.task')?sc.querySelector('.task').getAttribute('draggable'):'?'));
+
+    // T4+T5: hold 420ms + native dragstart at 360ms blocked + ghost + autoscroll + drop
+    sc.scrollTop=0; await sleep(150);
+    let B=visBounds();
+    let taskA=pickTask(B.top+30,B.top+170);
+    if(!taskA){add('pick task near top',false,'none'); }
+    else{
+      const taskId=taskA.dataset.taskId;
+      const srcGroup=taskA.closest('.next-date-group');
+      const srcDate=srcGroup?srcGroup.dataset.groupDate:'';
+      const tr=taskA.getBoundingClientRect();
+      const sx=Math.round(tr.left+tr.width*0.5), sy=Math.round(tr.top+tr.height*0.45);
+      let dsEarly=null;
+      const earlyTimer=setTimeout(()=>{
+        const ev=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:sy});
+        taskA.dispatchEvent(ev);
+        dsEarly={prevented:ev.defaultPrevented,taskDraggingClass:taskA.classList.contains('task-dragging')};
+      },360);
+      const t0=performance.now();
+      tStart(taskA,sx,sy);
+      const res=await waitDragStart(taskA,sx,sy);
+      clearTimeout(earlyTimer);
+      const ghost=res.ghost;
+      add('long-press holdDelay ~420ms (ghost appears)', ghost && res.ms>=385 && res.ms<=500, 'ghost at '+res.ms+'ms');
+      add('native HTML5 dragstart fired mid-hold (360ms) is PREVENTED', !!dsEarly && dsEarly.prevented===true && dsEarly.taskDraggingClass===false, JSON.stringify(dsEarly));
+      if(ghost){
+        const gi=cssInfo(ghost);
+        const hint=ghost.querySelector('.ghost-target-date');
+        add('custom .task-drag-ghost with .ghost-target-date subtitle',
+            ghost.className==='task-drag-ghost' && !!hint && hint.textContent.length>0,
+            'class='+ghost.className+' text='+ghost.textContent.slice(0,44)+' hint='+(hint?hint.textContent:''));
+        add('ghost opaque (opacity 1, not display:none)', gi.opacity==='1' && gi.display!=='none', JSON.stringify(gi));
+        add('slot .task-touch-dragging + body.is-task-dragging', taskA.classList.contains('task-touch-dragging') && D.body.classList.contains('is-task-dragging'),
+            'slot='+taskA.classList.contains('task-touch-dragging')+' body='+D.body.classList.contains('is-task-dragging')+' slotBg='+(W.getComputedStyle(taskA).backgroundColor));
+      }
+
+      // move finger onto the second visible date group -> highlight + hint + touchmove preventDefault
+      B=visBounds();
+      const g2=getGroups().find(g=>g!==srcGroup && g.getBoundingClientRect().top>=B.top && g.getBoundingClientRect().top<=B.bottom-80);
+      const g2Date=g2?g2.dataset.groupDate:'';
+      const g2r=g2?g2.getBoundingClientRect():null;
+      const ty2=g2r?Math.round(Math.min(B.bottom-12,g2r.top+30)):Math.round(B.top+220);
+      const mv=tMove(taskA,sx,ty2);
+      await sleep(80);
+      const g2Ghost=D.querySelector('.task-drag-ghost');
+      const hint2=g2Ghost?g2Ghost.querySelector('.ghost-target-date'):null;
+      const over2=D.querySelector('.next-date-group.drag-over');
+      add('touchmove during drag calls preventDefault()', mv.defaultPrevented===true, 'defaultPrevented='+mv.defaultPrevented);
+      add('drag over another date group -> highlight + ghost subtitle target date',
+          !!over2 && over2.dataset.groupDate===g2Date && !!hint2 && hint2.textContent.indexOf('이동')>=0,
+          'over='+(over2?over2.dataset.groupDate:null)+' expected='+g2Date+' hint='+(hint2?hint2.textContent:''));
+      if(over2 && window.__v460) out.dragOverExample = {group:over2.dataset.groupDate, hint:hint2?hint2.textContent:'', bg:W.getComputedStyle(over2).backgroundColor, outline:W.getComputedStyle(over2).outlineColor};
+
+      // proactive auto-scroll DOWN: finger at bottom-120 (well above bottom nav)
+      B=visBounds();
+      const downY=Math.round(B.bottom-120);
+      tMove(taskA,sx,downY);
+      const sb=sc.scrollTop; const tDown=performance.now();
+      const seen=[]; const samples=[];
+      while(performance.now()-tDown<700){
+        await sleep(60);
+        const g=D.querySelector('.next-date-group.drag-over');
+        if(g && seen.indexOf(g.dataset.groupDate)<0)seen.push(g.dataset.groupDate);
+        samples.push(sc.scrollTop);
+      }
+      const sa=sc.scrollTop;
+      add('PROACTIVE auto-scroll DOWN: finger at bottom-120 (no touchmove needed)', sa-sb>100,
+          'scrollTop '+sb+' -> '+sa+' (delta '+(sa-sb)+'px in 700ms) samples='+JSON.stringify(samples));
+      add('highlighted target date follows auto-scroll', seen.length>=2, 'seen='+JSON.stringify(seen));
+
+      // proactive auto-scroll UP: finger at top+120 (well below header)
+      B=visBounds();
+      const upY=Math.round(B.top+120);
+      tMove(taskA,sx,upY);
+      const sb2=sc.scrollTop; const tUp=performance.now();
+      while(performance.now()-tUp<600){ await sleep(60); }
+      const sa2=sc.scrollTop;
+      add('PROACTIVE auto-scroll UP: finger at top+120', sb2-sa2>80, 'scrollTop '+sb2+' -> '+sa2+' (delta '+(sa2-sb2)+'px in 600ms)');
+
+      // drop on scrolled-to group -> confirm modal -> task moves
+      B=visBounds();
+      const dropY=Math.round(B.bottom-150); // just outside the 140px edge zone => no drift
+      tMove(taskA,sx,dropY);
+      await sleep(90);
+      const overDrop=D.querySelector('.next-date-group.drag-over');
+      const dropDate=overDrop?overDrop.dataset.groupDate:'';
+      tEnd(taskA,sx,dropY);
+      await sleep(220);
+      const modal=D.querySelector('.confirm-modal');
+      const modalText=modal?modal.textContent.replace(/\s+/g,' ').trim().slice(0,140):'';
+      const cbtn=D.querySelector('[data-confirm-move]');
+      if(cbtn)cbtn.click();
+      await sleep(400);
+      const saved=JSON.parse(W.localStorage.getItem('haru-todos-v2')||'[]');
+      const savedT=saved.find(x=>x.id===taskId);
+      add('drop shows "할 일 이동" confirm modal', !!modal && modalText.indexOf('이동')>=0, modalText);
+      add('confirm -> task moved to scrolled-to date',
+          !!savedT && !!dropDate && dropDate!==srcDate && savedT.date===dropDate,
+          'task '+taskId+' date: '+srcDate+' -> '+(savedT?savedT.date:'?')+' (drop target '+dropDate+')');
+      add('drag cleanup after drop', !D.body.classList.contains('is-task-dragging') && !D.querySelector('.task-drag-ghost'),
+          'bodyDragging='+D.body.classList.contains('is-task-dragging')+' ghost='+!!D.querySelector('.task-drag-ghost'));
+    }
+
+    // T10: quick swipe cancels long-press (normal vertical scroll unaffected)
+    sc.scrollTop=0; await sleep(180);
+    B=visBounds();
+    const taskB=pickTask(B.top+30,B.top+170);
+    let quickCancelled=false, qDetail='no task';
+    if(taskB){
+      const r=taskB.getBoundingClientRect();
+      const bx=Math.round(r.left+r.width*0.5), by=Math.round(r.top+r.height*0.45);
+      let sawGhost=false;
+      tStart(taskB,bx,by);
+      await sleep(90);
+      tMove(taskB,bx,by+18);
+      for(let i=0;i<12;i++){ await sleep(50); if(D.querySelector('.task-drag-ghost')) sawGhost=true; }
+      const dragging=taskB.classList.contains('task-touch-dragging');
+      tEnd(taskB,bx,by+18);
+      quickCancelled=!sawGhost && !dragging;
+      qDetail='ghost='+sawGhost+' draggingClass='+dragging+' bodyDragging='+D.body.classList.contains('is-task-dragging');
+      await sleep(200);
+    }
+    add('quick move (>8px) cancels long-press -> no drag ghost', quickCancelled, qDetail);
+
+    // T1: touch-initiated dragstart blocked; mouse pointerdown resets -> allowed
+    sc.scrollTop=0; await sleep(180);
+    B=visBounds();
+    const taskC=pickTask(B.top+30,B.top+170)||sc.querySelector('.task');
+    if(taskC){
+      const cr=taskC.getBoundingClientRect();
+      const cx=Math.round(cr.left+cr.width*0.5), cy=Math.round(cr.top+cr.height*0.45);
+      tStart(taskC,cx,cy);
+      const ev1=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:cy});
+      taskC.dispatchEvent(ev1);
+      add('dragstart DURING touch is blocked (defaultPrevented === true)',
+          ev1.defaultPrevented===true && !taskC.classList.contains('task-dragging'),
+          'defaultPrevented='+ev1.defaultPrevented+' taskDragging='+taskC.classList.contains('task-dragging'));
+      tEnd(taskC,cx,cy);
+      await sleep(40);
+      const ev2=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:cy});
+      taskC.dispatchEvent(ev2);
+      add('dragstart right after touchend (<1.5s window) is blocked', ev2.defaultPrevented===true, 'defaultPrevented='+ev2.defaultPrevented);
+      taskC.dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse',button:0,clientX:cx,clientY:cy}));
+      const dt=new W.DataTransfer();
+      const ev3=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:cy,dataTransfer:dt});
+      taskC.dispatchEvent(ev3);
+      add('after mouse pointerdown, dragstart is ALLOWED (per-input gating)',
+          ev3.defaultPrevented===false && taskC.classList.contains('task-dragging') && dt.getData('text/plain')===taskC.dataset.taskId,
+          'defaultPrevented='+ev3.defaultPrevented+' taskDragging='+taskC.classList.contains('task-dragging')+' data='+dt.getData('text/plain')+' id='+taskC.dataset.taskId);
+      taskC.dispatchEvent(new W.DragEvent('dragend',{bubbles:true,cancelable:true}));
+      await sleep(80);
+    }
+    out.overflow = D.documentElement.scrollWidth - D.documentElement.clientWidth;
+  }
+
+  // =========================================================== suite: desktop (touch=0)
+  if(suite==='desktop'){
+    add('host is desktop pointer (fine + hover:hover)', !W.matchMedia('(pointer: coarse)').matches && W.matchMedia('(hover: hover)').matches,
+        'coarse='+W.matchMedia('(pointer: coarse)').matches+' hoverHover='+W.matchMedia('(hover: hover)').matches);
+    add('desktop keeps draggable="true" on tasks', sc.querySelectorAll('.task[draggable="true"]').length>0,
+        'count='+sc.querySelectorAll('.task[draggable="true"]').length+' attr='+(sc.querySelector('.task')?sc.querySelector('.task').getAttribute('draggable'):'?'));
+    sc.scrollTop=0; await sleep(150);
+    const B=visBounds();
+    const task=pickTask(B.top+30,B.top+170)||sc.querySelector('.task');
+    const tr=task.getBoundingClientRect();
+    const sx=Math.round(tr.left+tr.width*0.5), sy=Math.round(tr.top+tr.height*0.45);
+    const dt=new W.DataTransfer();
+    const ev=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:sy,clientX:sx,dataTransfer:dt});
+    task.dispatchEvent(ev);
+    add('desktop mouse dragstart (no prior touch) ALLOWED',
+        ev.defaultPrevented===false && task.classList.contains('task-dragging') && dt.getData('text/plain')===task.dataset.taskId,
+        'defaultPrevented='+ev.defaultPrevented+' taskDragging='+task.classList.contains('task-dragging')+' data='+dt.getData('text/plain')+' id='+task.dataset.taskId);
+    // desktop auto-scroll via dragover
+    const sb=sc.scrollTop;
+    task.dispatchEvent(new W.DragEvent('dragover',{bubbles:true,cancelable:true,clientY:Math.round(B.bottom-120),clientX:sx}));
+    const t0=performance.now();
+    while(performance.now()-t0<650){ await sleep(60); }
+    const sa=sc.scrollTop;
+    add('desktop mouse drag auto-scroll DOWN (dragover at bottom-120)', sa-sb>100, 'scrollTop '+sb+' -> '+sa+' (delta '+(sa-sb)+'px in 650ms)');
+    task.dispatchEvent(new W.DragEvent('dragover',{bubbles:true,cancelable:true,clientY:Math.round(B.top+120),clientX:sx}));
+    const sb2=sc.scrollTop; const t1=performance.now();
+    while(performance.now()-t1<550){ await sleep(60); }
+    const sa2=sc.scrollTop;
+    add('desktop mouse drag auto-scroll UP (dragover at top+120)', sb2-sa2>80, 'scrollTop '+sb2+' -> '+sa2+' (delta '+(sa2-sb2)+'px in 550ms)');
+    task.dispatchEvent(new W.DragEvent('dragend',{bubbles:true,cancelable:true}));
+    await sleep(120);
+    // touch then dragstart on desktop: blocked until mouse pointerdown
+    const task2=sc.querySelector('.task');
+    const r2=task2.getBoundingClientRect();
+    const x2=Math.round(r2.left+r2.width*0.5), y2=Math.round(r2.top+r2.height*0.45);
+    tStart(task2,x2,y2);
+    const evT=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:y2});
+    task2.dispatchEvent(evT);
+    tEnd(task2,x2,y2);
+    add('desktop: touch-initiated dragstart still blocked', evT.defaultPrevented===true, 'defaultPrevented='+evT.defaultPrevented);
+    task2.dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse',button:0,clientX:x2,clientY:y2}));
+    const dt2=new W.DataTransfer();
+    const evM=new W.DragEvent('dragstart',{bubbles:true,cancelable:true,clientY:y2,dataTransfer:dt2});
+    task2.dispatchEvent(evM);
+    add('desktop: mouse pointerdown resets -> dragstart allowed again', evM.defaultPrevented===false && task2.classList.contains('task-dragging'), 'defaultPrevented='+evM.defaultPrevented);
+    task2.dispatchEvent(new W.DragEvent('dragend',{bubbles:true,cancelable:true}));
+    out.overflow = D.documentElement.scrollWidth - D.documentElement.clientWidth;
+  }
+
+  // =========================================================== suite: colors (touch=1)
+  if(suite==='colors'){
+    sc.scrollTop=0; await sleep(150);
+    const B=visBounds();
+    const task=pickTask(B.top+30,B.top+170);
+    if(task){
+      const tr=task.getBoundingClientRect();
+      const sx=Math.round(tr.left+tr.width*0.5), sy=Math.round(tr.top+tr.height*0.45);
+      const src=task.closest('.next-date-group');
+      tStart(task,sx,sy);
+      const res=await waitDragStart(task,sx,sy);
+      const ghost=res.ghost;
+      if(ghost){
+        const gi=cssInfo(ghost);
+        const hint=ghost.querySelector('.ghost-target-date');
+        add('ghost colors ('+theme+')', true, JSON.stringify({bg:gi.bg,color:gi.color,opacity:gi.opacity,display:gi.display,hintColor:hint?W.getComputedStyle(hint).color:null,hint:hint?hint.textContent:null}));
+        const slot=W.getComputedStyle(task);
+        add('slot colors ('+theme+')', true, JSON.stringify({bg:slot.backgroundColor,borderStyle:slot.borderTopStyle,borderColor:slot.borderTopColor,opacity:slot.opacity}));
+        // move into another group
+        const g2=getGroups().find(g=>g!==src && g.getBoundingClientRect().top>=B.top && g.getBoundingClientRect().top<=B.bottom-80);
+        if(g2){
+          const ty=Math.round(Math.min(B.bottom-12,g2.getBoundingClientRect().top+30));
+          tMove(task,sx,ty);
+          await sleep(100);
+          const over=D.querySelector('.next-date-group.drag-over');
+          if(over){
+            const os=W.getComputedStyle(over);
+            const hintOver=over.querySelector('.date-drop-hint');
+            add('drag-over group colors ('+theme+')', true, JSON.stringify({group:over.dataset.groupDate,bg:os.backgroundColor,outline:os.outlineColor,hintBg:hintOver?W.getComputedStyle(hintOver).backgroundColor:null,hintColor:hintOver?W.getComputedStyle(hintOver).color:null,ghostHint:ghost.querySelector('.ghost-target-date')?ghost.querySelector('.ghost-target-date').textContent:null}));
+          }
+        }
+        // cancel drag without dropping: touchend at start point? move back and cancel via touchcancel
+        task.dispatchEvent(new W.TouchEvent('touchcancel',{bubbles:true,cancelable:true,touches:[],changedTouches:[mkTouch(task,sx,sy)]}));
+        await sleep(150);
+        add('touchcancel cleans up ghost/slot', !D.querySelector('.task-drag-ghost') && !D.body.classList.contains('is-task-dragging'), 'ghost='+!!D.querySelector('.task-drag-ghost')+' body='+D.body.classList.contains('is-task-dragging'));
+      } else add('ghost appeared', false, 'no ghost');
+    } else add('pick task', false, 'none');
+    out.overflow = D.documentElement.scrollWidth - D.documentElement.clientWidth;
+  }
+
+  // =========================================================== suite: overflow
+  if(suite==='overflow'){
+    await sleep(200);
+    const de=D.documentElement;
+    add('no horizontal overflow at '+w+'x'+h+' (+ dynamic check)', de.scrollWidth-de.clientWidth===0,
+        'documentElement overflow='+(de.scrollWidth-de.clientWidth)+' body='+(D.body.scrollWidth-D.body.clientWidth)+' groups='+D.querySelectorAll('.next-date-group').length);
+  }
+
+  out.done=true; out.finishedAt=new Date().toISOString(); pub();
+})().catch(err=>{
+  const out=window.__v460||{results:[]};
+  out.errors=out.errors||[]; out.errors.push('test script error: '+(err&&err.stack||err));
+  out.pass=false; out.done=true;
+  document.getElementById('result').textContent=JSON.stringify(out,null,1);
+  window.__v460=out;
+});
+</script>
+</body></html>
