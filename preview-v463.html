@@ -152,12 +152,19 @@
       await sleep(400);
       return true;
     },
+    async goView(name){
+      const b=d().querySelector('.bottom button[data-view="'+name+'"], .nav button[data-view="'+name+'"]');
+      if(b)b.click();
+      await sleep(450);
+      return true;
+    },
     async openPopover(dateKey){
-      const dd=d(),ww=w();
-      const anchor=dd.querySelector('.forecast-strip')||dd.querySelector('.view.active')||dd.body;
-      if(typeof ww.showDayPopup!=='function')return {error:'showDayPopup not global'};
-      ww.showDayPopup(dateKey,anchor);
-      await sleep(400);
+      const dd=d();
+      const ok=await this.goView('calendar');
+      const cell=dd.querySelector('.calendar-view .cell[data-day="'+dateKey+'"], .cell[data-day="'+dateKey+'"]');
+      if(!cell)return {error:'cell not found',ok};
+      cell.click();
+      await sleep(450);
       return {exists:!!dd.querySelector('.day-popover'), date:(dd.querySelector('.day-popover')||{}).dataset?.date||null};
     },
     async closePopover(){
