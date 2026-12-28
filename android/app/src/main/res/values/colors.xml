@@ -13,4 +13,5 @@
     <color name="widget_sat">#2D7FF9</color>
     <color name="widget_sun">#E5484D</color>
     <color name="widget_dash">#C4C9D1</color>
+    <color name="widget_star">#F5A623</color>
 </resources>

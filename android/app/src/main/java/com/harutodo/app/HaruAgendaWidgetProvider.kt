@@ -73,6 +73,16 @@ class HaruAgendaWidgetProvider : AppWidgetProvider() {
                         }
                     }
                     root.put("items", newItems)
+                    val oldForecast = root.optJSONArray("forecastTasks")
+                    if (oldForecast != null) {
+                        val newForecast = JSONArray()
+                        for (i in 0 until oldForecast.length()) {
+                            val obj = oldForecast.optJSONObject(i) ?: continue
+                            if (obj.optString("id") == taskId) continue
+                            newForecast.put(obj)
+                        }
+                        root.put("forecastTasks", newForecast)
+                    }
                     if (removedTodayOrOverdue) {
                         val cnt = root.optInt("todayCount", 0)
                         root.put("todayCount", if (cnt > 0) cnt - 1 else 0)
@@ -102,6 +112,7 @@ class HaruAgendaWidgetProvider : AppWidgetProvider() {
             }
             refreshAll(context)
             HaruWeekWidgetProvider.refreshAll(context)
+            HaruForecastWidgetProvider.refreshAll(context)
             val msg = if (taskTitle.isNotBlank()) "✓ 완료: $taskTitle" else "✓ 할 일을 완료했어요"
             Toast.makeText(context.applicationContext, msg, Toast.LENGTH_SHORT).show()
         }

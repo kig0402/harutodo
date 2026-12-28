@@ -187,6 +187,40 @@ class HaruBackgroundSyncWorker(
             }
         }
 
+        // '하루 예정 일자별' 위젯용: 오늘 이후 날짜가 있는 미완료 할 일 전체(이후 슬롯까지 커버)
+        val forecastList = mutableListOf<JSONObject>()
+        for (t in tasksList) {
+            val done = t.optBoolean("done", false)
+            val isNote = t.optBoolean("isNote", false)
+            val date = t.optString("date", "")
+            if (done || isNote || date.isEmpty() || date < todayStr) continue
+            val gtd = t.optString("gtdBucket", "")
+            if (gtd == "someday") continue
+            if (gtd == "waiting" && date > todayStr) continue
+            forecastList.add(JSONObject().apply {
+                put("id", t.optString("id", ""))
+                put("kind", "task")
+                put("date", date)
+                put("time", t.optString("time", ""))
+                put("title", t.optString("title", ""))
+                put("color", "#1b68e4")
+                put("starred", t.optBoolean("starred", false))
+                put("priority", t.optString("priority", ""))
+                put("category", if (t.optString("category", "") == "work") "work" else "personal")
+            })
+        }
+        forecastList.sortWith { a, b ->
+            val dc = a.optString("date", "").compareTo(b.optString("date", ""))
+            if (dc != 0) return@sortWith dc
+            val ta = a.optString("time", "").ifEmpty { "99:99" }
+            val tb = b.optString("time", "").ifEmpty { "99:99" }
+            ta.compareTo(tb)
+        }
+        val forecastArr = JSONArray()
+        for (i in 0 until minOf(200, forecastList.size)) {
+            forecastArr.put(forecastList[i])
+        }
+
         widgetItems.sortWith { a, b ->
             val da = a.optString("date", "9999-99-99")
             val db = b.optString("date", "9999-99-99")
@@ -258,6 +292,7 @@ class HaruBackgroundSyncWorker(
             put("weekRange", weekRange)
             put("weekDays", weekDaysArr)
             put("items", limitedArr)
+            put("forecastTasks", forecastArr)
         }
 
         AlarmScheduler.syncAlarms(applicationContext, alarmsArr.toString())
@@ -275,6 +310,7 @@ class HaruBackgroundSyncWorker(
             .apply()
         HaruAgendaWidgetProvider.refreshAll(applicationContext)
         HaruWeekWidgetProvider.refreshAll(applicationContext)
+        HaruForecastWidgetProvider.refreshAll(applicationContext)
 
         if (remoteUpdated.isNotEmpty()) {
             prefs.edit().putString("lastBgUpdated", remoteUpdated).apply()
