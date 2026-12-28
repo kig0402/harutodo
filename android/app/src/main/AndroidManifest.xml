@@ -88,8 +88,26 @@
                 android:resource="@xml/haru_week_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".HaruForecastWidgetProvider"
+            android:exported="true"
+            android:label="하루 예정 일자별">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.harutodo.app.ACTION_FORECAST_SELECT_SLOT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/haru_forecast_widget_info" />
+        </receiver>
+
         <service
             android:name=".HaruAgendaWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <service
+            android:name=".HaruForecastWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
