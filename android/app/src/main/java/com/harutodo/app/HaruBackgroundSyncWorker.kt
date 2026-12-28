@@ -312,6 +312,7 @@ class HaruBackgroundSyncWorker(
         HaruWeekWidgetProvider.refreshAll(applicationContext)
         HaruForecastWidgetProvider.refreshAll(applicationContext)
         HaruMonthWidgetProvider.refreshAll(applicationContext)
+        HaruMonthTextWidgetProvider.refreshAll(applicationContext)
 
         if (remoteUpdated.isNotEmpty()) {
             prefs.edit().putString("lastBgUpdated", remoteUpdated).apply()

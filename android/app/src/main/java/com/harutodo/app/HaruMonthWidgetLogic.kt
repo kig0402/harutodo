@@ -49,6 +49,18 @@ data class MonthAgendaItem(
     val holiday: Boolean
 )
 
+/** '하루 월간 캘린더 (미니텍스트)' 날짜 칸에 표시하는 미니 텍스트 칩. */
+data class MonthChip(
+    val kind: String, // "event" | "task"
+    val title: String
+)
+
+/** 한 칸에 들어가는 칩 목록(최대 2개)과 3개 이상일 때의 '+N' 개수. */
+data class MonthCellChips(
+    val chips: List<MonthChip>,
+    val moreCount: Int
+)
+
 object HaruMonthWidgetLogic {
 
     const val CELL_COUNT = 42
@@ -320,6 +332,55 @@ object HaruMonthWidgetLogic {
     /** 선택한 날짜의 일정 수 + 할 일 수 */
     fun countForDate(dateKey: String, tasks: List<ForecastTask>, events: List<MonthEvent>): Int =
         tasks.count { it.date == dateKey } + events.count { it.date == dateKey }
+
+    // ---------------------------------------------------------------------
+    // 미니 텍스트 칩 (하루 월간 캘린더 (미니텍스트) 위젯)
+    // ---------------------------------------------------------------------
+
+    /** 한 날짜 칸에 표시하는 미니 텍스트 칩 최대 개수. 나머지는 '+N' 으로 표시. */
+    const val MAX_CHIPS = 2
+
+    // 제목 앞에 붙은 시간 표기만 제거한다. ("09:00 연말 정산" -> "연말 정산", "[종일] 휴무" -> "휴무")
+    private val LEADING_TIME = Regex("^\\s*(?:\\[(?:종일|\\d{1,2}:\\d{2})\\]|\\d{1,2}:\\d{2})\\s*[-–·:]?\\s*")
+    private val WHITESPACE = Regex("\\s+")
+
+    /** 칩에 넣을 제목 정리: 첫 줄만, 앞쪽 시간 표기 제거, 공백 병합. */
+    fun chipTitle(raw: String): String {
+        val firstLine = raw.lineSequence().firstOrNull()?.trim() ?: ""
+        val stripped = LEADING_TIME.replace(firstLine, "")
+        return WHITESPACE.replace(stripped, " ").trim()
+    }
+
+    /**
+     * 날짜 칸의 미니 텍스트 칩 계산.
+     * - 일정 → 할 일(시간순) 순서로 정렬 (선택 날짜 하단 목록 itemsForDate 와 같은 순서)
+     * - 최대 2개까지 실제 제목을 칩으로 담고, 3개 이상이면 나머지 개수를 moreCount 로 돌려준다.
+     */
+    fun chipsForDate(
+        dateKey: String,
+        tasks: List<ForecastTask>,
+        events: List<MonthEvent>
+    ): MonthCellChips {
+        val evs = events.filter { it.date == dateKey }
+            .sortedWith(compareBy<MonthEvent>({ if (it.allDay) 0 else 1 }, { if (it.allDay) "" else it.time }, { it.title }))
+        val ts = tasks.filter { it.date == dateKey }
+            .sortedWith(compareBy<ForecastTask>({ if (it.time.isBlank()) "99:99" else it.time }, { it.title }))
+        val total = evs.size + ts.size
+        val chips = ArrayList<MonthChip>(minOf(total, MAX_CHIPS))
+        for (e in evs) {
+            if (chips.size >= MAX_CHIPS) break
+            chips.add(MonthChip("event", chipTitle(e.title).ifEmpty { "일정" }))
+        }
+        for (t in ts) {
+            if (chips.size >= MAX_CHIPS) break
+            chips.add(MonthChip("task", chipTitle(t.title).ifEmpty { "할 일" }))
+        }
+        val more = if (total > MAX_CHIPS) total - MAX_CHIPS else 0
+        return MonthCellChips(chips, more)
+    }
+
+    /** 3개 이상일 때 표시할 '+N' 라벨. 0이면 빈 문자열. */
+    fun moreLabel(moreCount: Int): String = if (moreCount > 0) "+$moreCount" else ""
 
     /** 그리드 셀 배경 색상 분류: 0=평소, 1=오늘(테두리), 2=선택(채움) */
     fun cellHighlight(cell: MonthCell): Int = when {

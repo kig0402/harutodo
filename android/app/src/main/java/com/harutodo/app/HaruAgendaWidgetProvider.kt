@@ -124,6 +124,7 @@ class HaruAgendaWidgetProvider : AppWidgetProvider() {
             HaruWeekWidgetProvider.refreshAll(context)
             HaruForecastWidgetProvider.refreshAll(context)
             HaruMonthWidgetProvider.refreshAll(context)
+            HaruMonthTextWidgetProvider.refreshAll(context)
             val msg = if (taskTitle.isNotBlank()) "✓ 완료: $taskTitle" else "✓ 할 일을 완료했어요"
             Toast.makeText(context.applicationContext, msg, Toast.LENGTH_SHORT).show()
         }
