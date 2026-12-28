@@ -2275,7 +2275,9 @@ html.dark .today-inbox-chev{color:#93a0b4}
 /* ===== v471: Things 3 스타일 '매직 플러스(Magic Plus)' — 오늘/예정 탭 FAB 드래그 할 일 추가 ===== */
 @media(max-width:680px){
   body[data-view="today"] .mobile-add-fab,
-  body[data-view="next"] .mobile-add-fab{touch-action:none;-webkit-touch-callout:none}
+  body[data-view="next"] .mobile-add-fab,
+  body[data-view="calendar"] .mobile-add-fab{touch-action:none;-webkit-touch-callout:none}
+  body[data-view="calendar"] .cal-day-fab{display:none!important}
 }
 body.magic-plus-dragging .mobile-add-fab{opacity:0!important;pointer-events:none!important}
 .magic-plus-ghost{position:fixed;z-index:10002;left:0;top:0;width:46px;height:46px;border-radius:50%;background:var(--blue,#2d7ff9);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(45,127,249,.45),0 3px 8px rgba(15,23,42,.25);pointer-events:none!important;transform:translate(-50%,-50%);will-change:left,top}
@@ -2295,6 +2297,13 @@ html.dark .magic-target-inbox.active{background:var(--blue,#2d7ff9);color:#fff}
 html.dark .magic-target-cancel.active{background:#e5484d;color:#fff}
 .time-dropzone.magic-drop-over,.next-agenda-day.magic-drop-over,.forecast-cell.magic-drop-over{background:var(--soft)!important;outline:2px dashed var(--blue)!important;outline-offset:-2px;border-radius:12px}
 html.dark .forecast-cell.magic-drop-over,html.dark .time-dropzone.magic-drop-over,html.dark .next-agenda-day.magic-drop-over{background:rgba(45,127,249,.2)!important;outline-color:#4b93ff!important}
+/* v472: 캘린더(일간·목록·주간·7일 시간표) 매직 플러스 드롭 타깃 */
+.forecast-list.magic-drop-over,.forecast-scroll-area.magic-drop-over,.cal-week-cell.magic-drop-over,.cal-agenda-row.magic-drop-over{background:var(--soft)!important;outline:2px dashed var(--blue)!important;outline-offset:-2px;border-radius:10px}
+html.dark .forecast-list.magic-drop-over,html.dark .forecast-scroll-area.magic-drop-over,html.dark .cal-week-cell.magic-drop-over,html.dark .cal-agenda-row.magic-drop-over{background:rgba(45,127,249,.18)!important;outline-color:#4b93ff!important}
+.cal-day-hour-slot.magic-drop-over,.cal-wt-hour-cell.magic-drop-over{background:rgba(45,127,249,.16)!important;outline:2px dashed var(--blue)!important;outline-offset:-2px;border-radius:8px}
+html.dark .cal-day-hour-slot.magic-drop-over,html.dark .cal-wt-hour-cell.magic-drop-over{background:rgba(45,127,249,.28)!important;outline-color:#4b93ff!important}
+.cal-day-allday.magic-drop-over,.cal-wt-day-hdr.magic-drop-over{background:rgba(45,127,249,.12)!important;outline:2px dashed var(--blue)!important;outline-offset:-2px;border-radius:8px}
+html.dark .cal-day-allday.magic-drop-over,html.dark .cal-wt-day-hdr.magic-drop-over{background:rgba(45,127,249,.2)!important;outline-color:#4b93ff!important}
 .magic-temp-section .time-dropzone{border:1px dashed rgba(45,127,249,.55);background:rgba(45,127,249,.05);min-height:46px;display:flex;align-items:center;justify-content:center;margin-top:2px}
 .magic-temp-section .section-empty{border:0;background:transparent;color:var(--blue);font-weight:650;padding:10px 12px}
 html.dark .magic-temp-section .time-dropzone{background:rgba(45,127,249,.12);border-color:rgba(75,147,255,.6)}
