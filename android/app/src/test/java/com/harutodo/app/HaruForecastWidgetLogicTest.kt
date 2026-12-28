@@ -1,5 +1,6 @@
 import com.harutodo.app.ForecastTask
 import com.harutodo.app.HaruForecastWidgetLogic
+import com.harutodo.app.MonthEvent
 import com.harutodo.app.HaruForecastWidgetLogic.SLOT_LATER
 import com.harutodo.app.HaruForecastWidgetLogic.SLOT_TODAY
 import com.harutodo.app.HaruForecastWidgetLogic.SELECTION_LATER
@@ -90,7 +91,7 @@ class HaruForecastWidgetLogicTest {
         assertEquals("12/31 (목)", HaruForecastWidgetLogic.detailTitle(today, 3))
         assertEquals("1/1 (금)", HaruForecastWidgetLogic.detailTitle(today, 4))
         assertEquals("1/2 (토)", HaruForecastWidgetLogic.detailTitle(today, 5))
-        assertEquals("이후 예정된 할 일", HaruForecastWidgetLogic.detailTitle(today, 6))
+        assertEquals("이후 예정된 일정·할 일", HaruForecastWidgetLogic.detailTitle(today, 6))
     }
 
     @Test
@@ -276,5 +277,155 @@ class HaruForecastWidgetLogicTest {
         assertFalse(HaruForecastWidgetLogic.isValidDateKey("2026-1-5"))
         assertFalse(HaruForecastWidgetLogic.isValidDateKey(""))
         assertFalse(HaruForecastWidgetLogic.isValidDateKey(null))
+    }
+
+    // -----------------------------------------------------------------
+    // 일정(monthEvents) + 할 일 혼합
+    // -----------------------------------------------------------------
+
+    private fun event(
+        date: String,
+        title: String,
+        time: String = "",
+        allDay: Boolean = false,
+        holiday: Boolean = false
+    ) = MonthEvent(date, if (allDay) "종일" else time, title, allDay, holiday)
+
+    private val events = listOf(
+        event("2026-12-28", "오늘 일정", "10:00"),
+        event("2026-12-29", "내일 일정", allDay = true),
+        event("2026-12-31", "저녁 약속", "18:00"),
+        event("2027-01-04", "병원", "09:00"),
+        event("2027-01-10", "모임", allDay = true),
+        event("2026-12-20", "지난 일정", "11:00")
+    )
+
+    @Test
+    fun slotCountsIncludeEvents() {
+        val slots = HaruForecastWidgetLogic.buildSlots(today, tasks, SLOT_TODAY, events)
+        // 할 일 [2,1,0,1,0,0,3] + 일정 [1,1,0,1,0,0,2]. 과거(12/20) 일정은 어느 칸에도 없다
+        assertEquals(listOf(3, 2, 0, 2, 0, 0, 5), slots.map { it.count })
+        assertEquals(3 + 2 + 2 + 5, slots.sumOf { it.count })
+        // 일정만 있는 슬롯(내일)도 개수에 포함된다
+        val tomorrow = HaruForecastWidgetLogic.buildSlots(today, emptyList(), SLOT_TODAY, events)
+        assertEquals(1, tomorrow[0].count)
+        assertEquals(1, tomorrow[1].count)
+    }
+
+    @Test
+    fun eventsForDateIncludesHolidayAndPrefersRegularEvent() {
+        // 공휴일은 HaruMonthWidget 과 같이 포함되되 일반 일정 뒤에 표시
+        val mixed = HaruForecastWidgetLogic.eventsForDate(
+            "2026-12-25",
+            listOf(
+                event("2026-12-25", "성탄절", allDay = true, holiday = true),
+                event("2026-12-25", "아침 교회", "08:00")
+            )
+        )
+        assertEquals(listOf("아침 교회", "성탄절"), mixed.map { it.title })
+        assertEquals(listOf(false, true), mixed.map { it.holiday })
+
+        // 같은 이름(공휴일 이름을 포함)의 일반 일정이 있으면 공휴일 항목은 중복으로 넣지 않는다
+        val deduped = HaruForecastWidgetLogic.eventsForDate(
+            "2026-12-25",
+            listOf(
+                event("2026-12-25", "성탄절", allDay = true, holiday = true),
+                event("2026-12-25", "성탄절 가족 식사", "12:00")
+            )
+        )
+        assertEquals(listOf("성탄절 가족 식사"), deduped.map { it.title })
+
+        // 똑같은 일정이 두 번 들어와도 한 번만
+        val dup = HaruForecastWidgetLogic.eventsForDate(
+            "2026-12-31",
+            listOf(
+                event("2026-12-31", "저녁 약속", "18:00"),
+                event("2026-12-31", "저녁 약속", "18:00")
+            )
+        )
+        assertEquals(1, dup.size)
+
+        // 공휴일만 있는 날도 일정으로 포함된다
+        val holidayOnly = HaruForecastWidgetLogic.eventsForDate(
+            "2027-01-01", listOf(event("2027-01-01", "신정", allDay = true, holiday = true))
+        )
+        assertEquals(1, holidayOnly.size)
+        assertEquals("종일", holidayOnly[0].time)
+        assertTrue(holidayOnly[0].holiday)
+    }
+
+    @Test
+    fun itemsForSlotOrdersEventsThenTasks() {
+        val dayEvents = listOf(
+            event("2026-12-28", "임시공휴일", allDay = true, holiday = true),
+            event("2026-12-28", "오전 회의", "09:00"),
+            event("2026-12-28", "종일 행사", allDay = true)
+        )
+        val items = HaruForecastWidgetLogic.itemsForSlot(today, SLOT_TODAY, tasks, dayEvents)
+        // 일반 일정(종일 → 09:00) → 공휴일 → 할 일(09:00 → 14:00)
+        assertEquals(
+            listOf("종일 행사", "오전 회의", "임시공휴일", "오늘 회의 준비", "오늘 장보기"),
+            items.map { it.title }
+        )
+        assertEquals(listOf("event", "event", "event", "task", "task"), items.map { it.kind })
+        assertEquals(listOf("종일", "09:00", "종일", "09:00", "14:00"), items.map { it.time })
+        assertEquals(listOf(false, false, true, false, false), items.map { it.holiday })
+        // 할 일만 ★/❗ 접두가 붙는다
+        assertEquals("★ ❗ 오늘 회의 준비", HaruForecastWidgetLogic.displayTitle(items[3]))
+        assertEquals("임시공휴일", HaruForecastWidgetLogic.displayTitle(items[2]))
+        // 일정은 1탭 완료용 taskId 가 없다
+        assertEquals("", items[0].taskId)
+        assertEquals("t1", items[3].taskId)
+        assertEquals("work", items[3].category)
+    }
+
+    @Test
+    fun eventOnlyAndEmptyDay() {
+        val eventOnly = listOf(event("2026-12-30", "치과 예약", "15:00"))
+        val slots = HaruForecastWidgetLogic.buildSlots(today, tasks, 2, eventOnly)
+        assertEquals(1, slots[2].count)
+        val items = HaruForecastWidgetLogic.itemsForSlot(today, 2, tasks, eventOnly)
+        assertEquals(1, items.size)
+        assertEquals("event", items[0].kind)
+        assertEquals("15:00", items[0].time)
+        assertEquals("", HaruForecastWidgetLogic.rowDateLabel(items[0].date, 2))
+
+        // 빈 날: 할 일도 일정도 없음
+        val emptySlots = HaruForecastWidgetLogic.buildSlots(today, tasks, 4, eventOnly)
+        assertEquals(0, emptySlots[4].count)
+        assertTrue(HaruForecastWidgetLogic.itemsForSlot(today, 4, tasks, eventOnly).isEmpty())
+    }
+
+    @Test
+    fun laterSlotIncludesEventsAndTasksByDate() {
+        val laterEvents = listOf(
+            event("2027-01-05", "오후 일정", "15:00"),
+            event("2027-01-05", "종일 일정", allDay = true),
+            event("2027-01-03", "D+6 일정", "08:00"),
+            event("2027-01-02", "D+5 일정", "08:00")
+        )
+        val items = HaruForecastWidgetLogic.itemsForSlot(today, SLOT_LATER, tasks, laterEvents)
+        // D+5(1/2)는 5번 칸 전용이므로 이후에는 안 들어온다
+        assertEquals(
+            listOf(
+                "2027-01-03|event|D+6 일정",
+                "2027-01-03|task|D+6 경계",
+                "2027-01-05|event|종일 일정",
+                "2027-01-05|event|오후 일정",
+                "2027-01-05|task|내년 계획",
+                "2027-03-01|task|아주 먼 일"
+            ),
+            items.map { "${it.date}|${it.kind}|${it.title}" }
+        )
+        // 이후 슬롯 행에는 날짜(MM/dd)를 붙인다
+        assertEquals("01/03", HaruForecastWidgetLogic.rowDateLabel(items[0].date, SLOT_LATER))
+        assertEquals("01/05", HaruForecastWidgetLogic.rowDateLabel(items[2].date, SLOT_LATER))
+        assertEquals("03/01", HaruForecastWidgetLogic.rowDateLabel(items[5].date, SLOT_LATER))
+
+        val slots = HaruForecastWidgetLogic.buildSlots(today, tasks, SLOT_LATER, laterEvents)
+        // 이후: 할 일 3(d6,t5,t6) + 일정 3(1/3, 1/5 2건)
+        assertEquals(6, slots[6].count)
+        // D+5 슬롯에는 1/2 일정이 따로 들어간다
+        assertEquals(1, slots[5].count)
     }
 }

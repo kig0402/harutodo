@@ -315,7 +315,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="예정된 할 일이 없어요.\n눌러서 하루 앱 열기"
+        android:text="예정된 일정·할 일이 없어요.\n눌러서 하루 앱 열기"
         android:textAlignment="center"
         android:textColor="@color/widget_empty"
         android:textSize="13.5sp"

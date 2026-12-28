@@ -131,12 +131,14 @@ class HaruForecastWidgetProvider : AppWidgetProvider() {
 
             val todayKey = HaruForecastWidgetLogic.todayKey()
             val tasks = parseForecastTasks(raw, todayKey)
+            // 일정은 '하루 월간 캘린더'와 같은 monthEvents 파싱 로직을 공용으로 쓴다.
+            val events = HaruMonthWidgetLogic.parseMonthEvents(raw)
             val stored = prefs.getString(selectionPrefKey(appWidgetId), null)
             val selection = HaruForecastWidgetLogic.resolveSelection(todayKey, stored)
             if (selection.changed) {
                 prefs.edit().putString(selectionPrefKey(appWidgetId), selection.selectionKey).apply()
             }
-            val slots = HaruForecastWidgetLogic.buildSlots(todayKey, tasks, selection.slot)
+            val slots = HaruForecastWidgetLogic.buildSlots(todayKey, tasks, selection.slot, events)
 
             val accent = ContextCompat.getColor(context, R.color.widget_accent)
             val muted = ContextCompat.getColor(context, R.color.widget_muted)
