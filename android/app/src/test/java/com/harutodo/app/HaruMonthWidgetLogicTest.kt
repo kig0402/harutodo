@@ -357,4 +357,155 @@ class HaruMonthWidgetLogicTest {
         assertEquals("2026-12-31", forecastUri.substringAfterLast("/"))
         assertEquals("2027-01-01", monthUri.substringAfterLast("/"))
     }
+
+    // -----------------------------------------------------------------
+    // 미니 텍스트 칩 ('하루 월간 캘린더 (미니텍스트)' 위젯)
+    // -----------------------------------------------------------------
+
+    @Test
+    fun chipsForDateZeroAndOneItem() {
+        val tasks = listOf(task("t1", "2026-12-25", "08:00", "선물 준비"))
+        val events = listOf(event("2026-12-25", "성탄절", holiday = true))
+
+        // 0개: 칩 없음, +N 없음
+        val none = HaruMonthWidgetLogic.chipsForDate("2026-12-29", tasks, events)
+        assertTrue(none.chips.isEmpty())
+        assertEquals(0, none.moreCount)
+        assertEquals("", HaruMonthWidgetLogic.moreLabel(none.moreCount))
+
+        // 1개: 일정 칩 1개, '+N' 없음
+        val one = HaruMonthWidgetLogic.chipsForDate(
+            "2026-12-25", emptyList(), listOf(event("2026-12-25", "성탄절", holiday = true))
+        )
+        assertEquals(1, one.chips.size)
+        assertEquals("event", one.chips[0].kind)
+        assertEquals("성탄절", one.chips[0].title)
+        assertEquals(0, one.moreCount)
+        assertEquals("", HaruMonthWidgetLogic.moreLabel(one.moreCount))
+
+        // 1개: 할 일 칩 1개
+        val oneTask = HaruMonthWidgetLogic.chipsForDate(
+            "2026-12-26", listOf(task("t2", "2026-12-26", "10:00", "메일 정리")), emptyList()
+        )
+        assertEquals(1, oneTask.chips.size)
+        assertEquals("task", oneTask.chips[0].kind)
+        assertEquals("메일 정리", oneTask.chips[0].title)
+        assertEquals(0, oneTask.moreCount)
+    }
+
+    @Test
+    fun chipsForDateTwoItemsEventsThenTasksByTime() {
+        // 일정 1 + 할 일 1: 일정이 항상 먼저, 할 일은 시간순
+        val events = listOf(event("2026-12-28", "아침 회의", "08:00", allDay = false))
+        val tasks = listOf(
+            task("t1", "2026-12-28", "09:00", "메일 정리"),
+            task("t2", "2026-12-30", "07:30", "이른 할 일"),
+            task("t3", "2026-12-29", "08:00", "다른 날")
+        )
+        val two = HaruMonthWidgetLogic.chipsForDate("2026-12-28", tasks, events)
+        assertEquals(2, two.chips.size)
+        assertEquals("event", two.chips[0].kind)
+        assertEquals("아침 회의", two.chips[0].title)
+        assertEquals("task", two.chips[1].kind)
+        assertEquals("메일 정리", two.chips[1].title)
+        assertEquals(0, two.moreCount)
+        assertEquals(1, HaruMonthWidgetLogic.chipsForDate("2026-12-29", tasks, events).chips.size)
+        // 할 일 1개 + 일정 1개: 할 일의 시간이 일정보다 빨라도 일정이 먼저
+        val lateEvent = listOf(event("2026-12-30", "저녁 약속", "20:00", allDay = false))
+        val mixedOrder = HaruMonthWidgetLogic.chipsForDate("2026-12-30", tasks, lateEvent)
+        assertEquals(listOf("event", "task"), mixedOrder.chips.map { it.kind })
+        assertEquals(listOf("저녁 약속", "이른 할 일"), mixedOrder.chips.map { it.title })
+        assertEquals(0, mixedOrder.moreCount)
+
+        // 할 일만 2개: 시간순, 시간 없는 할 일은 맨 뒤
+        val tasksOnly = listOf(
+            task("t4", "2026-12-27", "", "장보기"),
+            task("t5", "2026-12-27", "09:00", "울산자동차학원"),
+            task("t6", "2026-12-27", "14:00", "아이패드 수리")
+        )
+        val twoTasks = HaruMonthWidgetLogic.chipsForDate("2026-12-27", tasksOnly, emptyList())
+        assertEquals(listOf("울산자동차학원", "아이패드 수리"), twoTasks.chips.map { it.title })
+        assertEquals(listOf("task", "task"), twoTasks.chips.map { it.kind })
+        assertEquals(1, twoTasks.moreCount)
+        assertEquals("+1", HaruMonthWidgetLogic.moreLabel(twoTasks.moreCount))
+    }
+
+    @Test
+    fun chipsForDateFourMixedItemsShowsTwoChipsAndPlusTwo() {
+        val events = listOf(
+            event("2026-12-31", "저녁 약속", "18:00", allDay = false),
+            event("2026-12-31", "연말 휴무", "종일", allDay = true)
+        )
+        val tasks = listOf(
+            task("t1", "2026-12-31", "09:00", "연말 정산", starred = true, priority = "high", category = "work"),
+            task("t2", "2026-12-31", "14:00", "메일 정리"),
+            task("t3", "2026-12-30", "09:00", "다른 날 일")
+        )
+        // 총 4개: 종일 일정 → 18:00 일정 → 09:00 할 일 → 14:00 할 일
+        // 칩 2개(종일 일정, 18:00 일정) + '+2'
+        val four = HaruMonthWidgetLogic.chipsForDate("2026-12-31", tasks, events)
+        assertEquals(2, four.chips.size)
+        assertEquals("event", four.chips[0].kind)
+        assertEquals("연말 휴무", four.chips[0].title)
+        assertEquals("event", four.chips[1].kind)
+        assertEquals("저녁 약속", four.chips[1].title)
+        assertEquals(2, four.moreCount)
+        assertEquals("+2", HaruMonthWidgetLogic.moreLabel(four.moreCount))
+        assertEquals(4, HaruMonthWidgetLogic.countForDate("2026-12-31", tasks, events))
+
+        // 일정 1개 + 할 일 2개 = 3개: 일정 칩 + 첫 할 일 칩 + '+1'
+        val three = HaruMonthWidgetLogic.chipsForDate(
+            "2026-12-31",
+            listOf(
+                task("t4", "2026-12-31", "14:00", "메일 정리"),
+                task("t5", "2026-12-31", "09:00", "연말 정산")
+            ),
+            listOf(event("2026-12-31", "연말 휴무", holiday = true))
+        )
+        assertEquals(listOf("event", "task"), three.chips.map { it.kind })
+        assertEquals(listOf("연말 휴무", "연말 정산"), three.chips.map { it.title })
+        assertEquals(1, three.moreCount)
+        assertEquals("+1", HaruMonthWidgetLogic.moreLabel(three.moreCount))
+
+        // 이웃 달 칸(2027-01-05)도 같은 규칙으로 칩을 계산한다
+        val nextMonthTasks = listOf(task("n1", "2027-01-05", "10:00", "아이패드 수리"))
+        val nextMonthEvents = listOf(event("2027-01-05", "치과 예약", "15:00", allDay = false))
+        val nextMonth = HaruMonthWidgetLogic.chipsForDate("2027-01-05", nextMonthTasks, nextMonthEvents)
+        assertEquals(listOf("event", "task"), nextMonth.chips.map { it.kind })
+        assertEquals(listOf("치과 예약", "아이패드 수리"), nextMonth.chips.map { it.title })
+        assertEquals(0, nextMonth.moreCount)
+    }
+
+    @Test
+    fun chipTitleStripsTimeAndNormalizesWhitespace() {
+        // 시간/접두사 제거, 실제 제목만
+        assertEquals("연말 정산", HaruMonthWidgetLogic.chipTitle("09:00 연말 정산"))
+        assertEquals("메일 정리", HaruMonthWidgetLogic.chipTitle("[09:00] 메일 정리"))
+        assertEquals("휴무", HaruMonthWidgetLogic.chipTitle("[종일] 휴무"))
+        assertEquals("울산자동차학원", HaruMonthWidgetLogic.chipTitle("울산자동차학원"))
+        assertEquals("아이패드 수리", HaruMonthWidgetLogic.chipTitle("  아이패드   수리  "))
+        // 여러 줄은 첫 줄만
+        assertEquals("메일 정리", HaruMonthWidgetLogic.chipTitle("메일 정리\n둘째 줄은 표시하지 않음"))
+        // 시간 형식이 아닌 숫자 시작 제목은 그대로
+        assertEquals("3시 회의", HaruMonthWidgetLogic.chipTitle("3시 회의"))
+        assertEquals("", HaruMonthWidgetLogic.chipTitle("   "))
+
+        // 제목이 비어 있으면 기본 문구로 채운다
+        val blankEvent = HaruMonthWidgetLogic.chipsForDate(
+            "2026-12-31", emptyList(), listOf(event("2026-12-31", "  "))
+        )
+        assertEquals("일정", blankEvent.chips[0].title)
+        val blankTask = HaruMonthWidgetLogic.chipsForDate(
+            "2026-12-31", listOf(task("t1", "2026-12-31", "", " ")), emptyList()
+        )
+        assertEquals("할 일", blankTask.chips[0].title)
+
+        // 할 일 제목에 ★/❗ 같은 목록 접두사는 칩에 붙이지 않는다 (실제 제목만)
+        val starred = HaruMonthWidgetLogic.chipsForDate(
+            "2026-12-31",
+            listOf(task("t1", "2026-12-31", "09:00", "연말 정산", starred = true, priority = "high")),
+            emptyList()
+        )
+        assertEquals("연말 정산", starred.chips[0].title)
+    }
 }

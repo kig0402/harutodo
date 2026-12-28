@@ -4,4 +4,5 @@
     <string name="widget_week_desc">하루 이번 주(월~일) 주간 할 일·일정 위젯</string>
     <string name="widget_forecast_desc">하루 예정 탭의 7칸 일자선택(오늘·내일·D+2~D+5·이후)과 날짜별 할 일 목록 위젯</string>
     <string name="widget_month_desc">하루 월간 캘린더(6주×7일)와 선택한 날짜의 일정·할 일 목록 위젯</string>
+    <string name="widget_month_text_desc">하루 월간 캘린더(6주×7일) 날짜 칸에 일정·할 일 제목을 미니 텍스트 칩으로 보여 주는 위젯</string>
 </resources>

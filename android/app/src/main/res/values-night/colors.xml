@@ -14,4 +14,11 @@
     <color name="widget_sun">#F87171</color>
     <color name="widget_dash">#475569</color>
     <color name="widget_star">#FBBF24</color>
+    <!-- 하루 월간 캘린더 (미니텍스트) 날짜 칸 미니 텍스트 칩 -->
+    <color name="month_chip_event_bg">#4E3514</color>
+    <color name="month_chip_event_text">#FCD34D</color>
+    <color name="month_chip_event_muted_text">#B79A62</color>
+    <color name="month_chip_task_bg">#2A4B7C</color>
+    <color name="month_chip_task_text">#BFDBFE</color>
+    <color name="month_chip_task_muted_text">#7B97C2</color>
 </resources>

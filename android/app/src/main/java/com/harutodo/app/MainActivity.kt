@@ -384,6 +384,7 @@ class MainActivity : AppCompatActivity() {
         HaruWeekWidgetProvider.refreshAll(applicationContext)
         HaruForecastWidgetProvider.refreshAll(applicationContext)
         HaruMonthWidgetProvider.refreshAll(applicationContext)
+        HaruMonthTextWidgetProvider.refreshAll(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -652,6 +653,7 @@ class MainActivity : AppCompatActivity() {
             HaruWeekWidgetProvider.refreshAll(applicationContext)
             HaruForecastWidgetProvider.refreshAll(applicationContext)
             HaruMonthWidgetProvider.refreshAll(applicationContext)
+            HaruMonthTextWidgetProvider.refreshAll(applicationContext)
         }
 
         @JavascriptInterface
