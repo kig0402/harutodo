@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=469">
+<link rel="stylesheet" href="./styles.css?v=470">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=469"></script>
-<script src="./journal.js?v=469"></script>
-<script src="./ai.js?v=469"></script>
+<script src="./stats.js?v=470"></script>
+<script src="./journal.js?v=470"></script>
+<script src="./ai.js?v=470"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -1312,7 +1312,7 @@ function reorderUndatedTasks(fromId,toId,insertAfter,visibleIds){
   playTaskFlip(flipPrev);
 }
 function to24(v){if(!v)return '';const s=String(v).trim();if(!s)return '';const ampm=s.match(/(오전|오후)\s*(\d{1,2}):(\d{2})/);if(ampm){let h=Number(ampm[2])%12;const m=Number(ampm[3]);if(ampm[1]==='오후')h+=12;return(h>=0&&h<=23&&m>=0&&m<=59)?(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')):''}const sep=s.match(/^(\d{1,2})[:.\s](\d{1,2})$/);if(sep){const h=Number(sep[1]),m=Number(sep[2]);return(h>=0&&h<=23&&m>=0&&m<=59)?(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')):''}const digits=s.replace(/\D/g,'');if(digits===s){let h=-1,m=0;if(digits.length<=2){h=Number(digits);m=0}else if(digits.length===3){h=Number(digits[0]);m=Number(digits.slice(1))}else if(digits.length===4){h=Number(digits.slice(0,2));m=Number(digits.slice(2))}if(h>=0&&h<=23&&m>=0&&m<=59)return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}return ''}
-function syncNativeWidget(){try{if(!window.HaruNative||typeof window.HaruNative.syncWidget!=='function')return;const todayStr=dayKey(now),endStr=dayKey(moveDay(now,6)),items=[],wdNames=['일','월','화','수','목','금','토'];const dateLabelFor=ds=>{if(!ds)return '';if(ds<todayStr)return '지남';if(ds===todayStr)return '오늘';if(ds===dayKey(moveDay(now,1)))return '내일';const d=new Date(ds+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+wdNames[d.getDay()]+')'};for(let i=0;i<7;i++){const dStr=dayKey(moveDay(now,i));for(const ev of getEventsForDate(dStr)){items.push({kind:'event',date:dStr,dateLabel:dateLabelFor(dStr),time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4',starred:false,overdue:false})}}const openTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=endStr&&!isGtdHiddenInPlanning(t,todayStr));for(const t of openTasks){items.push({id:t.id,kind:'task',date:t.date,dateLabel:dateLabelFor(t.date),time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4',starred:Boolean(t.starred),overdue:t.date<todayStr})}const forecastTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date>=todayStr&&!isGtdHiddenInPlanning(t,todayStr)).map(t=>({id:t.id,kind:'task',date:t.date,time:t.time||'',title:t.title||'',color:'#1b68e4',starred:Boolean(t.starred),priority:normalizePriority(t.priority),category:getTaskCategory(t)==='work'?'work':'personal'})).sort((a,b)=>a.date.localeCompare(b.date)||((a.time||'99:99').localeCompare(b.time||'99:99')));items.sort((a,b)=>{const dc=(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99');if(dc!==0)return dc;const ta=(a.time&&a.time!=='종일')?a.time:(a.kind==='event'?'00:00':'99:99');const tb=(b.time&&b.time!=='종일')?b.time:(b.kind==='event'?'00:00':'99:99');if(ta!==tb)return ta.localeCompare(tb);return (a.kind==='event'?0:1)-(b.kind==='event'?0:1)});const todayCount=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr&&!isGtdHiddenInPlanning(t,todayStr)).length;const wStart=moveDay(now,-((now.getDay()+6)%7));const wEnd=moveDay(wStart,6);const weekRange=(wStart.getMonth()+1)+'/'+wStart.getDate()+' ~ '+(wEnd.getMonth()+1)+'/'+wEnd.getDate();const weekDays=[];for(let i=0;i<7;i++){const wdDate=moveDay(wStart,i);const dStr=dayKey(wdDate);const dItems=[];for(const ev of getEventsForDate(dStr)){dItems.push({kind:'event',time:ev.isAllDay?'':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4'})}const dTasks=tasks.filter(t=>!t.done&&!t.isNote&&t.date===dStr&&!isGtdHiddenInPlanning(t,todayStr)).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));for(const t of dTasks){dItems.push({kind:'task',time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4'})}weekDays.push({date:dStr,dayNum:wdDate.getDate(),wdLabel:wdNames[wdDate.getDay()],isToday:dStr===todayStr,isSat:wdDate.getDay()===6,isSun:wdDate.getDay()===0,items:dItems.slice(0,6)})}window.HaruNative.syncWidget(JSON.stringify({updatedAt:Date.now(),todayStr,todayCount,weekRange,weekDays,items:items.slice(0,50),forecastTasks:forecastTasks.slice(0,200)}))}catch(_){}}
+function syncNativeWidget(){try{if(!window.HaruNative||typeof window.HaruNative.syncWidget!=='function')return;const todayStr=dayKey(now),endStr=dayKey(moveDay(now,6)),items=[],wdNames=['일','월','화','수','목','금','토'];const dateLabelFor=ds=>{if(!ds)return '';if(ds<todayStr)return '지남';if(ds===todayStr)return '오늘';if(ds===dayKey(moveDay(now,1)))return '내일';const d=new Date(ds+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+wdNames[d.getDay()]+')'};for(let i=0;i<7;i++){const dStr=dayKey(moveDay(now,i));for(const ev of getEventsForDate(dStr)){items.push({kind:'event',date:dStr,dateLabel:dateLabelFor(dStr),time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4',starred:false,overdue:false})}}const openTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=endStr&&!isGtdHiddenInPlanning(t,todayStr));for(const t of openTasks){items.push({id:t.id,kind:'task',date:t.date,dateLabel:dateLabelFor(t.date),time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4',starred:Boolean(t.starred),overdue:t.date<todayStr})}const forecastTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date>=todayStr&&!isGtdHiddenInPlanning(t,todayStr)).map(t=>({id:t.id,kind:'task',date:t.date,time:t.time||'',title:t.title||'',color:'#1b68e4',starred:Boolean(t.starred),priority:normalizePriority(t.priority),category:getTaskCategory(t)==='work'?'work':'personal'})).sort((a,b)=>a.date.localeCompare(b.date)||((a.time||'99:99').localeCompare(b.time||'99:99')));const monthWinStart=dayKey(moveDay(now,-45)),monthEvents=[];for(let i=0;i<196;i++){const dStr=dayKey(moveDay(now,-45+i));for(const ev of getEventsForDate(dStr)){monthEvents.push({date:dStr,time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',allDay:Boolean(ev.isAllDay),holiday:Boolean(ev.isHoliday)})}}const monthTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date>=monthWinStart&&t.date<todayStr&&!isGtdHiddenInPlanning(t,todayStr)).map(t=>({id:t.id,date:t.date,time:t.time||'',title:t.title||'',starred:Boolean(t.starred),priority:normalizePriority(t.priority),category:getTaskCategory(t)==='work'?'work':'personal'})).sort((a,b)=>a.date.localeCompare(b.date)||((a.time||'99:99').localeCompare(b.time||'99:99')));items.sort((a,b)=>{const dc=(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99');if(dc!==0)return dc;const ta=(a.time&&a.time!=='종일')?a.time:(a.kind==='event'?'00:00':'99:99');const tb=(b.time&&b.time!=='종일')?b.time:(b.kind==='event'?'00:00':'99:99');if(ta!==tb)return ta.localeCompare(tb);return (a.kind==='event'?0:1)-(b.kind==='event'?0:1)});const todayCount=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr&&!isGtdHiddenInPlanning(t,todayStr)).length;const wStart=moveDay(now,-((now.getDay()+6)%7));const wEnd=moveDay(wStart,6);const weekRange=(wStart.getMonth()+1)+'/'+wStart.getDate()+' ~ '+(wEnd.getMonth()+1)+'/'+wEnd.getDate();const weekDays=[];for(let i=0;i<7;i++){const wdDate=moveDay(wStart,i);const dStr=dayKey(wdDate);const dItems=[];for(const ev of getEventsForDate(dStr)){dItems.push({kind:'event',time:ev.isAllDay?'':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4'})}const dTasks=tasks.filter(t=>!t.done&&!t.isNote&&t.date===dStr&&!isGtdHiddenInPlanning(t,todayStr)).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));for(const t of dTasks){dItems.push({kind:'task',time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4'})}weekDays.push({date:dStr,dayNum:wdDate.getDate(),wdLabel:wdNames[wdDate.getDay()],isToday:dStr===todayStr,isSat:wdDate.getDay()===6,isSun:wdDate.getDay()===0,items:dItems.slice(0,6)})}window.HaruNative.syncWidget(JSON.stringify({updatedAt:Date.now(),todayStr,todayCount,weekRange,weekDays,items:items.slice(0,50),forecastTasks:forecastTasks.slice(0,200),monthEvents:monthEvents.slice(0,400),monthTasks:monthTasks.slice(0,200)}))}catch(_){}}
 function syncNativeAlarms(){try{if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function'){const taskPayloads=tasks.filter(t=>!t.done&&t.date&&t.time&&!isGtdHiddenInPlanning(t,dayKey(now))).map(t=>{const r=calcReminderTarget(t.date,t.time,t.remindOffset);return r?{id:t.id,title:(r.offset?('['+r.offset+'분전] '):'')+t.title,date:r.date,time:r.time}:null}).filter(Boolean);const evPayloads=[];const jRemPayloads=[];const activeJRems=(journalReminders||[]).filter(r=>r&&r.enabled&&/^\d{2}:\d{2}$/.test(r.time));const base=new Date();base.setHours(0,0,0,0);for(let i=0;i<60;i++){const dk=dayKey(moveDay(base,i));for(const ev of calendarEvents){if(!ev.isHoliday&&!ev.isAllDay&&ev.time&&doesEventOccurOnDate(ev,dk)){const r=calcReminderTarget(dk,ev.time,ev.remindOffset??15);if(r)evPayloads.push({id:'ev_'+ev.id+'_'+dk,title:(r.offset?('['+r.offset+'분전] '):'')+'📅 '+ev.title,date:r.date,time:r.time})}}for(const jr of activeJRems){jRemPayloads.push({id:'jrem_'+jr.id+'_'+dk,title:'📝 '+(jr.label||DEFAULT_JOURNAL_REM_LABEL),date:dk,time:jr.time})}}const aiBriefPayloads=[];const bCfg=window.HaruAI?.getBriefingCfg?window.HaruAI.getBriefingCfg():{enabled:true,time:'08:30'};if(bCfg.enabled){for(let i=0;i<28;i++){const d=moveDay(base,i);if(d.getDay()===1){const dk=dayKey(d);aiBriefPayloads.push({id:'ai_weekly_briefing_'+dk,title:'✨ 이번 주 일정과 할 일 브리핑이 준비되었습니다',date:dk,time:bCfg.time||'08:30'});}}}window.HaruNative.syncAlarms(JSON.stringify([...taskPayloads,...evPayloads,...jRemPayloads,...aiBriefPayloads]))}}catch(_){}syncNativeWidget()}
 function updateAppBadge(){try{if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{});if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'SET_BADGE',count:0})}if(window.HaruNative&&typeof window.HaruNative.updateBadge==='function'){window.HaruNative.updateBadge(0)}}catch(_){}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true;syncNativeAlarms();updateAppBadge();scheduleCloudSync();return true}catch(_){return false}}
@@ -6073,7 +6073,12 @@ function formatShortDraftDate(dStr){
   if(dStr===tmrKey)return '내일';
   if(dStr===aftKey)return '모레';
   const parts=dStr.split('-');
-  return parts.length===3?(Number(parts[1])+'/'+Number(parts[2])):dStr;
+  if(parts.length===3){
+    const dObj=new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2]));
+    const wd=isNaN(dObj.getTime())?'':['일','월','화','수','목','금','토'][dObj.getDay()];
+    return Number(parts[1])+'/'+Number(parts[2])+(wd?' ('+wd+')':'');
+  }
+  return dStr;
 }
 function renderKbQuickBar(){
   const bar=document.getElementById('kbQuickBar');
@@ -10640,15 +10645,28 @@ window.__haruCompleteTaskFromWidget=function(tid){
     syncNativeWidget();
   }
 };
-window.__haruOpenQuickAddFromWidget=function(){
+window.__haruOpenQuickAddFromWidget=function(dateArg){
+  const targetDate=(typeof dateArg==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(dateArg))?dateArg:dayKey(now);
   view='today';
   render();
   setTimeout(()=>{
+    try{resetComposerDraft()}catch(_){}
     if(window.innerWidth<=680&&typeof openMobileComposerDock==='function'){
-      openMobileComposerDock(dayKey(now));
+      activeComposerInput=null;
+      openMobileComposerDock(targetDate);
+      if(typeof showKbQuickBar==='function'){
+        const dockInp=document.querySelector('#mobileComposerDock [name="task"]');
+        if(dockInp&&document.activeElement!==dockInp)showKbQuickBar(dockInp);
+      }
     }else{
-      const inp=document.querySelector('.view.active .composer [name="task"]');
-      if(inp){inp.focus();inp.scrollIntoView({block:'center',behavior:'smooth'})}
+      const form=document.querySelector('.view.active .composer[data-form]');
+      const inp=form?form.querySelector('[name="task"]'):document.querySelector('.view.active .composer [name="task"]');
+      if(form)form.dataset.defaultDate=targetDate;
+      if(inp){
+        if(typeof showKbQuickBar==='function')showKbQuickBar(inp);
+        inp.focus();
+        inp.scrollIntoView({block:'center',behavior:'smooth'});
+      }
     }
   },120);
 };

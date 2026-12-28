@@ -58,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingCameraUri: Uri? = null
     private var pageReady: Boolean = false
     private var pendingQuickAdd: Boolean = false
+    private var pendingQuickAddDate: String? = null
     @Volatile
     private var pendingShareJson: String? = null
     private val sharedIncomingFiles = ConcurrentHashMap<String, File>()
@@ -66,6 +67,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_QUICK_ADD = "haru_quick_add"
+        const val EXTRA_QUICK_ADD_DATE = "haru_quick_add_date"
         const val EXTRA_WEEKLY_BRIEFING = "haru_weekly_briefing"
 
         @Volatile
@@ -218,9 +220,11 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pageReady = true
-                if (pendingQuickAdd) {
+                if (pendingQuickAdd || pendingQuickAddDate != null) {
+                    val date = pendingQuickAddDate
                     pendingQuickAdd = false
-                    triggerQuickAddInWebView()
+                    pendingQuickAddDate = null
+                    triggerQuickAddInWebView(date)
                 }
                 if (pendingShareJson != null) {
                     triggerNativeShareInWebView()
@@ -335,6 +339,7 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(EXTRA_QUICK_ADD, false) == true) {
             pendingQuickAdd = true
         }
+        readQuickAddDate(intent)?.let { pendingQuickAddDate = it; pendingQuickAdd = true }
         handleIncomingShareIntent(intent)
         if (intent?.getBooleanExtra(EXTRA_WEEKLY_BRIEFING, false) == true) {
             pendingWeeklyBriefing = true
@@ -378,13 +383,20 @@ class MainActivity : AppCompatActivity() {
         HaruAgendaWidgetProvider.refreshAll(applicationContext)
         HaruWeekWidgetProvider.refreshAll(applicationContext)
         HaruForecastWidgetProvider.refreshAll(applicationContext)
+        HaruMonthWidgetProvider.refreshAll(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_QUICK_ADD, false)) {
-            if (pageReady) triggerQuickAddInWebView() else pendingQuickAdd = true
+        val quickAddDate = readQuickAddDate(intent)
+        if (quickAddDate != null || intent.getBooleanExtra(EXTRA_QUICK_ADD, false)) {
+            if (pageReady) {
+                triggerQuickAddInWebView(quickAddDate)
+            } else {
+                pendingQuickAdd = true
+                pendingQuickAddDate = quickAddDate
+            }
         }
         handleIncomingShareIntent(intent)
         if (intent.getBooleanExtra(EXTRA_WEEKLY_BRIEFING, false)) {
@@ -398,13 +410,20 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun triggerQuickAddInWebView() {
+    private fun readQuickAddDate(intent: Intent?): String? {
+        val raw = intent?.getStringExtra(EXTRA_QUICK_ADD_DATE)?.trim() ?: return null
+        return if (HaruForecastWidgetLogic.isValidDateKey(raw)) raw else null
+    }
+
+    private fun triggerQuickAddInWebView(date: String? = null) {
         webView.postDelayed({
             try {
-                webView.evaluateJavascript(
-                    "window.__haruOpenQuickAddFromWidget && window.__haruOpenQuickAddFromWidget()",
-                    null
-                )
+                val js = if (date != null) {
+                    "window.__haruOpenQuickAddFromWidget && window.__haruOpenQuickAddFromWidget(${org.json.JSONObject.quote(date)})"
+                } else {
+                    "window.__haruOpenQuickAddFromWidget && window.__haruOpenQuickAddFromWidget()"
+                }
+                webView.evaluateJavascript(js, null)
             } catch (_: Exception) {
             }
         }, 220L)
@@ -632,6 +651,7 @@ class MainActivity : AppCompatActivity() {
             HaruAgendaWidgetProvider.refreshAll(applicationContext)
             HaruWeekWidgetProvider.refreshAll(applicationContext)
             HaruForecastWidgetProvider.refreshAll(applicationContext)
+            HaruMonthWidgetProvider.refreshAll(applicationContext)
         }
 
         @JavascriptInterface

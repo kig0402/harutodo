@@ -5,6 +5,7 @@ import com.harutodo.app.HaruForecastWidgetLogic.SLOT_TODAY
 import com.harutodo.app.HaruForecastWidgetLogic.SELECTION_LATER
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
@@ -213,5 +214,67 @@ class HaruForecastWidgetLogicTest {
         assertEquals("★ ", HaruForecastWidgetLogic.titlePrefix(task("x", today, starred = true)))
         assertEquals("❗ ", HaruForecastWidgetLogic.titlePrefix(task("x", today, priority = "high")))
         assertEquals("", HaruForecastWidgetLogic.titlePrefix(task("x", today, priority = "medium")))
+    }
+
+    @Test
+    fun quickAddDateFollowsSelectedSlot() {
+        // 오늘·내일·목 31(D+3)·D+5·이후(D+6)
+        assertEquals("2026-12-28", HaruForecastWidgetLogic.quickAddDate(today, SLOT_TODAY))
+        assertEquals("2026-12-29", HaruForecastWidgetLogic.quickAddDate(today, 1))
+        assertEquals("2026-12-31", HaruForecastWidgetLogic.quickAddDate(today, 3))
+        assertEquals("2027-01-02", HaruForecastWidgetLogic.quickAddDate(today, 5))
+        assertEquals("2027-01-03", HaruForecastWidgetLogic.quickAddDate(today, SLOT_LATER))
+        // 날짜 칸 슬롯은 slotDateKey와 같은 절대 날짜
+        for (slot in 0..5) {
+            assertEquals(HaruForecastWidgetLogic.slotDateKey(today, slot), HaruForecastWidgetLogic.quickAddDate(today, slot))
+        }
+        // 연말 경계: 12/31 + 6일 = 1/6
+        assertEquals("2027-01-06", HaruForecastWidgetLogic.quickAddDate("2026-12-31", SLOT_LATER))
+        // 범위를 벗어난 슬롯도 안전하게 클램프
+        assertEquals("2026-12-28", HaruForecastWidgetLogic.quickAddDate(today, -3))
+        assertEquals("2027-01-03", HaruForecastWidgetLogic.quickAddDate(today, 99))
+    }
+
+    @Test
+    fun quickAddUriKeyDiffersByWidgetDateAndKind() {
+        val a = HaruForecastWidgetLogic.quickAddUriKey("forecast", 7, "2026-12-31")
+        val b = HaruForecastWidgetLogic.quickAddUriKey("forecast", 7, "2027-01-03")
+        val c = HaruForecastWidgetLogic.quickAddUriKey("forecast", 8, "2026-12-31")
+        val d = HaruForecastWidgetLogic.quickAddUriKey("month", 7, "2026-12-31")
+        assertEquals(4, setOf(a, b, c, d).size)
+        assertNotEquals(a, b)
+        assertNotEquals(a, c)
+        assertNotEquals(a, d)
+        assertTrue(a.contains("/7/"))
+        assertTrue(a.endsWith("2026-12-31"))
+        // 같은 위젯·날짜는 다른 슬롯 선택이 같은 날짜를 가리킬 때도 같은 URI
+        assertEquals(a, HaruForecastWidgetLogic.quickAddUriKey("forecast", 7, "2026-12-31"))
+    }
+
+    @Test
+    fun selectionResolvesQuickAddDateAfterSlotClick() {
+        // 목 31(슬롯 3) 선택 → 빠른 추가 날짜 2026-12-31
+        val sel = HaruForecastWidgetLogic.resolveSelection(today, "2026-12-31")
+        assertEquals(3, sel.slot)
+        assertEquals("2026-12-31", HaruForecastWidgetLogic.quickAddDate(today, sel.slot))
+        // 이후(6) 선택 → 빠른 추가 날짜 D+6 = 2027-01-03
+        val later = HaruForecastWidgetLogic.resolveSelection(today, SELECTION_LATER)
+        assertEquals(6, later.slot)
+        assertEquals("2027-01-03", HaruForecastWidgetLogic.quickAddDate(today, later.slot))
+        // 자정이 지나 12/29가 되면 선택한 12/31은 슬롯 2 → 빠른 추가 날짜는 그대로 12/31
+        val nextDay = HaruForecastWidgetLogic.resolveSelection("2026-12-29", "2026-12-31")
+        assertEquals(2, nextDay.slot)
+        assertEquals("2026-12-31", HaruForecastWidgetLogic.quickAddDate("2026-12-29", nextDay.slot))
+    }
+
+    @Test
+    fun isValidDateKeyIsStrict() {
+        assertTrue(HaruForecastWidgetLogic.isValidDateKey("2026-12-31"))
+        assertTrue(HaruForecastWidgetLogic.isValidDateKey("2028-02-29")) // 윤년
+        assertFalse(HaruForecastWidgetLogic.isValidDateKey("2026-02-29"))
+        assertFalse(HaruForecastWidgetLogic.isValidDateKey("2026-13-01"))
+        assertFalse(HaruForecastWidgetLogic.isValidDateKey("2026-1-5"))
+        assertFalse(HaruForecastWidgetLogic.isValidDateKey(""))
+        assertFalse(HaruForecastWidgetLogic.isValidDateKey(null))
     }
 }

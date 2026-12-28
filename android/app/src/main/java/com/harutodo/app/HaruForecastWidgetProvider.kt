@@ -212,17 +212,13 @@ class HaruForecastWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.fc_detail_head, openPi)
             views.setOnClickPendingIntent(R.id.fc_empty, openPi)
 
-            val quickAddIntent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(MainActivity.EXTRA_QUICK_ADD, true)
-            }
-            val quickAddPi = PendingIntent.getActivity(
-                context,
-                212,
-                quickAddIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            // + 버튼: 지금 선택된 날짜(이후 칸은 D+6)를 빠른 추가 창 기본 날짜로 넘긴다.
+            // 슬롯이 바뀌면 updateAppWidget에서 data URI·extras가 최신 날짜로 다시 만들어진다.
+            val quickAddDate = HaruForecastWidgetLogic.quickAddDate(todayKey, selection.slot)
+            views.setOnClickPendingIntent(
+                R.id.fc_add_btn,
+                HaruWidgetQuickAdd.pendingIntent(context, "forecast", appWidgetId, quickAddDate)
             )
-            views.setOnClickPendingIntent(R.id.fc_add_btn, quickAddPi)
 
             val itemBroadcast = Intent(context, HaruAgendaWidgetProvider::class.java).apply {
                 action = HaruAgendaWidgetProvider.ACTION_WIDGET_ITEM_CLICK

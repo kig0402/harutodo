@@ -101,6 +101,21 @@
                 android:resource="@xml/haru_forecast_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".HaruMonthWidgetProvider"
+            android:exported="true"
+            android:label="하루 월간 캘린더">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.harutodo.app.ACTION_MONTH_NAV" />
+                <action android:name="com.harutodo.app.ACTION_MONTH_TODAY" />
+                <action android:name="com.harutodo.app.ACTION_MONTH_SELECT_DAY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/haru_month_widget_info" />
+        </receiver>
+
         <service
             android:name=".HaruAgendaWidgetService"
             android:exported="false"
@@ -108,6 +123,11 @@
 
         <service
             android:name=".HaruForecastWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <service
+            android:name=".HaruMonthWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
