@@ -26,6 +26,23 @@ data class ForecastTask(
     val category: String
 )
 
+/**
+ * '하루 예정 일자별' 위젯 목록의 한 행. 일정("event")과 할 일("task")을 함께 담는다.
+ * - title 은 원제목이다. 할 일의 ★/❗ 접두는 표시할 때 [HaruForecastWidgetLogic.displayTitle] 로 붙인다.
+ * - time 은 표시용 시간("종일" | "HH:mm" | "").
+ */
+data class ForecastItem(
+    val kind: String, // "event" | "task"
+    val date: String,
+    val time: String,
+    val title: String,
+    val starred: Boolean,
+    val priority: String,
+    val category: String,
+    val taskId: String,
+    val holiday: Boolean
+)
+
 data class ForecastSlotSelection(
     val slot: Int,
     val selectionKey: String,
@@ -129,13 +146,25 @@ object HaruForecastWidgetLogic {
         }
     }
 
-    /** 7칸 스트립의 라벨·개수·선택 상태. */
-    fun buildSlots(todayKey: String, tasks: List<ForecastTask>, selectedSlot: Int): List<ForecastSlotInfo> {
+    /**
+     * 7칸 스트립의 라벨·개수·선택 상태.
+     * 개수 = 해당 슬롯의 미완료 할 일 수 + 일정 수(공휴일 포함, 표시 목록과 같은 중복 제거 규칙).
+     */
+    fun buildSlots(
+        todayKey: String,
+        tasks: List<ForecastTask>,
+        selectedSlot: Int,
+        events: List<MonthEvent> = emptyList()
+    ): List<ForecastSlotInfo> {
         val out = ArrayList<ForecastSlotInfo>(SLOT_COUNT)
         val laterStart = addDays(todayKey, SLOT_LATER)
         for (slot in 0 until SLOT_COUNT) {
             if (slot == SLOT_LATER) {
-                val count = tasks.count { it.date.isNotEmpty() && it.date >= laterStart }
+                val eventCount = events.filter { it.date.isNotEmpty() && it.date >= laterStart }
+                    .map { it.date }
+                    .distinct()
+                    .sumOf { eventsForDate(it, events).size }
+                val count = tasks.count { it.date.isNotEmpty() && it.date >= laterStart } + eventCount
                 out.add(ForecastSlotInfo(slot, "이후", count, "", 0, selectedSlot == slot))
                 continue
             }
@@ -150,15 +179,15 @@ object HaruForecastWidgetLogic {
                     "$wd ${cal?.get(Calendar.DAY_OF_MONTH) ?: 0}"
                 }
             }
-            val count = tasks.count { it.date == dk }
+            val count = tasks.count { it.date == dk } + eventsForDate(dk, events).size
             out.add(ForecastSlotInfo(slot, label, count, dk, dow, selectedSlot == slot))
         }
         return out
     }
 
-    /** 목록 위 헤더 줄: "오늘 · 12/28 (월)", "모레 · 12/30 (수)", "이후 예정된 할 일" 등. */
+    /** 목록 위 헤더 줄: "오늘 · 12/28 (월)", "모레 · 12/30 (수)", "이후 예정된 일정·할 일" 등. */
     fun detailTitle(todayKey: String, slot: Int): String {
-        if (slot >= SLOT_LATER) return "이후 예정된 할 일"
+        if (slot >= SLOT_LATER) return "이후 예정된 일정·할 일"
         val dk = addDays(todayKey, slot.coerceAtLeast(0))
         val cal = parseDayKey(dk) ?: return dk
         val md = "${cal.get(Calendar.MONTH) + 1}/${cal.get(Calendar.DAY_OF_MONTH)}"
@@ -186,17 +215,121 @@ object HaruForecastWidgetLogic {
     }
 
     /** 이후 슬롯의 행에 표시할 날짜 "MM/dd". 날짜별 슬롯에서는 빈 문자열. */
-    fun rowDateLabel(task: ForecastTask, slot: Int): String {
+    fun rowDateLabel(date: String, slot: Int): String {
         if (slot < SLOT_LATER) return ""
-        val cal = parseDayKey(task.date) ?: return task.date
+        val cal = parseDayKey(date) ?: return date
         return String.format(Locale.US, "%02d/%02d", cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
     }
+
+    fun rowDateLabel(task: ForecastTask, slot: Int): String = rowDateLabel(task.date, slot)
 
     /** 슬롯 제목에 붙는 접두 표시. 중요(★)와 높은 우선순위(❗). */
     fun titlePrefix(task: ForecastTask): String {
         val sb = StringBuilder()
         if (task.starred) sb.append("★ ")
         if (task.priority == "high") sb.append("❗ ")
+        return sb.toString()
+    }
+
+    /**
+     * 한 날짜의 일정 목록(HaruMonthWidget 과 같은 monthEvents 파싱 결과 사용).
+     * - 공휴일 항목도 HaruMonthWidget 과 일관되게 포함한다.
+     * - 다만 같은 날 같은 이름(공휴일 이름을 포함하는 경우까지)의 일반 일정이 있으면 일반 일정만 남긴다(일반 일정 우선).
+     * - 정렬: 일반 일정 먼저 → 종일 → 시간 → 제목.
+     */
+    fun eventsForDate(dateKey: String, events: List<MonthEvent>): List<MonthEvent> {
+        val day = events.filter { it.date == dateKey }
+            .distinctBy { listOf(it.date, it.time, it.title, it.holiday) }
+        val regular = day.filter { !it.holiday }
+        val kept = day.filter { e ->
+            if (!e.holiday) return@filter true
+            regular.none { r ->
+                e.title.isNotBlank() && (r.title == e.title || r.title.contains(e.title))
+            }
+        }
+        return kept.sortedWith(
+            compareBy<MonthEvent>(
+                { if (it.holiday) 1 else 0 },
+                { if (it.allDay) 0 else 1 },
+                { if (it.allDay) "" else it.time },
+                { it.title }
+            )
+        )
+    }
+
+    private fun dayItems(
+        dateKey: String,
+        tasks: List<ForecastTask>,
+        events: List<MonthEvent>
+    ): List<ForecastItem> {
+        val out = ArrayList<ForecastItem>()
+        for (e in eventsForDate(dateKey, events)) {
+            out.add(
+                ForecastItem(
+                    kind = "event",
+                    date = e.date,
+                    time = if (e.allDay) "종일" else e.time,
+                    title = e.title,
+                    starred = false,
+                    priority = "",
+                    category = "personal",
+                    taskId = "",
+                    holiday = e.holiday
+                )
+            )
+        }
+        val dayTasks = tasks.filter { it.date == dateKey }
+            .sortedWith(compareBy<ForecastTask>({ if (it.time.isBlank()) "99:99" else it.time }, { it.title }))
+        for (t in dayTasks) {
+            out.add(
+                ForecastItem(
+                    kind = "task",
+                    date = t.date,
+                    time = t.time,
+                    title = t.title,
+                    starred = t.starred,
+                    priority = t.priority,
+                    category = t.category,
+                    taskId = t.id,
+                    holiday = false
+                )
+            )
+        }
+        return out
+    }
+
+    /**
+     * 선택한 슬롯에 표시할 항목(일정 → 할 일 순, 각각 시간순).
+     * '이후' 슬롯은 날짜순으로 묶고, 같은 날 안에서는 일정 → 할 일 순으로 둔다.
+     * 일정 범위는 monthEvents 가 가진 범위(오늘~+150일)를 그대로 따른다.
+     */
+    fun itemsForSlot(
+        todayKey: String,
+        slot: Int,
+        tasks: List<ForecastTask>,
+        events: List<MonthEvent>
+    ): List<ForecastItem> {
+        if (slot >= SLOT_LATER) {
+            val laterStart = addDays(todayKey, SLOT_LATER)
+            val dates = (tasks.map { it.date } + events.map { it.date })
+                .filter { it.isNotEmpty() && it >= laterStart }
+                .distinct()
+                .sorted()
+            val out = ArrayList<ForecastItem>()
+            for (d in dates) out.addAll(dayItems(d, tasks, events))
+            return out
+        }
+        val dk = addDays(todayKey, slot.coerceAtLeast(0))
+        return dayItems(dk, tasks, events)
+    }
+
+    /** 행에 표시할 제목. 할 일만 ★/❗ 접두를 붙이고 일정은 제목 그대로. */
+    fun displayTitle(item: ForecastItem): String {
+        if (item.kind != "task") return item.title
+        val sb = StringBuilder()
+        if (item.starred) sb.append("★ ")
+        if (item.priority == "high") sb.append("❗ ")
+        sb.append(item.title)
         return sb.toString()
     }
 }
