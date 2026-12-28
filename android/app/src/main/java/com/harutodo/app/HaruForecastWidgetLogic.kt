@@ -81,6 +81,25 @@ object HaruForecastWidgetLogic {
         return dayKey(moved)
     }
 
+    private val DATE_KEY_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+
+    /** yyyy-MM-dd 형식이면서 실제 달력에 존재하는 날짜인지 확인한다. */
+    fun isValidDateKey(key: String?): Boolean {
+        if (key == null || !DATE_KEY_REGEX.matches(key)) return false
+        val cal = parseDayKey(key) ?: return false
+        return dayKey(cal) == key
+    }
+
+    /**
+     * '하루 예정 일자별' 위젯의 + 버튼이 빠른 추가 창에 넘길 기본 날짜(yyyy-MM-dd).
+     * 0~5번 칸(오늘·내일·D+2~D+5)은 그 칸의 날짜, 6번 칸(이후)은 D+6(오늘+6일)을 쓴다.
+     */
+    fun quickAddDate(todayKey: String, slot: Int): String = addDays(todayKey, slot.coerceIn(0, SLOT_LATER))
+
+    /** 위젯 + 버튼 PendingIntent의 data URI. 슬롯·날짜가 바뀌면 서로 다른 PendingIntent가 되게 한다. */
+    fun quickAddUriKey(widgetKind: String, appWidgetId: Int, dateKey: String): String =
+        "harutodo://widget/$widgetKind/$appWidgetId/quick-add/$dateKey"
+
     /** target - today (일). 둘 다 자정 기준으로 맞춰 계산한다. */
     fun dayOffset(todayKey: String, targetKey: String): Int? {
         val a = parseDayKey(todayKey) ?: return null
