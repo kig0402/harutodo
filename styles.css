@@ -293,7 +293,7 @@ body.is-task-dragging,body.is-task-dragging *{user-select:none!important;-webkit
 .cal-track.cal-animating{pointer-events:none}
 
 /* Task Swipe Actions, Notes, Tags, Subtasks & Quick Find */
-.task-swipe-wrap{position:relative;overflow:hidden;border-radius:11px;background:#f7f8fa;min-width:0}
+.task-swipe-wrap{position:relative;overflow:hidden;border-radius:11px;background:#f7f8fa;min-width:0;touch-action:pan-y;overscroll-behavior-x:contain}
 .task-swipe-bg{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:space-between;border-radius:11px;overflow:hidden;pointer-events:none;opacity:0}
 .task-swipe-wrap.swiping .task-swipe-bg,.task-swipe-wrap.swipe-open .task-swipe-bg{opacity:1}
 .task-swipe-wrap.swipe-open .task-swipe-bg{pointer-events:auto}
