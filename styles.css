@@ -1979,6 +1979,28 @@ html.dark .ai-draft-rep-badge{background:rgba(139,92,246,.22);color:#c4b5fd}
 .ai-draft-tags{display:flex;flex-wrap:wrap;gap:4px;width:100%;min-width:0}
 .ai-tag-pill{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:650;cursor:pointer}
 .ai-tag-pill.active{background:var(--soft);color:var(--blue);border-color:var(--blue)}
+/* v487: AI 초안 할 일/일정 구분 UI */
+.ai-draft-kind-row{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0}
+.ai-kind-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);flex:none}
+.ai-kind-btn{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;padding:4px 9px;line-height:1.35;cursor:pointer;white-space:nowrap}
+.ai-kind-btn + .ai-kind-btn{border-left:1px solid var(--line)}
+.ai-kind-btn.active{background:var(--blue);color:#fff}
+.ai-kind-btn.event.active{background:#1f6feb}
+.ai-draft-kind-badge{font-size:11px;font-weight:750;padding:2px 8px;border-radius:999px;white-space:nowrap;flex:none}
+.ai-draft-kind-badge.task{background:rgba(148,163,184,.14);color:var(--muted)}
+.ai-draft-kind-badge.event{background:#eef4ff;color:#1f6feb}
+.ai-draft-kind-badge.event.work{background:rgba(139,90,43,.14);color:#7c4a1d}
+.ai-draft-kind-badge.event.personal{background:rgba(22,163,74,.13);color:#15803d}
+.ai-draft-event{border-color:rgba(31,111,235,.35)}
+.ai-event-summary{font-size:12px;font-weight:750;color:#1f6feb;background:rgba(31,111,235,.07);border-radius:8px;padding:5px 8px;line-height:1.4;word-break:break-all}
+.ai-event-cat-row{flex-wrap:wrap;gap:6px}
+.ai-ev-cat-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;flex:1 1 0;justify-content:center}
+.ai-ev-cat-btn.active.work{background:rgba(139,90,43,.12);border-color:#8b5a2b;color:#7c4a1d}
+.ai-ev-cat-btn.active.personal{background:rgba(22,163,74,.12);border-color:#16a34a;color:#15803d}
+.ai-ev-allday{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap;flex:none;cursor:pointer}
+.modal .ai-ev-allday input{width:16px!important;height:16px!important;min-width:16px!important;padding:0!important;margin:0!important;accent-color:var(--blue)}
+.modal .ai-draft-meta input.ai-draft-memo,.modal .ai-draft-meta-row2 input.ai-draft-memo{width:100%!important;min-width:0!important;max-width:100%!important;font-size:12.5px!important;padding:6px 8px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:var(--paper)!important}
+html.dark .ai-draft-kind-badge.event,html.dark .ai-event-summary{background:rgba(59,130,246,.18);color:#93c5fd}
 .ai-section-box{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);margin-top:10px}
 .ai-section-title{font-size:13px;font-weight:800;color:var(--ink);margin-bottom:7px}
 .ai-strategy-text{font-size:13.5px;line-height:1.58;color:var(--ink);white-space:pre-line}
