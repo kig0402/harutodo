@@ -1050,6 +1050,7 @@ html.dark .day-event-form.day-ev-inline{background:#1c2330;border-color:var(--li
 .day-event-form.day-ev-inline input[type="search"]::placeholder{color:#aaa}
 .day-event-form.day-ev-inline .day-event-submit{flex:none;width:auto;border:0;background:var(--blue);color:#fff;border-radius:7px;padding:6px 11px;font-size:12px;font-weight:650;white-space:nowrap}
 .sheet-grab-handle{display:none}
+.sheet-expand-back-btn{display:none}
 @media (max-width:680px){
   .modal-back.task-info-back{display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .modal-back.task-info-back::before{content:'';position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:var(--sheet-dim-opacity,1);transition-property:opacity;transition-duration:var(--sheet-dim-ms,.22s);transition-timing-function:cubic-bezier(.25,.46,.45,.94);pointer-events:none}
@@ -1060,6 +1061,13 @@ html.dark .day-event-form.day-ev-inline{background:#1c2330;border-color:var(--li
   .sheet-grab-handle{display:flex;align-items:center;justify-content:center;height:14px;margin:-10px 0 2px;flex:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
   .sheet-grab-handle span{display:block;width:38px;height:4px;border-radius:999px;background:rgba(120,128,140,.38)}
   html.dark .sheet-grab-handle span{background:rgba(220,226,235,.35)}
+  /* v484: 위로 쓸어올려 확대한 전체화면 상태 — TickTick 처럼 꽉 찬 화면, 둥근 모서리 없음, 그랩 핸들 숨김, 헤더 왼쪽 ← 버튼 */
+  .modal-back.task-info-back .task-info-modal.sheet-expanded{height:calc(100dvh / var(--app-zoom,1))!important;max-height:calc(100dvh / var(--app-zoom,1))!important;border-radius:0!important;margin:0!important;padding-top:max(16px,env(safe-area-inset-top))!important;animation:none!important}
+  .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-grab-handle{display:none}
+  .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-expand-back-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;padding:0;border:0;background:transparent;color:var(--ink);border-radius:50%;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-expand-back-btn:active{background:rgba(120,128,140,.14)}
+  .modal-back.task-info-back .task-info-modal.sheet-expanded .tt-detail-top{gap:2px}
+  .modal-back.task-info-back .task-info-modal.sheet-expanded .tt-detail-top .tt-top-actions{margin-left:auto}
   .kb-quick-bar{padding:6px 8px;gap:4px}
   .kb-quick-bar-left{gap:4px}
   .kb-opt-btn{height:32px;padding:0 7px;gap:3px;font-size:12px;border-radius:8px}

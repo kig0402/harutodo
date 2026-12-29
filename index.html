@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=483">
+<link rel="stylesheet" href="./styles.css?v=484">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=483"></script>
-<script src="./journal.js?v=483"></script>
-<script src="./ai.js?v=483"></script>
+<script src="./stats.js?v=484"></script>
+<script src="./journal.js?v=484"></script>
+<script src="./ai.js?v=484"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -5015,7 +5015,7 @@ function mountTaskDetailPanel(container,id,opts={}){
     const icoNoteSvg='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
     const icoProjSvg='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
 
-    const topBarHtml='<div class="tt-detail-top"><button type="button" class="tt-list-btn" data-info-list-edit title="눌러서 목록 변경"><span>'+curListIcon+'</span><span>'+esc(curList.title)+'</span><span class="tt-list-chev">↕</span></button><div class="tt-top-actions"><button type="button" class="tt-icon-btn'+(t.starred?' star-on':'')+'" data-info-star title="중요 별표" aria-label="중요 별표">'+starSvg+'</button><button type="button" class="tt-icon-btn'+(curProj?' active':'')+'" data-info-proj-edit title="'+(curProj?('프로젝트: '+esc(curProj.title)):'프로젝트에 넣기')+'" aria-label="프로젝트">'+icoProjSvg+'</button><button type="button" class="tt-icon-btn" data-info-priority-edit title="중요도 · '+esc(priorityLabel(t.priority))+'" aria-label="중요도 변경">'+flagSvg(t.priority,18)+'</button><button type="button" class="tt-icon-btn'+(getTaskMapQuery(t)?' map-on':'')+'" data-info-map title="'+(esc(getTaskMapQuery(t)||t.title||'네이버지도')+' · 네이버지도 열기')+'" aria-label="네이버지도에서 검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></button></div></div>';
+    const topBarHtml='<div class="tt-detail-top"><button type="button" class="sheet-expand-back-btn" data-sheet-expand-back aria-label="뒤로 가기 (닫기)" title="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button><button type="button" class="tt-list-btn" data-info-list-edit title="눌러서 목록 변경"><span>'+curListIcon+'</span><span>'+esc(curList.title)+'</span><span class="tt-list-chev">↕</span></button><div class="tt-top-actions"><button type="button" class="tt-icon-btn'+(t.starred?' star-on':'')+'" data-info-star title="중요 별표" aria-label="중요 별표">'+starSvg+'</button><button type="button" class="tt-icon-btn'+(curProj?' active':'')+'" data-info-proj-edit title="'+(curProj?('프로젝트: '+esc(curProj.title)):'프로젝트에 넣기')+'" aria-label="프로젝트">'+icoProjSvg+'</button><button type="button" class="tt-icon-btn" data-info-priority-edit title="중요도 · '+esc(priorityLabel(t.priority))+'" aria-label="중요도 변경">'+flagSvg(t.priority,18)+'</button><button type="button" class="tt-icon-btn'+(getTaskMapQuery(t)?' map-on':'')+'" data-info-map title="'+(esc(getTaskMapQuery(t)||t.title||'네이버지도')+' · 네이버지도 열기')+'" aria-label="네이버지도에서 검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></button></div></div>';
     const watchaInList=isWatchaPediaListTask(t);
     const watchaQuery=getWatchaSearchQuery(t.title);
     const watchaBtnHtml=watchaInList?'<a class="tt-watcha-btn" data-info-watcha href="'+esc(watchaPediaSearchUrl(watchaQuery))+'" target="_blank" rel="noopener noreferrer" title="'+esc(watchaQuery?('왓챠피디아에서 검색: '+watchaQuery):'왓챠피디아에서 검색')+'" aria-label="'+esc(watchaQuery?('왓챠피디아에서 검색: '+watchaQuery):'왓챠피디아에서 검색')+'"'+(watchaQuery?'':' hidden')+'>왓챠피디아 <span class="tt-watcha-arrow" aria-hidden="true">↗</span></a>':'';
@@ -5041,7 +5041,12 @@ function mountTaskDetailPanel(container,id,opts={}){
     if(isInline){
       container.innerHTML='<div class="pc-task-detail-card">'+panelHtml+'</div>';
     }else{
-      container.innerHTML='<div class="modal task-info-modal" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><div class="sheet-grab-handle" data-sheet-drag-handle aria-hidden="true"><span></span></div>'+panelHtml+'</div>';
+      // v484: 전체화면(.sheet-expanded) 중 다시 그릴 때도 확장 상태와 스크롤 위치를 유지한다.
+      const prevModal=container.querySelector('.modal.task-info-modal');
+      const keepExpanded=!!(prevModal&&prevModal.classList.contains('sheet-expanded'));
+      const keepScrollTop=prevModal?(prevModal.scrollTop||0):0;
+      container.innerHTML='<div class="modal task-info-modal'+(keepExpanded?' sheet-expanded':'')+'" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><div class="sheet-grab-handle" data-sheet-drag-handle aria-hidden="true"><span></span></div>'+panelHtml+'</div>';
+      if(keepScrollTop>0){const nm=container.querySelector('.modal.task-info-modal');if(nm){try{nm.scrollTop=keepScrollTop}catch(_){}}}
       closeDetailWithAutosave=()=>{
         if(detailClosing)return;
         detailClosing=true;
@@ -5074,6 +5079,9 @@ function mountTaskDetailPanel(container,id,opts={}){
       };
       const closeDetailBtn=container.querySelector('[data-close]');
       if(closeDetailBtn)closeDetailBtn.onclick=closeDetailWithAutosave;
+      // v484: 전체화면 헤더의 ← 버튼 — 닫기 + 자동저장.
+      const expandBackBtn=container.querySelector('[data-sheet-expand-back]');
+      if(expandBackBtn)expandBackBtn.onclick=closeDetailWithAutosave;
     }
     const back=container;
     const inlineTitleInp=back.querySelector('[data-info-title-inp]');
@@ -5591,11 +5599,20 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
   //   시트 내부 어디서든 터치를 추적한다: 움직이지 않고 떼면(탭) 기존 클릭·포커스 그대로,
   //   아래로 START_PX(9px) 이상 dy>|dx|*1.2 로 끌면 그 순간 드래그로 전환하고 뗄 때의 클릭/포커스를 캡처 단계에서 차단한다.
   //   글상자 내부가 이미 스크롤된 상태(scrollTop>0)만 텍스트 스크롤 우선으로 보호한다. 속도·곡선·자동저장·스크롤 보호는 v482 그대로.
+  // v484: TickTick 처럼 반시트를 위로 쓸어올리면 전체화면(.sheet-expanded)으로 확대한다.
+  //  1) 반시트에서 헤더(.tt-detail-top)/그랩 핸들 위로 쓸어올리면 언제든 확장. 본문은 '스크롤이 맨 아래'이거나 '콘텐츠가 짧아 스크롤할 것이 없을 때'만 확장한다
+  //     (긴 본문이 스크롤 중이거나 아래로 더 볼 내용이 있으면 절대 가로채지 않고 내용 스크롤을 그대로 허용).
+  //  2) 드래그 중에는 시트 높이가 손가락을 따라 커지고(테두리 둥근 정도·그랩 핸들·딤도 함께 풀림), 임계치(60px 또는 빠른 위쪽 flick)를 넘겨 놓으면
+  //     300ms cubic-bezier(0.25,0.46,0.45,0.94) 로 100dvh 까지 이어서 확대된다. 미달이면 280ms 로 반시트 높이로 복귀.
+  //  3) 전체화면일 때는 그랩 핸들을 숨기고 헤더 왼쪽에 ← 버튼을 보인다(탭 → 닫기 + 자동저장).
+  //     전체화면에서도 최상단(scrollTop<=0)이거나 헤더에서 아래로 쓸어내리면 v482 닫힘 애니메이션(340~460ms)으로 내려가며 닫힌다(자동저장 유지).
+  //  4) 시트를 닫고 다시 열면 항상 기본 반시트(상태 잔류 없음). v483 탭/드래그 분리·v482 닫힘 속도/곡선·스크롤 보호는 그대로.
   if(__activeSheetSwipe&&typeof __activeSheetSwipe.destroy==='function'){try{__activeSheetSwipe.destroy()}catch(_){}}
   const EXCLUDE_SEL='select,option,[contenteditable],[data-sheet-no-drag],.subtask-drag-handle,.list-drag-handle,.outline-drag-handle';
   const CLOSE_MIN_MS=340, CLOSE_MAX_MS=460, CLOSE_EXTRA_PX=28, RESTORE_MS=280, START_PX=9, CLAIM_PX=5, FLICK_VY=0.55, FLICK_MIN_DY=40;
+  const EXPAND_THRESHOLD=60, EXPAND_FLICK_VY=0.5, EXPAND_FLICK_MIN_DY=30, EXPAND_MS=300;
   const SHEET_EASE='cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-  const st={source:null,active:false,startX:0,startY:0,lastY:0,lastT:0,vy:0,dy:0,pointerId:null,touchId:null,header:false,closing:false,closeMode:'',claimed:false,timer:null,pendingClose:null,onTransEnd:null,closeDone:false,fieldEl:null,suppressUntil:0};
+  const st={source:null,active:false,dir:'',startX:0,startY:0,lastY:0,lastT:0,vy:0,dy:0,pointerId:null,touchId:null,header:false,closing:false,closeMode:'',claimed:false,timer:null,pendingClose:null,onTransEnd:null,closeDone:false,fieldEl:null,suppressUntil:0,expandH:0,vh:0,expandDone:false,settleUp:null};
   let destroyed=false, hookedModal=null, mo=null;
   const isMobileSheet=()=>{
     try{if(window.matchMedia&&window.matchMedia('(max-width:680px)').matches)return true}catch(_){}
@@ -5609,9 +5626,16 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
     if(!h)h=Math.max(200,(window.innerHeight||800)*0.6);
     return h;
   };
+  // v484: 스크롤이 맨 아래이거나(남은 스크롤 없음) 콘텐츠가 짧아 스크롤할 것이 없는지.
+  const isAtBottom=m=>{try{return (m.scrollTop||0)+(m.clientHeight||0)>=((m.scrollHeight||0)-2)}catch(_){return true}};
+  const isExpanded=m=>!!(m&&m.classList&&m.classList.contains('sheet-expanded'));
   const cleanup=()=>{
     const m=getModal();
-    if(m){m.style.transition='';m.style.transform='';m.style.willChange='';m.classList.remove('sheet-dragging')}
+    if(m){
+      m.style.transition='';m.style.transform='';m.style.willChange='';m.classList.remove('sheet-dragging');
+      m.style.removeProperty('height');m.style.removeProperty('max-height');m.style.removeProperty('border-radius');
+      const gh=m.querySelector('.sheet-grab-handle');if(gh){gh.style.opacity='';gh.style.transition=''}
+    }
     backEl.classList.remove('sheet-dragging');
     backEl.style.removeProperty('--sheet-dim-opacity');
     backEl.style.removeProperty('--sheet-dim-ms');
@@ -5629,7 +5653,7 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
   try{mo=new MutationObserver(()=>hookModal());mo.observe(backEl,{childList:true});}catch(_){}
   hookModal();
   const clearGestureState=()=>{
-    st.source=null;st.pointerId=null;st.touchId=null;st.active=false;st.claimed=false;st.dy=0;st.vy=0;st.fieldEl=null;
+    st.source=null;st.pointerId=null;st.touchId=null;st.active=false;st.claimed=false;st.dy=0;st.vy=0;st.fieldEl=null;st.dir='';st.expandH=0;st.vh=0;
   };
   const pointOf=t=>(t&&Number.isFinite(t.clientX)&&Number.isFinite(t.clientY))?{x:t.clientX,y:t.clientY}:null;
   const findTouch=e=>{
@@ -5651,13 +5675,12 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
     const m=getModal();
     if(!m||!(m===target||m.contains(target)))return;
     const inHeader=!!(target&&target.closest&&target.closest('.tt-detail-top,.sheet-grab-handle,[data-sheet-drag-header]'));
-    if(!inHeader&&m.scrollTop>0)return;
-    // v483: 입력창·글상자는 스스로 스크롤된 상태(scrollTop>0)일 때만 텍스트 스크롤을 우선한다(최상단이면 아래로 끌어 닫기 가능).
+    // v484: 스크롤 상태(scrollTop>0)는 여기서 거르지 않고 move() 에서 방향별로 판단한다 — 아래로는 기존처럼 스크롤 보호,
+    //      위로는 '맨 아래에서만' 확장 허용(긴 본문의 아래 내용 보기 스크롤은 그대로 허용).
     const fieldEl=(target&&target.closest)?target.closest('input,textarea'):null;
-    try{if(fieldEl&&(fieldEl.scrollTop||0)>0)return}catch(_){}
     try{m.classList.toggle('sheet-at-top',(m.scrollTop||0)<=0)}catch(_){}
     st.source=src;st.pointerId=(src==='pointer'?(ident===undefined?null:ident):null);st.touchId=(src==='touch'?(ident===undefined?null:ident):null);
-    st.startX=pt.x;st.startY=pt.y;st.lastY=pt.y;st.lastT=Date.now();st.vy=0;st.dy=0;st.header=inHeader;st.active=false;st.claimed=false;st.fieldEl=fieldEl||null;
+    st.startX=pt.x;st.startY=pt.y;st.lastY=pt.y;st.lastT=Date.now();st.vy=0;st.dy=0;st.header=inHeader;st.active=false;st.claimed=false;st.dir='';st.fieldEl=fieldEl||null;
   };
   const cancelPending=(src)=>{
     if(st.source!==src)return;
@@ -5669,33 +5692,74 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
     const dx=pt.x-st.startX,dy=pt.y-st.startY;
     const adx=Math.abs(dx);
     if(!st.active){
-      if(dy<0){if(dy<=-6||adx>10)cancelPending(src);return}
-      if(adx>10&&adx>dy){cancelPending(src);return}
       const m=getModal();if(!m){cancelPending(src);return}
-      if(!st.header&&m.scrollTop>0){cancelPending(src);return}
-      // v483: 글상자 내부가 이 제스처 중 스크롤되기 시작하면 텍스트 스크롤을 우선한다.
-      if(st.fieldEl){try{if((st.fieldEl.scrollTop||0)>0){cancelPending(src);return}}catch(_){}}
-      if(dy>=CLAIM_PX){
-        st.claimed=true;
-        if(e&&e.cancelable){try{e.preventDefault()}catch(_){}}
+      if(dy<0){
+        // v484: 위로 쓸어올리기 — 반시트 → 전체화면 확대. 긴 본문에서 아직 아래로 볼 내용이 남았으면 가로채지 않고 내용 스크롤을 허용한다.
+        const up=-dy;
+        if(isExpanded(m)||(adx>10&&adx>up)){if(up>=6||adx>10)cancelPending(src);return}
+        if(!st.header&&!isAtBottom(m)){if(up>=6||adx>10)cancelPending(src);return}
+        if(!st.header&&st.fieldEl){try{const fe=st.fieldEl;if((fe.scrollTop||0)+(fe.clientHeight||0)<(fe.scrollHeight||0)-2){cancelPending(src);return}}catch(_){}}
+        if(up>=CLAIM_PX){
+          st.claimed=true;
+          if(e&&e.cancelable){try{e.preventDefault()}catch(_){}}
+        }
+        if(up>=START_PX&&up>adx*1.2){
+          const rr=m.getBoundingClientRect();
+          const h0=(rr&&rr.height)||m.offsetHeight||0;
+          const vh=Math.round(window.innerHeight||document.documentElement.clientHeight||844);
+          if(h0>=vh-1){cancelPending(src);return}
+          st.active=true;st.dir='up';
+          st.lastY=pt.y;st.lastT=now;st.dy=0;st.expandH=h0;st.vh=vh;
+          armClickSuppress();
+          m.style.transition='none';
+          m.style.animation='none';
+          m.style.willChange='height';
+          m.classList.add('sheet-dragging');
+          backEl.classList.add('sheet-dragging');
+          if(src==='pointer'&&st.pointerId!==null){try{m.setPointerCapture(st.pointerId)}catch(_){}}
+        }else return;
+      }else{
+        if(adx>10&&adx>dy){cancelPending(src);return}
+        if(!st.header&&m.scrollTop>0){cancelPending(src);return}
+        // v483: 글상자 내부가 이 제스처 중 스크롤되기 시작하면 텍스트 스크롤을 우선한다.
+        if(st.fieldEl){try{if((st.fieldEl.scrollTop||0)>0){cancelPending(src);return}}catch(_){}}
+        if(dy>=CLAIM_PX){
+          st.claimed=true;
+          if(e&&e.cancelable){try{e.preventDefault()}catch(_){}}
+        }
+        if(dy>=START_PX&&dy>adx*1.2){
+          st.active=true;st.dir='down';
+          st.lastY=pt.y;st.lastT=now;st.dy=0;
+          // v483: 드래그로 전환된 순간부터 뗄 때 합성되는 클릭(버튼·팝오버·링크)을 캡처 단계에서 차단한다.
+          armClickSuppress();
+          m.style.transition='none';
+          m.style.animation='none'; // v481: 입장 애니메이션(taskSheetSlideUp)이 인라인 transform/opacity 를 덮어쓰지 못하게 끈다(클래스 제거 시 재시작 방지)
+          m.style.willChange='transform';
+          m.classList.add('sheet-dragging');
+          backEl.classList.add('sheet-dragging');
+          if(src==='pointer'&&st.pointerId!==null){try{m.setPointerCapture(st.pointerId)}catch(_){}}
+        }else return;
       }
-      if(dy>=START_PX&&dy>adx*1.2){
-        st.active=true;
-        st.lastY=pt.y;st.lastT=now;st.dy=0;
-        // v483: 드래그로 전환된 순간부터 뗄 때 합성되는 클릭(버튼·팝오버·링크)을 캡처 단계에서 차단한다.
-        armClickSuppress();
-        m.style.transition='none';
-        m.style.animation='none'; // v481: 입장 애니메이션(taskSheetSlideUp)이 인라인 transform/opacity 를 덮어쓰지 못하게 끈다(클래스 제거 시 재시작 방지)
-        m.style.willChange='transform';
-        m.classList.add('sheet-dragging');
-        backEl.classList.add('sheet-dragging');
-        if(src==='pointer'&&st.pointerId!==null){try{m.setPointerCapture(st.pointerId)}catch(_){}}
-      }else return;
     }
     if(e&&e.cancelable){try{e.preventDefault()}catch(_){}}
     const m=getModal();if(!m)return;
     const dt=now-st.lastT;
     if(dt>0){st.vy=(pt.y-st.lastY)/dt;st.lastY=pt.y;st.lastT=now}
+    if(st.dir==='up'){
+      // v484: 손가락을 따라 시트 높이를 늘려 전체화면으로 이어지는 프리뷰(둥근 모서리·그랩 핸들·딤은 함께 옅어짐).
+      st.dy=Math.max(0,-dy);
+      m.style.transition='none';
+      const h0=st.expandH||getSheetH(), vh=st.vh||Math.round(window.innerHeight||844);
+      const nh=Math.min(vh,h0+st.dy);
+      m.style.setProperty('height',nh+'px','important');
+      m.style.setProperty('max-height',nh+'px','important');
+      const prog=vh>h0?Math.max(0,Math.min(1,(nh-h0)/(vh-h0))):1;
+      m.style.setProperty('border-radius',Math.round(20*(1-prog))+'px','important');
+      const gh=m.querySelector('.sheet-grab-handle');
+      if(gh)gh.style.opacity=String(Math.max(0,1-prog*1.35));
+      backEl.style.setProperty('--sheet-dim-opacity',Math.max(0,1-prog).toFixed(3));
+      return;
+    }
     st.dy=Math.max(0,dy);
     m.style.transition='none';
     m.style.transform='translate3d(0,'+st.dy+'px,0)';
@@ -5712,19 +5776,82 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
     if(!st.suppressUntil)return;
     if(Date.now()>st.suppressUntil){st.suppressUntil=0;return}
     st.suppressUntil=0;
+    // v484: 전체화면 ← 버튼은 드래그 직후의 클릭 억제 대상에서 제외한다(확대 직후 빠른 탭도 바로 닫히게).
+    if(e&&e.target&&e.target.closest&&e.target.closest('[data-sheet-expand-back]'))return;
     try{e.stopPropagation();e.preventDefault()}catch(_){}
   };
   const clearTransEnd=()=>{
     if(st.onTransEnd){const m0=getModal();if(m0){try{m0.removeEventListener('transitionend',st.onTransEnd)}catch(_){}}st.onTransEnd=null}
   };
+  const finishUp=(m,canceled)=>{
+    // v484: 위로 쓸어올리기 제스처 종료 — 임계치(60px 또는 빠른 flick) 넘으면 전체화면 확대로 마무리, 미달이면 반시트 높이로 복귀.
+    //      확대/축소 후에는 클릭 억제를 200ms 로 짧게 끝낸다(드래그 직후 합성 클릭만 막고, 이어지는 탭은 바로 받도록).
+    st.suppressUntil=Date.now()+200;
+    const vh=st.vh||Math.round(window.innerHeight||844);
+    const h0=st.expandH||getSheetH();
+    const dyUp=Math.max(0,st.dy);
+    const vyEff=(Date.now()-st.lastT>80)?0:st.vy;
+    const shouldExpand=canceled?(dyUp>=EXPAND_THRESHOLD):(dyUp>=EXPAND_THRESHOLD||(vyEff<=-EXPAND_FLICK_VY&&dyUp>=EXPAND_FLICK_MIN_DY));
+    st.closing=true;
+    clearTimer();clearTransEnd();
+    try{m.style.animation='none'}catch(_){}
+    backEl.classList.remove('sheet-dragging');
+    const gh=m.querySelector('.sheet-grab-handle');
+    const curH=Math.max(h0,Math.min(vh,h0+dyUp));
+    const setH=px=>{m.style.setProperty('height',px+'px','important');m.style.setProperty('max-height',px+'px','important')};
+    const curProg=vh>h0?Math.max(0,Math.min(1,(curH-h0)/(vh-h0))):1;
+    const setRadius=px=>m.style.setProperty('border-radius',px+'px','important');
+    const settle=done=>{
+      if(st.expandDone||destroyed)return;
+      st.expandDone=true;st.settleUp=null;
+      clearTimer();clearTransEnd();
+      if(done)m.classList.add('sheet-expanded');
+      m.classList.remove('sheet-dragging');
+      m.style.transition='';m.style.animation='';m.style.willChange='';m.style.transform='';
+      try{m.style.removeProperty('height');m.style.removeProperty('max-height');m.style.removeProperty('border-radius')}catch(_){}
+      if(gh){gh.style.transition='';gh.style.opacity=''}
+      backEl.style.removeProperty('--sheet-dim-opacity');backEl.style.removeProperty('--sheet-dim-ms');
+      st.closing=false;st.closeMode='';st.dir='';st.expandDone=false;
+    };
+    st.settleUp=settle;
+    if(shouldExpand){
+      st.closeMode='expand';
+      if(curH>=vh-1){settle(true);return}
+      m.style.transition='none';setH(curH);setRadius(Math.round(20*(1-curProg)));
+      void m.offsetHeight;
+      m.style.transition='height '+EXPAND_MS+'ms '+SHEET_EASE+', max-height '+EXPAND_MS+'ms '+SHEET_EASE+', border-radius '+EXPAND_MS+'ms '+SHEET_EASE;
+      setH(vh);setRadius(0);
+      if(gh){gh.style.transition='opacity '+EXPAND_MS+'ms ease';gh.style.opacity='0'}
+      backEl.style.setProperty('--sheet-dim-ms',EXPAND_MS+'ms');
+      backEl.style.setProperty('--sheet-dim-opacity','0');
+      st.onTransEnd=e=>{if(e.target!==m||e.propertyName!=='height')return;settle(true)};
+      m.addEventListener('transitionend',st.onTransEnd);
+      st.timer=setTimeout(()=>{st.timer=null;settle(true)},EXPAND_MS+120);
+    }else{
+      st.closeMode='collapse';
+      const dur=RESTORE_MS;
+      m.style.transition='none';setH(curH);setRadius(Math.round(20*(1-curProg)));
+      void m.offsetHeight;
+      m.style.transition='height '+dur+'ms '+SHEET_EASE+', max-height '+dur+'ms '+SHEET_EASE+', border-radius '+dur+'ms '+SHEET_EASE;
+      setH(h0);setRadius(20);
+      if(gh){gh.style.transition='opacity '+dur+'ms ease';gh.style.opacity='1'}
+      backEl.style.setProperty('--sheet-dim-ms',dur+'ms');
+      backEl.style.setProperty('--sheet-dim-opacity','1');
+      st.onTransEnd=e=>{if(e.target!==m||e.propertyName!=='height')return;settle(false)};
+      m.addEventListener('transitionend',st.onTransEnd);
+      st.timer=setTimeout(()=>{st.timer=null;settle(false)},dur+120);
+    }
+  };
   const finish=(src,canceled)=>{
     if(st.source!==src)return;
     const wasActive=st.active;
+    const wasDir=st.dir;
     st.source=null;st.pointerId=null;st.touchId=null;st.active=false;st.claimed=false;st.fieldEl=null;
     if(!wasActive)return;
     armClickSuppress();
     const m=getModal();
     if(!m){cleanup();return}
+    if(wasDir==='up'){finishUp(m,canceled);return}
     const h=getSheetH();
     const threshold=Math.min(130,h*0.25);
     const vyEff=(Date.now()-st.lastT>80)?0:st.vy; // 손을 멈추고 들고 있으면 속도 0 으로 본다
@@ -5793,7 +5920,7 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
   };
   const abortGesture=()=>{
     if(destroyed)return;
-    if(st.closing&&st.closeMode==='dismiss')return;
+    if(st.closing&&(st.closeMode==='dismiss'||st.closeMode==='expand'||st.closeMode==='collapse'))return;
     clearTimer();
     clearGestureState();
     st.closing=false;st.closeMode='';
@@ -5801,6 +5928,8 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
   };
   const takeOverStale=()=>{
     if(st.closing||st.source||st.active){
+      // v484: 확대/축소 애니메이션 중 새 터치가 오면 끊지 말고 최종 상태로 바로 마무리한 뒤 새 제스처를 받는다.
+      if(st.closing&&typeof st.settleUp==='function'){try{st.settleUp(st.closeMode==='expand')}catch(_){}}
       clearTimer();
       clearGestureState();
       st.closing=false;st.closeMode='';
@@ -5883,7 +6012,7 @@ function bindTaskSheetSwipeDismiss(backEl,onClose){
     const pc=st.pendingClose;st.pendingClose=null;
     if(pc){try{if(backEl.isConnected)pc()}catch(_){}}
     clearGestureState();
-    st.closing=false;st.closeMode='';
+    st.closing=false;st.closeMode='';st.settleUp=null;st.expandDone=false;
     try{cleanup()}catch(_){}
     try{delete backEl.dataset.sheetDismissing}catch(_){}
     backEl.removeEventListener('touchstart',onTouchStart,true);
@@ -10003,7 +10132,7 @@ function openSettingsModal(){
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
   const curSpacingPct=Math.round(Math.max(70,Math.min(160,taskSpacing))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v483)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📲 최신 APK 다운로드</div><div class="settings-item-sub">안드로이드 앱 최신 설치 파일 받기</div></div><button type="button" class="settings-item-btn" data-set-apk-download>다운로드</button></div><div class="settings-item settings-item-block"><div class="settings-row-head"><div class="settings-item-title">🗂️ 목록 탭에 \'전체 목록\' 표시</div><span class="settings-badge" id="showAllListLabel">'+(showAllListInLists?'보이기':'숨김')+'</span></div><div class="settings-item-sub">숨기면 목록 탭에서 전체 목록을 숨겨요 (할 일은 그대로)</div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(showAllListInLists?' active':'')+'" data-show-all-list="show">👁️ 보이기</button><button type="button" class="font-scale-btn'+(!showAllListInLists?' active':'')+'" data-show-all-list="hide">🙈 숨기기</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🔔 하루 기록 알림</div><div class="settings-item-sub">매일 정해진 시간에 기록 알림 받기</div></div><button type="button" class="settings-item-btn" data-jrem-add-open>+ 추가</button></div><div class="jrem-add-box" id="jremAddBox" style="display:none"><div class="jrem-add-row"><input type="time" id="jremTimeInp" value="21:30" aria-label="알림 시간"><input type="text" id="jremLabelInp" placeholder="'+esc(DEFAULT_JOURNAL_REM_LABEL)+'" aria-label="알림 문구"></div><div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="settings-item-btn" data-jrem-add-cancel style="padding:5px 10px;font-size:12px">취소</button><button type="button" class="settings-item-btn" data-jrem-add-save style="padding:5px 12px;font-size:12px;background:var(--blue);color:#fff;border-color:var(--blue)">저장</button></div></div><div class="jrem-list" id="jremList"></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?(Object.values(weatherMap||{}).some(w=>w&&w.source==='kma')?'기상청 공식 예보 수신 중':'기상청 키 저장됨 (반영 대기 시 Open-Meteo 표시)'):'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">✨ Gemini AI 비서</div><div class="settings-item-sub" id="geminiAiStatus">'+(window.HaruAI?.getApiKey()?'API 키 연결됨 (무료 티어)':'무료 Gemini API 키 입력 시 AI 비서 활성화')+'</div></div><button type="button" class="settings-item-btn" id="openWeeklyBriefingSettingsBtn" style="padding:6px 10px;font-size:12px">이번 주 브리핑</button></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="geminiApiKeyInp" value="'+esc(window.HaruAI?.getApiKey()||'')+'" placeholder="Gemini API 키 (AIza...)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="geminiKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button><button type="button" class="settings-item-btn" id="geminiKeyClearBtn" style="padding:6px 9px;font-size:12px">삭제</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><span style="font-size:12px;color:var(--muted);white-space:nowrap">모델명</span><input type="text" id="geminiModelInp" value="'+esc(window.HaruAI?.getPreferredModel()||'gemini-2.5-flash')+'" placeholder="gemini-2.5-flash" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"></div><div class="ai-brief-row" style="display:flex;justify-content:space-between;align-items:center;gap:4px 4px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><label for="aiBriefEnabledChk"><input type="checkbox" id="aiBriefEnabledChk"'+(window.HaruAI?.getBriefingCfg()?.enabled!==false?' checked':'')+'> 월요일 오전 주간 브리핑 알림</label><input type="time" id="aiBriefTimeInp" value="'+esc(window.HaruAI?.getBriefingCfg()?.time||'08:30')+'" aria-label="주간 브리핑 알림 시간"></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">↕️ 할 일 간격</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="taskSpacingLabel">'+curSpacingPct+'%</span><button type="button" class="font-scale-reset-btn" data-task-spacing-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-task-spacing-step="-5" aria-label="할 일 간격 5% 줄이기">−</button><input type="range" id="taskSpacingRange" class="font-scale-range" min="70" max="160" step="5" value="'+curSpacingPct+'" aria-label="할 일 간격"><button type="button" class="font-scale-step-btn" data-task-spacing-step="5" aria-label="할 일 간격 5% 키우기">+</button></div><div style="display:flex;justify-content:space-between;margin-top:3px;padding:0 42px;font-size:11px;color:var(--muted);pointer-events:none"><span>조밀</span><span>기본</span><span>넓음</span></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v484)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📲 최신 APK 다운로드</div><div class="settings-item-sub">안드로이드 앱 최신 설치 파일 받기</div></div><button type="button" class="settings-item-btn" data-set-apk-download>다운로드</button></div><div class="settings-item settings-item-block"><div class="settings-row-head"><div class="settings-item-title">🗂️ 목록 탭에 \'전체 목록\' 표시</div><span class="settings-badge" id="showAllListLabel">'+(showAllListInLists?'보이기':'숨김')+'</span></div><div class="settings-item-sub">숨기면 목록 탭에서 전체 목록을 숨겨요 (할 일은 그대로)</div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(showAllListInLists?' active':'')+'" data-show-all-list="show">👁️ 보이기</button><button type="button" class="font-scale-btn'+(!showAllListInLists?' active':'')+'" data-show-all-list="hide">🙈 숨기기</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🔔 하루 기록 알림</div><div class="settings-item-sub">매일 정해진 시간에 기록 알림 받기</div></div><button type="button" class="settings-item-btn" data-jrem-add-open>+ 추가</button></div><div class="jrem-add-box" id="jremAddBox" style="display:none"><div class="jrem-add-row"><input type="time" id="jremTimeInp" value="21:30" aria-label="알림 시간"><input type="text" id="jremLabelInp" placeholder="'+esc(DEFAULT_JOURNAL_REM_LABEL)+'" aria-label="알림 문구"></div><div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="settings-item-btn" data-jrem-add-cancel style="padding:5px 10px;font-size:12px">취소</button><button type="button" class="settings-item-btn" data-jrem-add-save style="padding:5px 12px;font-size:12px;background:var(--blue);color:#fff;border-color:var(--blue)">저장</button></div></div><div class="jrem-list" id="jremList"></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?(Object.values(weatherMap||{}).some(w=>w&&w.source==='kma')?'기상청 공식 예보 수신 중':'기상청 키 저장됨 (반영 대기 시 Open-Meteo 표시)'):'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">✨ Gemini AI 비서</div><div class="settings-item-sub" id="geminiAiStatus">'+(window.HaruAI?.getApiKey()?'API 키 연결됨 (무료 티어)':'무료 Gemini API 키 입력 시 AI 비서 활성화')+'</div></div><button type="button" class="settings-item-btn" id="openWeeklyBriefingSettingsBtn" style="padding:6px 10px;font-size:12px">이번 주 브리핑</button></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="geminiApiKeyInp" value="'+esc(window.HaruAI?.getApiKey()||'')+'" placeholder="Gemini API 키 (AIza...)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="geminiKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button><button type="button" class="settings-item-btn" id="geminiKeyClearBtn" style="padding:6px 9px;font-size:12px">삭제</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><span style="font-size:12px;color:var(--muted);white-space:nowrap">모델명</span><input type="text" id="geminiModelInp" value="'+esc(window.HaruAI?.getPreferredModel()||'gemini-2.5-flash')+'" placeholder="gemini-2.5-flash" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"></div><div class="ai-brief-row" style="display:flex;justify-content:space-between;align-items:center;gap:4px 4px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><label for="aiBriefEnabledChk"><input type="checkbox" id="aiBriefEnabledChk"'+(window.HaruAI?.getBriefingCfg()?.enabled!==false?' checked':'')+'> 월요일 오전 주간 브리핑 알림</label><input type="time" id="aiBriefTimeInp" value="'+esc(window.HaruAI?.getBriefingCfg()?.time||'08:30')+'" aria-label="주간 브리핑 알림 시간"></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">↕️ 할 일 간격</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="taskSpacingLabel">'+curSpacingPct+'%</span><button type="button" class="font-scale-reset-btn" data-task-spacing-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-task-spacing-step="-5" aria-label="할 일 간격 5% 줄이기">−</button><input type="range" id="taskSpacingRange" class="font-scale-range" min="70" max="160" step="5" value="'+curSpacingPct+'" aria-label="할 일 간격"><button type="button" class="font-scale-step-btn" data-task-spacing-step="5" aria-label="할 일 간격 5% 키우기">+</button></div><div style="display:flex;justify-content:space-between;margin-top:3px;padding:0 42px;font-size:11px;color:var(--muted);pointer-events:none"><span>조밀</span><span>기본</span><span>넓음</span></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
