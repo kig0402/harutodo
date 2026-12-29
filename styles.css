@@ -1058,6 +1058,14 @@ html.dark .day-event-form.day-ev-inline{background:#1c2330;border-color:var(--li
   .modal-back.task-info-back.sheet-dragging .task-info-modal{animation:none!important}
   .modal-back.task-info-back .task-info-modal{position:relative;z-index:1;flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain;will-change:transform}
   .modal-back.task-info-back .task-info-modal.sheet-at-top{touch-action:pan-down}
+  /* v486: 할 일 상세 시트(.tt-detail-sheet)는 현재 높이를 채우는 flex 컬럼 — 본문(.tt-detail-body)만 스크롤되고
+     하단 메뉴 바(.tt-bottom-bar)는 시트 맨 아래(safe-area-inset-bottom 바로 위)에 항상 고정된다.
+     반시트 자연 높이는 예전과 동일(본문 padding-bottom 14px = 기존 footer margin-top 14px, footer padding-bottom = 기존 모달 padding-bottom). */
+  .modal-back.task-info-back .task-info-modal.tt-detail-sheet{display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:16px 0 0!important;overscroll-behavior:contain}
+  .modal-back.task-info-back .task-info-modal.tt-detail-sheet .sheet-grab-handle{flex:0 0 auto}
+  .modal-back.task-info-back .task-info-modal.tt-detail-sheet .tt-detail-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 18px 14px}
+  .modal-back.task-info-back .task-info-modal.tt-detail-sheet.sheet-at-top .tt-detail-body{touch-action:pan-down}
+  .modal-back.task-info-back .task-info-modal.tt-detail-sheet .tt-bottom-bar{flex:0 0 auto;margin-top:auto;padding:10px 18px max(16px,env(safe-area-inset-bottom));background:inherit}
   /* v485: 확대 진행률 p 를 따라 ← 버튼·그랩 핸들·헤더 간격이 연속으로 열리고 닫히도록 상시 렌더링(점프 0). */
   .modal-back.task-info-back .task-info-modal .tt-detail-top{gap:0}
   .modal-back.task-info-back .task-info-modal .sheet-expand-back-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:0;height:0;margin-left:0;padding:0;border:0;background:transparent;color:var(--ink);border-radius:50%;flex:none;overflow:hidden;opacity:0;pointer-events:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
