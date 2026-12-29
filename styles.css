@@ -1052,10 +1052,10 @@ html.dark .day-event-form.day-ev-inline{background:#1c2330;border-color:var(--li
 .sheet-grab-handle{display:none}
 @media (max-width:680px){
   .modal-back.task-info-back{display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  .modal-back.task-info-back::before{content:'';position:absolute;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:var(--sheet-dim-opacity,1);transition:opacity .22s cubic-bezier(.32,.72,0,1);pointer-events:none}
+  .modal-back.task-info-back::before{content:'';position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:var(--sheet-dim-opacity,1);transition-property:opacity;transition-duration:var(--sheet-dim-ms,.22s);transition-timing-function:cubic-bezier(.22,1,.36,1);pointer-events:none}
   .modal-back.task-info-back.sheet-dragging::before{transition:none}
   .modal-back.task-info-back.sheet-dragging .task-info-modal{animation:none!important}
-  .modal-back.task-info-back .task-info-modal{position:relative;z-index:1;flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain}
+  .modal-back.task-info-back .task-info-modal{position:relative;z-index:1;flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain;will-change:transform}
   .modal-back.task-info-back .task-info-modal.sheet-at-top{touch-action:pan-down}
   .sheet-grab-handle{display:flex;align-items:center;justify-content:center;height:14px;margin:-10px 0 2px;flex:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
   .sheet-grab-handle span{display:block;width:38px;height:4px;border-radius:999px;background:rgba(120,128,140,.38)}
