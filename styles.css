@@ -2421,6 +2421,10 @@ html.dark .tln-hour-body.magic-drop-over{background:rgba(45,127,249,.2)!importan
 .tln-cat-badge.personal .tln-cat-dot{background:#14b877}
 .tln-cat-badge.etc{color:#6b7280;background:#f1f3f6}
 .tln-cat-badge.etc .tln-cat-dot{background:#9aa1ab}
+.tln-cat-badge.inbox{color:#4b5a70;background:#edf1f7}
+.tln-cat-badge.inbox .tln-cat-dot{background:#7d8da5}
 html.dark .tln-cat-badge.work{color:#8bb8fc;background:rgba(45,127,249,.2)}
 html.dark .tln-cat-badge.personal{color:#5ee0a8;background:rgba(20,184,119,.18)}
 html.dark .tln-cat-badge.etc{color:#b9c5d6;background:rgba(150,170,200,.16)}
+html.dark .tln-cat-badge.inbox{color:#b4c2d8;background:rgba(125,141,165,.22)}
+html.dark .tln-cat-badge.inbox .tln-cat-dot{background:#8ea0bb}
