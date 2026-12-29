@@ -992,7 +992,7 @@ html.dark .font-scale-reset-btn{border-color:#2e3a4d;color:var(--muted)}
 .tt-list-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:750;padding:4px 6px 4px 0;border-radius:8px;cursor:pointer;min-width:0;max-width:65%}
 .tt-list-btn span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tt-list-chev{font-size:12px;color:var(--muted);flex:none}
-.tt-top-actions{display:inline-flex;align-items:center;gap:2px;flex:none}
+.tt-top-actions{display:inline-flex;align-items:center;gap:2px;flex:none;margin-left:auto}
 .tt-icon-btn{width:34px;height:34px;border:0;background:transparent;color:var(--muted);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:0}
 .tt-icon-btn:hover{background:rgba(128,128,128,.12)}
 .tt-icon-btn.active{color:var(--blue);background:rgba(45,127,249,.12)}
@@ -1058,13 +1058,16 @@ html.dark .day-event-form.day-ev-inline{background:#1c2330;border-color:var(--li
   .modal-back.task-info-back.sheet-dragging .task-info-modal{animation:none!important}
   .modal-back.task-info-back .task-info-modal{position:relative;z-index:1;flex:1 1 auto!important;width:100%!important;min-width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:88dvh!important;padding:16px 18px max(16px,env(safe-area-inset-bottom))!important;animation:taskSheetSlideUp .2s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain;will-change:transform}
   .modal-back.task-info-back .task-info-modal.sheet-at-top{touch-action:pan-down}
-  .sheet-grab-handle{display:flex;align-items:center;justify-content:center;height:14px;margin:-10px 0 2px;flex:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  /* v485: 확대 진행률 p 를 따라 ← 버튼·그랩 핸들·헤더 간격이 연속으로 열리고 닫히도록 상시 렌더링(점프 0). */
+  .modal-back.task-info-back .task-info-modal .tt-detail-top{gap:0}
+  .modal-back.task-info-back .task-info-modal .sheet-expand-back-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:0;height:0;margin-left:0;padding:0;border:0;background:transparent;color:var(--ink);border-radius:50%;flex:none;overflow:hidden;opacity:0;pointer-events:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .sheet-grab-handle{display:flex;align-items:center;justify-content:center;height:14px;margin:-10px 0 2px;overflow:hidden;flex:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
   .sheet-grab-handle span{display:block;width:38px;height:4px;border-radius:999px;background:rgba(120,128,140,.38)}
   html.dark .sheet-grab-handle span{background:rgba(220,226,235,.35)}
   /* v484: 위로 쓸어올려 확대한 전체화면 상태 — TickTick 처럼 꽉 찬 화면, 둥근 모서리 없음, 그랩 핸들 숨김, 헤더 왼쪽 ← 버튼 */
   .modal-back.task-info-back .task-info-modal.sheet-expanded{height:calc(100dvh / var(--app-zoom,1))!important;max-height:calc(100dvh / var(--app-zoom,1))!important;border-radius:0!important;margin:0!important;padding-top:max(16px,env(safe-area-inset-top))!important;animation:none!important}
   .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-grab-handle{display:none}
-  .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-expand-back-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;padding:0;border:0;background:transparent;color:var(--ink);border-radius:50%;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-expand-back-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;padding:0;border:0;background:transparent;color:var(--ink);border-radius:50%;flex:none;overflow:visible;opacity:1;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .modal-back.task-info-back .task-info-modal.sheet-expanded .sheet-expand-back-btn:active{background:rgba(120,128,140,.14)}
   .modal-back.task-info-back .task-info-modal.sheet-expanded .tt-detail-top{gap:2px}
   .modal-back.task-info-back .task-info-modal.sheet-expanded .tt-detail-top .tt-top-actions{margin-left:auto}
