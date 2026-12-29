@@ -2316,7 +2316,7 @@ html.dark .magic-dock-ctx{background:rgba(45,127,249,.22);color:#8bb8fc}
 .today-filter-bar .today-bar-right{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:flex-end;flex:0 0 auto}
 .today-filter-bar .tag-view-mode-btn{display:inline-flex;align-items:center;gap:4px}
 .today-filter-bar .tag-view-mode-btn .pt-ico{line-height:1;display:inline-block}
-.today-layout-seg{display:inline-flex;align-items:center;flex:0 0 auto;background:#eff2f6;border:1px solid #e5e9f0;border-radius:8px;padding:2px;gap:2px;margin:0 auto}
+.today-layout-seg{display:inline-flex;align-items:center;flex:0 0 auto;background:#eff2f6;border:1px solid #e5e9f0;border-radius:8px;padding:2px;gap:2px;margin:0 0 0 auto}
 .today-layout-btn{border:0;background:transparent;color:#6b7280;font-size:11.5px;font-weight:650;line-height:1.1;padding:0 9px;height:22px;border-radius:6px;letter-spacing:-.2px;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
 .today-layout-btn.active{background:#ffffff;color:#1c1e21;font-weight:750;box-shadow:0 1px 3px rgba(15,23,42,.14)}
 html.dark .today-layout-seg{background:#1c2330;border-color:#2a3444}
