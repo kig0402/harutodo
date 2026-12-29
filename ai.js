@@ -26,7 +26,8 @@
     allDay: { type: 'BOOLEAN', description: 'event가 종일인지 여부. 날짜만 있고 시각이 없는 일정, 여러 날에 걸친 기간 일정은 true.' },
     category: { type: 'STRING', description: 'event 분류. "업무" 또는 "개인" 중 하나. 회의·출장·회기·점검·근무·보고 등 공무·회사 관련은 "업무".' },
     memo: { type: 'STRING', description: 'event 일정의 설명·메모. 표의 주요안건·주요내용·내용·비고 등 사용자가 설명란/메모에 넣으라고 한 내용을 원문 그대로, 항목마다 줄바꿈(\n)으로 구분해 넣으세요. 절대 누락하지 마세요. 없으면 "".' },
-    location: { type: 'STRING', description: 'event 장소. 없으면 "".' }
+    location: { type: 'STRING', description: 'event 장소 이름만 짧게(📍 이모지 금지). 없으면 "".' },
+    remindOffset: { type: 'STRING', description: '미리 알림. 이 앱은 "0"(정각)·"15"(15분 전)·"30"(30분 전)만 지원. 사용자가 알림을 말했을 때만 그 값으로 적고, "1시간 전"·"하루 전" 같은 긴 알림은 가장 가까운 지원 값 "30"(최대 30분 전)으로. 언급이 없거나 종일 일정이면 "".' }
   };
   const EVENT_PROMPT_RULES = [
     '- [중요 · 할 일(task) vs 일정(event) 분류 규칙] 각 항목에는 type 필드를 반드시 넣으세요: "task" 또는 "event".',
@@ -42,9 +43,27 @@
     '  * [중요 · 시각이 없는 일정은 종일(allDay)로] event의 startTime·endTime은 24시간제 HH:MM(예: "14:00", "16:00"). 문서에 시각이 명시되어 있지 않거나 종일 행사·여러 날 기간 일정이면 절대 시각을 지어내지 말고 startTime="", endTime="", allDay=true로 두세요. 시작 시각만 있으면 endTime은 1시간 뒤로 채우고 allDay=false로 하세요. (task의 time 자동 배분 규칙은 event에 적용하지 마세요.)',
     '  * [중요 · 일정 설명란(memo) 누락 금지] 문서 표의 "주요안건"·"주요내용"·"내용"·"세부내용"·"비고" 등이나 사용자가 "설명란/설명/메모에 넣어줘"라고 한 내용은 반드시 event의 memo 필드에 원문 그대로 옮기세요. 여러 항목이면 항목마다 줄바꿈(\n)으로 구분하고(예: "◦ 2027년도 주요업무계획 청취\n◦ 조례안 등 각종 안건 심의"), 요약하거나 생략하지 말고 title이 아니라 memo에 넣으세요. 회의 시간·장소가 없어도 memo를 비우지 마세요.',
     '  * "업무일정으로 등록해줘"처럼 일정 1건을 요청하면 여러 할 일로 쪼개지 말고 일정 1건(type="event")으로 만드세요.',
-    '  * event의 repeat는 반복이 명시된 경우에만 weekly/monthly/yearly/lunar_yearly 중 하나(없으면 ""). 장소가 있으면 location에 짧게 적으세요.',
+    '  * [일정(event) 반복 규칙] event의 repeat는 반복이 명시된 경우에만 "weekly"(매주), "monthly"(매월), "yearly"(매년 양력), "lunar_yearly"(매년 음력) 중 하나로 적고 없으면 ""입니다. "매주 화요일 팀 회의"처럼 매주 특정 요일 반복이면 repeat="weekly"로 하고 startDate를 그 요일에 해당하는 첫 날짜로 넣으세요(오늘이 2026-12-29 화요일일 때 "매주 화요일" → 2027-01-05). "매월 1일 월례회"면 repeat="monthly", startDate를 다음 매월 1일로 넣으세요. 매일(daily)·격주(every:2w)·N개월마다·완료 후 반복은 일정 반복으로 지원되지 않으므로 event에는 repeat=""로 두고 summary에 한 번 언급하세요. task 반복 코드(weekdays:…, monthly_day:…, every:… 등)는 event에 쓰지 마세요.',
+    '  * [일정(event) 미리 알림(remindOffset) 규칙] 이 앱의 일정 알림은 "0"(정각)·"15"(15분 전)·"30"(30분 전)만 지원합니다. 사용자가 "30분 전 알림"→remindOffset="30", "15분 전 알림"→"15", "정각 알림"→"0"으로 적고, 언급이 없으면 ""(시각이 있는 일정은 기본 15분 전). "1시간 전"·"하루 전"처럼 앱이 지원하지 않는 긴 알림은 값을 지어내지 말고 가장 가까운 지원 값 "30"(최대 30분 전)으로 두세요. 종일(allDay=true) 일정은 알림이 없으므로 ""로 두세요.',
+    '  * [일정(event) 장소 규칙] 장소가 있으면 location에 장소 이름만 짧게 적으세요(예: "중구청 대회의실"). location에는 📍 이모지나 설명을 붙이지 마세요.',
     '  * event 항목에는 listTitle·tagNames·locationQuery를 채우지 마세요. (아래 목록·태그 매칭 규칙은 task 항목에만 적용됩니다.)'
   ];
+  // ===== v489: 모든 AI 입력 경로(텍스트·음성·이미지·문서·초안 수정)가 공유하는 프롬프트 규칙 =====
+  const TASK_REPEAT_RULES = [
+    '- [할 일(task) 전용 · 반복 규칙] task의 repeat은 사용자가 반복 주기를 언급한 경우에만 아래 규칙 코드 중 하나로 정확히 지정하세요(반복 언급이 없으면 반드시 ""). event에는 아래 코드를 쓰지 말고 위 event 반복 규칙(weekly/monthly/yearly/lunar_yearly)을 따르세요:',
+    '  * 단순 반복: "daily"(매일), "weekly"(매주), "monthly"(매월), "yearly"(매년)',
+    '  * 특정 요일: "weekdays:1,3,5" (0=일,1=월,2=화,3=수,4=목,5=금,6=토)',
+    '  * 매월 특정일: "monthly_day:15" (매월 15일)',
+    '  * 완료 시점 기준 반복: "after:<숫자><d|w|m|y>" (예: "완료 후 6개월마다"→"after:6m", "끝나고 2주 뒤마다"→"after:2w", "완료 후 10일마다"→"after:10d", "완료 후 1년마다"→"after:1y")',
+    '  * N일/주/개월/년마다 반복: "every:<숫자><d|w|m|y>" (예: "격주"→"every:2w", "3주마다"→"every:3w", "2개월마다"→"every:2m", "6개월마다"→"every:6m", "3일마다"→"every:3d")',
+    '  * 격주/N주마다 특정 요일: "every_wd:<N>:<요일목록>" (예: "격주 수요일"→"every_wd:2:3", "격주 월수금"→"every_wd:2:1,3,5")',
+    '  * 매 N개월 N번째 요일: "nth_wd:<N>:<주차>:<요일>" (주차: 1~5 또는 -1=마지막주, 요일: 0~6. 예: "매월 첫째주 수요일"→"nth_wd:1:1:3", "2개월마다 첫째주 수요일"→"nth_wd:2:1:3", "매월 마지막 금요일"→"nth_wd:1:-1:5")',
+    '  * 매 N개월 특정일: "every_md:<N>:<일>" (예: "2개월마다 15일"→"every_md:2:15", "6개월마다 1일"→"every_md:6:1")'
+  ];
+  const TASK_REPEAT_RULE_COMPACT = '- [할 일(task) 전용 · 반복] task의 repeat은 반복이 명시된 경우에만 아래 코드로 적고 없으면 ""로 두세요: "daily"(매일), "weekly"(매주), "monthly"(매월), "yearly"(매년), "weekdays:1,3,5"(매주 특정 요일, 0=일~6=토), "monthly_day:15"(매월 특정일), "every:2w"(N주마다), "every_wd:2:1,3,5"(격주 특정 요일), "nth_wd:1:1:3"(매월 N번째 요일), "every_md:2:15"(N개월마다), "after:6m"(완료 후 반복). event에는 쓰지 마세요.';
+  const TASK_LOCATION_RULE = '- [할 일(task) 전용 · locationQuery] task 항목에 실제 장소·관광지·식당·시설명(예: 보경사, 스페이스워크, 죽도시장, 예원)이 포함된 경우에만 네이버지도/카카오맵 검색용 짧은 장소명(예: "포항 보경사")으로 적고, 장소가 없으면 빈 문자열("")로 두세요. event의 장소는 location에 적습니다.';
+  const TASK_REMIND_RULE = '- [할 일(task) 미리 알림(remindOffset) 규칙] task에 시각이 있고 사용자가 "정각/15분 전/30분 전 알림"을 말한 경우에만 remindOffset을 "0"/"15"/"30" 중 하나로 적고, 언급이 없으면 ""로 두세요(기본 정각). "1시간 전"·"하루 전"처럼 지원하지 않는 알림은 가장 가까운 지원 값 "30"으로 두세요.';
+  const DRAFT_SHARED_RULES = [TASK_LOCATION_RULE, TASK_REMIND_RULE];
   function buildDraftResponseSchema(withProject = false){
     const properties = {
       summary: { type: 'STRING', description: '문서·요청의 핵심 요약(연도·전체 기간 등 포함) 1~2문장.' },
@@ -57,7 +76,7 @@
             title: { type: 'STRING', description: '항목 제목(일정이면 "제287회 임시회" 같은 일정 이름). 날짜·기간 문자열을 title에만 넣지 말고 event는 startDate/endDate에 넣으세요.' },
             date: { type: 'STRING', description: 'task의 예정일 YYYY-MM-DD. event도 date에 startDate와 같은 YYYY-MM-DD를 넣으세요(기간의 첫날).' },
             time: { type: 'STRING', description: 'task의 시각 HH:MM (24시간제). 없으면 "".' },
-            repeat: { type: 'STRING', description: '반복 규칙 코드(없으면 "").' },
+            repeat: { type: 'STRING', description: '반복 규칙 코드(없으면 ""). event는 weekly/monthly/yearly/lunar_yearly만, task는 daily/weekly/monthly/yearly/weekdays:…/monthly_day:…/every:…/every_wd:…/nth_wd:…/every_md:…/after:…. event에는 task 코드를 쓰지 마세요.' },
             listTitle: { type: 'STRING', description: 'task 전용. 사용 가능한 목록 이름. event는 "".' },
             tagNames: { type: 'ARRAY', items: { type: 'STRING' }, description: 'task 전용 태그 이름 목록. event는 [].' },
             locationQuery: { type: 'STRING', description: 'task 전용 지도 검색어. event는 "".' },
@@ -244,6 +263,80 @@
     if(!m) return '';
     const total = Math.min(23 * 60 + 59, Number(m[1]) * 60 + Number(m[2]) + 60);
     return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+  }
+  // ===== v489: 일정(event) 반복·알림·장소·메모 정규화 공용 헬퍼 =====
+  // 일정 모델이 실제로 지원하는 반복 코드는 weekly/monthly/yearly/lunar_yearly 4개뿐입니다.
+  // AI가 task용 코드(weekdays:2, monthly_day:1 등)를 돌려주면 의미가 그대로 대응되는 것만 변환하고, 지원할 수 없는 것은 버립니다.
+  function normalizeEventRepeat(raw){
+    const r = String(raw == null ? '' : raw).trim();
+    if(!r) return '';
+    if(/^(weekly|monthly|yearly|lunar_yearly)$/.test(r)) return r;
+    if(/^weekdays:[0-6]$/.test(r)) return 'weekly';
+    if(/^every:1w$/.test(r)) return 'weekly';
+    if(/^every_wd:1:[0-6]$/.test(r)) return 'weekly';
+    if(/^monthly_day:\d{1,2}$/.test(r)) return 'monthly';
+    if(/^every:1m$/.test(r)) return 'monthly';
+    if(/^every_md:1:\d{1,2}$/.test(r)) return 'monthly';
+    if(/^every:1y$/.test(r)) return 'yearly';
+    return '';
+  }
+  // 이 앱이 지원하는 알림 값은 0(정각)·15·30분 전뿐입니다(normalizeRemindOffset과 동일).
+  function parseRemindMinutes(raw){
+    if(raw == null) return null;
+    if(typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+    const s = String(raw).trim();
+    if(!s) return null;
+    if(/^(정각|제때|제시간|시간\s*맞춰|ontime|on\s*time|0)$/i.test(s)) return 0;
+    const hM = s.match(/(\d+)\s*(시간|hours?|hr|h)(?!\w)/i);
+    if(hM) return Number(hM[1]) * 60;
+    if(/하루|1\s*일/.test(s)) return 1440;
+    if(/이틀/.test(s)) return 2880;
+    if(/반나절/.test(s)) return 720;
+    const mM = s.match(/(\d+)\s*(분|minutes?|min|m)/i);
+    if(mM) return Number(mM[1]);
+    if(/^\d+$/.test(s)) return Number(s);
+    return null;
+  }
+  function normalizeRemindRule(raw, opts = {}){
+    const allDay = Boolean(opts.allDay);
+    const defaultOffset = Number(opts.defaultOffset) || 0;
+    if(allDay) return { offset: 0, clamped: false };
+    const mins = parseRemindMinutes(raw);
+    if(mins == null) return { offset: defaultOffset, clamped: false };
+    if(mins <= 0) return { offset: 0, clamped: false };
+    if(mins === 15 || mins === 30) return { offset: mins, clamped: false };
+    if(mins === 10) return { offset: 15, clamped: false };
+    // 지원하지 않는 값은 가장 가까운 지원 값으로 맞춤 (1시간 전·하루 전 등 긴 알림은 최대 30분 전으로 제한)
+    const nearest = mins < 8 ? 0 : (mins <= 22 ? 15 : 30);
+    return { offset: nearest, clamped: true };
+  }
+  function cleanEventLocation(raw){
+    return String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').replace(/^\s*📍\s*/, '').replace(/\s+/g, ' ').trim();
+  }
+  // memo에 섞여 들어온 "📍 장소" 줄은 location 필드로 분리해 memo에는 남기지 않습니다(중복 📍 방지의 기준은 항상 location 하나).
+  function normalizeMemoLocation(rawMemo, rawLocation){
+    let memo = String(rawMemo == null ? '' : rawMemo).replace(/\r\n?/g, '\n');
+    let loc = cleanEventLocation(rawLocation);
+    const kept = [];
+    for(const line of memo.split('\n')){
+      const m = /^\s*📍\s*(.+?)\s*$/.exec(line);
+      if(m){
+        const fromLine = cleanEventLocation(m[1]);
+        if(fromLine && (!loc || fromLine.length > loc.length)) loc = fromLine;
+        continue;
+      }
+      kept.push(line);
+    }
+    memo = kept.join('\n').replace(/\s+$/, '');
+    return { memo, location: loc };
+  }
+  function composeEventDescription(memo, location){
+    const m = String(memo == null ? '' : memo).replace(/\r\n?/g, '\n').trim();
+    const l = cleanEventLocation(location);
+    if(!l) return m;
+    const hasLocLine = m.split('\n').some(line => /^\s*📍\s*/.test(line));
+    if(hasLocLine) return m;
+    return m ? (m + '\n📍 ' + l) : ('📍 ' + l);
   }
 
   function getApiKey(){
@@ -638,27 +731,19 @@
       '  * 실제 장소나 정보를 추천할 때는 지역·동선·계절(월)을 고려해 현실적이고 검증된 대표적인 곳을 고르세요.',
       '  * 추천 이유나 간단한 동선 팁(예: 거리/이동 팁, 예약 주의사항)은 summary 필드에 짧게 정리해 주세요.',
       '- 큰 업무나 프로젝트·여행·행사 준비성 입력이면 준비 → 실행 → 마무리 순서로 2~10개의 구체적인 세부 단계로 쪼개어 제안하세요.',
-      '- [다일 여행·일정 배정 규칙] 사용자가 특정 시작일과 기간(예: "12월 25일부터 2박 3일", "3일간 일정")을 언급하면, 각 일차별 일정 항목의 date를 실제 여행/행사 날짜(예: 1일차=12-25, 2일차=12-26, 3일차=12-27)에 정확히 배정하세요. 준비물 챙기기·예약 확인 같은 사전 준비 항목만 시작일 이전(오늘~출발 전날)에 배정하세요.',
-      '- [중요 날짜 분산 규칙] 큰 목표나 준비 과정에 특정 시점(예: "1월 중", "다음 달", "연말까지", "2월 발표" 등)이 언급되면, 모든 항목에 오늘 날짜를 넣지 말고 오늘 날짜부터 목표 시점 직전까지의 기간에 단계별·우선순위에 맞게 날짜(date)를 현실적으로 분산 배정하세요:',
+      '- [다일 여행·일정 배정 규칙] 사용자가 특정 시작일과 기간(예: "12월 25일부터 2박 3일", "3일간 일정")을 언급하면, 각 일차별 할 일(task) 항목의 date를 실제 여행/행사 날짜(예: 1일차=12-25, 2일차=12-26, 3일차=12-27)에 정확히 배정하세요. 준비물 챙기기·예약 확인 같은 사전 준비 항목만 시작일 이전(오늘~출발 전날)에 배정하세요.',
+      '- [중요 날짜 분산 규칙 · 할 일(task) 전용] 큰 목표나 준비 과정에 특정 시점(예: "1월 중", "다음 달", "연말까지", "2월 발표" 등)이 언급되면, 할 일(task) 항목의 모든 date에 오늘 날짜를 넣지 말고 오늘 날짜부터 목표 시점 직전까지의 기간에 단계별·우선순위에 맞게 날짜(date)를 현실적으로 분산 배정하세요(event의 날짜는 원문에 적힌 날짜 그대로 두세요):',
       '  * 1단계(예약·핵심 확인 등 급한 일): 오늘~3일 이내',
       '  * 2단계(사전 신청·보험·서류 등): 1주일 이내',
       '  * 3단계(세부 계획·물품 구매 등): 목표 시점 1~2주 전',
       '  * 4단계(최종 점검·마무리): 목표 시점 직전',
       '  * 각 단계의 date는 반드시 YYYY-MM-DD 형식으로 흐름에 맞게 순차적으로 다른 날짜를 배정하세요.',
       '- 목표 시점이나 날짜 언급이 전혀 없는 단발성 할 일인 경우에만 위 기본 예정일(또는 "")을 사용하세요.',
-      '- time은 사용자가 입력 문장에 구체적인 시각(예: "오후 3시", "14:30", "아침 9시")을 직접 명시한 경우에만 24시간제 HH:MM 형식(예: "15:00", "14:30", "09:00")으로 채우세요. 시간이 명시되지 않았으면 반드시 빈 문자열("")로 두고 임의로 시간을 추측하지 마세요.',
-      '- repeat은 사용자가 반복 주기를 언급한 경우에만 아래 규칙 코드 중 하나로 정확히 지정하세요(반복 언급이 없으면 반드시 ""):',
-      '  * 단순 반복: "daily"(매일), "weekly"(매주), "monthly"(매월), "yearly"(매년)',
-      '  * 특정 요일: "weekdays:1,3,5" (0=일,1=월,2=화,3=수,4=목,5=금,6=토)',
-      '  * 매월 특정일: "monthly_day:15" (매월 15일)',
-      '  * 완료 시점 기준 반복: "after:<숫자><d|w|m|y>" (예: "완료 후 6개월마다"→"after:6m", "끝나고 2주 뒤마다"→"after:2w", "완료 후 10일마다"→"after:10d", "완료 후 1년마다"→"after:1y")',
-      '  * N일/주/개월/년마다 반복: "every:<숫자><d|w|m|y>" (예: "격주"→"every:2w", "3주마다"→"every:3w", "2개월마다"→"every:2m", "6개월마다"→"every:6m", "3일마다"→"every:3d")',
-      '  * 격주/N주마다 특정 요일: "every_wd:<N>:<요일목록>" (예: "격주 수요일"→"every_wd:2:3", "격주 월수금"→"every_wd:2:1,3,5")',
-      '  * 매 N개월 N번째 요일: "nth_wd:<N>:<주차>:<요일>" (주차: 1~5 또는 -1=마지막주, 요일: 0~6. 예: "매월 첫째주 수요일"→"nth_wd:1:1:3", "2개월마다 첫째주 수요일"→"nth_wd:2:1:3", "매월 마지막 금요일"→"nth_wd:1:-1:5")',
-      '  * 매 N개월 특정일: "every_md:<N>:<일>" (예: "2개월마다 15일"→"every_md:2:15", "6개월마다 1일"→"every_md:6:1")',
-      '- listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요.',
-      '- tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []).',
-      '- locationQuery는 항목에 실제 장소·관광지·식당·시설명(예: 보경사, 스페이스워크, 죽도시장, 예원)이 포함된 경우에만 네이버지도/카카오맵 검색용 짧은 장소명(예: "포항 보경사")으로 적고, 장소가 없으면 빈 문자열("")로 두세요.',
+      '- [할 일(task) 전용 · 시각] task의 time은 사용자가 입력 문장에 구체적인 시각(예: "오후 3시", "14:30", "아침 9시")을 직접 명시한 경우에만 24시간제 HH:MM 형식(예: "15:00", "14:30", "09:00")으로 채우세요. 시간이 명시되지 않았으면 반드시 빈 문자열("")로 두고 임의로 시간을 추측하지 마세요. (event의 startTime·endTime은 위 일정 규칙을 따르세요.)',
+      ...TASK_REPEAT_RULES,
+      '- [할 일(task) 전용 · 목록] listTitle은 위 "사용 가능한 목록" 중 가장 어울리는 이름 하나를 고르세요(일정에는 넣지 마세요).',
+      '- [할 일(task) 전용 · 태그] tagNames는 위 "사용 가능한 태그" 중 어울리는 것만 이름(# 제외)으로 고르세요(없으면 []). 일정에는 넣지 마세요.',
+      ...DRAFT_SHARED_RULES,
       '',
       `사용자 입력: """${text}"""`
     ].join('\n');
@@ -798,30 +883,36 @@
         if(matchedRange && matchedRange.start === startDate && (!endDate || endDate <= startDate)) endDate = matchedRange.end;
         if(!endDate || endDate < startDate) endDate = startDate;
         const multiDay = endDate > startDate;
-        // v488: 여러 날 기간 일정은 시각이 명시되지 않았으면 종일(allDay)을 기본으로 (task용 time 자동배정 값 무시)
-        let startTime = normalizeTime24(it.startTime || (multiDay ? '' : it.time) || '');
+        // v489: 시각 계산 — multi-day 일정은 AI가 명시적으로 allDay=false를 준 경우에만 time을 startTime 대신 사용(가짜 task time 무시 유지)
+        const taskTime = normalizeTime24(it.time || '');
+        let startTime = normalizeTime24(it.startTime || '');
+        if(!startTime && (!multiDay || it.allDay === false)) startTime = taskTime;
         let endTime = normalizeTime24(it.endTime || '');
         let allDay;
         if(typeof it.allDay === 'boolean') allDay = it.allDay;
         else if(typeof it.isAllDay === 'boolean') allDay = it.isAllDay;
         else if(typeof it.allDay === 'string') allDay = /^(true|1|yes|종일)$/i.test(it.allDay.trim());
-        else allDay = !startTime || multiDay;
+        else allDay = !startTime;
+        let timeAdjusted = false;
         if(allDay){
           startTime = ''; endTime = '';
         }else if(!startTime){
           allDay = true; endTime = '';
-        }else if(!endTime || endTime <= startTime){
+        }else if(!endTime){
           endTime = addOneHourTime(startTime);
+        }else if(endTime <= startTime && !multiDay){
+          // 같은 날 종료 시간이 시작보다 빠르면 1시간 뒤로 조정(최대 23:59)하고 미리보기에 안내를 띄웁니다.
+          endTime = addOneHourTime(startTime);
+          timeAdjusted = true;
         }
         const calType = normalizeEventCategory(it.category || it.calType || it.calendar || it.eventCategory || '', lastInputText, title);
         const memoRaw = it.memo || it.description || it.notes || it.agenda || it.detail || it.details || it.remarks || '';
-        const memo = String(memoRaw).replace(/\r\n?/g, '\n').trim();
-        const location = String(it.location || '').trim();
-        const descParts = [];
-        if(memo) descParts.push(memo);
-        if(location && !memo.includes(location)) descParts.push('📍 ' + location);
-        const evRepeatRaw = String(it.repeat || '').trim();
-        const evRepeat = /^(weekly|monthly|yearly|lunar_yearly)$/.test(evRepeatRaw) ? evRepeatRaw : '';
+        const ml = normalizeMemoLocation(memoRaw, it.location || '');
+        const memo = ml.memo;
+        const location = ml.location;
+        const description = composeEventDescription(memo, location);
+        const evRepeat = normalizeEventRepeat(it.repeat);
+        const remindRule = normalizeRemindRule(it.remindOffset, { allDay, defaultOffset: 15 });
         return {
           uid,
           checked: true,
@@ -833,10 +924,13 @@
           startTime,
           endTime,
           calType,
-          description: descParts.join('\n'),
+          description,
           memo,
           location,
           repeat: evRepeat,
+          remindOffset: remindRule.offset,
+          remindClamped: remindRule.clamped,
+          timeAdjusted,
           date: '',
           time: '',
           listId: '',
@@ -849,6 +943,7 @@
       const rawDate = String(it.date || it.dueDate || '').trim();
       const rawRepeat = String(it.repeat || '').trim();
       const validRepeat = validRepeatRe.test(rawRepeat) ? rawRepeat : '';
+      const taskRemind = normalizeRemindRule(it.remindOffset, { allDay: false, defaultOffset: 0 });
       return {
         uid,
         checked: true,
@@ -866,7 +961,12 @@
         startTime: '',
         endTime: '',
         calType: 'personal',
-        description: ''
+        description: '',
+        memo: '',
+        location: '',
+        remindOffset: taskRemind.offset,
+        remindClamped: taskRemind.clamped,
+        timeAdjusted: false
       };
     };
 
@@ -942,15 +1042,17 @@
       const currentSnapshot = drafts.map(d => d.kind === 'event' ? ({
         type: 'event',
         title: d.title,
+        date: d.startDate,
         startDate: d.startDate,
         endDate: d.endDate,
         startTime: d.startTime,
         endTime: d.endTime,
         allDay: d.allDay,
         category: d.calType === 'work' ? '업무' : '개인',
-        memo: d.description || d.memo || '',
+        memo: d.memo || '',
         location: d.location || '',
-        repeat: d.repeat || ''
+        repeat: d.repeat || '',
+        remindOffset: d.allDay ? '' : String(d.remindOffset ?? 15)
       }) : ({
         type: 'task',
         title: d.title,
@@ -959,7 +1061,8 @@
         repeat: d.repeat,
         listTitle: (lists.find(l => l.id === d.listId)?.title) || '',
         tagNames: (d.tagIds || []).map(id => tags.find(tg => tg.id === id)?.name).filter(Boolean),
-        locationQuery: d.locationQuery || ''
+        locationQuery: d.locationQuery || '',
+        remindOffset: d.remindOffset ? String(d.remindOffset) : ''
       }));
       const prompt = [
         `오늘 날짜: ${todayStr}`,
@@ -972,11 +1075,14 @@
         '',
         '위 현재 초안을 바탕으로 사용자의 추가 지시를 반영해 수정된 전체 초안 JSON을 반환하세요.',
         '- 수정하지 말라고 한 항목은 최대한 유지하세요.',
-        '- 각 항목의 type(task/event)을 유지하세요. 사용자가 일정으로 바꿔달라고 하면 type을 "event"로 바꿔 일정 필드(startDate, endDate, startTime, endTime, allDay, category)를 채우고, 할 일로 바꿔달라고 하면 type을 "task"로 바꾸세요.',
+        '- 각 항목의 type(task/event)을 유지하세요. 사용자가 일정으로 바꿔달라고 하면 type을 "event"로 바꿔 일정 필드(startDate, endDate, startTime, endTime, allDay, category, memo, location, repeat, remindOffset)를 채우고, 할 일로 바꿔달라고 하면 type을 "task"로 바꾸세요.',
+        '- [중요 · 초안 필드 보존] 지시받지 않은 항목은 title·type은 물론 startDate·endDate·startTime·endTime·allDay·category·memo·location·repeat·remindOffset(task는 date·time·repeat·listTitle·tagNames·locationQuery)를 그대로 유지하세요. memo의 줄바꿈과 내용을 합치거나 지우지 마세요. 현재 초안의 memo에는 📍 장소 줄이 이미 분리되어 있으니 memo에 다시 넣지 마세요.',
         ...EVENT_PROMPT_RULES,
-        '- 장소 추천/추가 요청 시 막연한 "검색하기" 대신 실제 장소·코스·준비물을 구체적으로 넣고 locationQuery(검색용 짧은 장소명, 없으면 "")를 채우세요.',
-        '- date는 YYYY-MM-DD, time은 24시간제 HH:MM 형식(기존 시간을 유지하고, 시간 배정 요청이나 계획성 일정에서 시간이 비어 있으면 적절히 분산 배정).',
-        '- listTitle과 tagNames는 위 사용 가능한 목록·태그 중 가장 잘 맞는 항목을 정확히 선택하세요.',
+        ...TASK_REPEAT_RULES,
+        ...DRAFT_SHARED_RULES,
+        '- 장소 추천/추가 요청 시 막연한 "검색하기" 대신 실제 장소·코스·준비물을 구체적으로 넣으세요. task는 locationQuery(검색용 짧은 장소명), event는 location에 적으세요.',
+        '- 날짜는 YYYY-MM-DD, 시각은 24시간제 HH:MM 형식을 유지하세요. 사용자가 시간 배정을 요청하지 않았으면 기존 시각을 바꾸지 말고, event는 시각이 없으면 종일(allDay=true)을 유지하며 가짜 시각을 넣지 마세요. 시간 배정을 요청받은 task의 time만 비어 있을 때 분산 배정하세요.',
+        '- [할 일(task) 전용] listTitle과 tagNames는 위 사용 가능한 목록·태그 중 가장 잘 맞는 항목을 정확히 선택하세요. event에는 넣지 마세요.',
         '- 변경 요약과 팁을 summary에 짧게 적어 주세요.'
       ].filter(Boolean).join('\n');
       try{
@@ -1008,7 +1114,17 @@
       }
     };
 
-    const eventSummaryText = (d) => ('📅 ' + d.startDate + ((d.endDate && d.endDate > d.startDate) ? (' ~ ' + d.endDate) : '') + ' · ' + (d.allDay ? '종일' : ((d.startTime || '--:--') + ' ~ ' + (d.endTime || '--:--'))) + ' · ' + (d.calType === 'work' ? '업무' : '개인') + '일정');
+    const EV_REPEAT_LABELS = { weekly: '매주', monthly: '매월', yearly: '매년(양력)', lunar_yearly: '매년(음력)' };
+    const remindLabel = (off) => { const n = Number(off) || 0; return n === 0 ? '정각' : (n + '분 전'); };
+    const eventSummaryText = (d) => {
+      const parts = ['📅 ' + d.startDate + ((d.endDate && d.endDate > d.startDate) ? (' ~ ' + d.endDate) : '')];
+      parts.push(d.allDay ? '종일' : ((d.startTime || '--:--') + ' ~ ' + (d.endTime || '--:--')));
+      parts.push((d.calType === 'work' ? '업무' : '개인') + '일정');
+      if(d.repeat && EV_REPEAT_LABELS[d.repeat]) parts.push('↻ ' + EV_REPEAT_LABELS[d.repeat]);
+      if(!d.allDay) parts.push('🔔 ' + remindLabel(d.remindOffset ?? 15));
+      if(d.location) parts.push('📍 ' + d.location);
+      return parts.join(' · ');
+    };
     const convertDraftKind = (d, kind) => {
       if(!d) return;
       if(kind === 'event'){
@@ -1020,10 +1136,13 @@
         d.endTime = d.time ? addOneHourTime(d.time) : '';
         d.allDay = !d.time;
         if(d.calType !== 'work') d.calType = normalizeEventCategory('', lastInputText, d.title);
-        d.description = '';
         d.memo = '';
-        d.location = '';
-        d.repeat = /^(weekly|monthly|yearly|lunar_yearly)$/.test(d.repeat || '') ? d.repeat : '';
+        d.location = d.locationQuery || '';
+        d.description = composeEventDescription(d.memo, d.location);
+        d.repeat = normalizeEventRepeat(d.repeat);
+        d.remindOffset = d.allDay ? 0 : ((d.remindOffset === 15 || d.remindOffset === 30) ? d.remindOffset : 15);
+        d.remindClamped = false;
+        d.timeAdjusted = false;
         d.date = ''; d.time = ''; d.listId = ''; d.tagIds = []; d.locationQuery = '';
       }else{
         if(d.kind !== 'event') return;
@@ -1034,7 +1153,10 @@
         d.listId = defaultList ? defaultList.id : '';
         d.tagIds = defaults.defaultTagId ? [defaults.defaultTagId] : [];
         d.locationQuery = d.location || '';
-        d.startDate = ''; d.endDate = ''; d.allDay = false; d.startTime = ''; d.endTime = ''; d.description = '';
+        d.remindOffset = (d.remindOffset === 15 || d.remindOffset === 30) ? d.remindOffset : 0;
+        d.remindClamped = false;
+        d.timeAdjusted = false;
+        d.startDate = ''; d.endDate = ''; d.allDay = false; d.startTime = ''; d.endTime = ''; d.description = ''; d.memo = ''; d.location = '';
       }
     };
 
@@ -1057,6 +1179,10 @@
           : '';
         const isEv = d.kind === 'event';
         const evSummary = isEv ? eventSummaryText(d) : '';
+        const remindOptsHtml = (cur) => [[0, '🔔 정각'], [15, '🔔 15분 전'], [30, '🔔 30분 전']]
+          .map(([v, lbl]) => `<option value="${v}"${Number(cur) === v ? ' selected' : ''}>${lbl}</option>`).join('');
+        const evRepeatOptsHtml = (cur) => [['', '↻ 반복 없음'], ['weekly', '↻ 매주'], ['monthly', '↻ 매월'], ['yearly', '↻ 매년(양력)'], ['lunar_yearly', '↻ 매년(음력)']]
+          .map(([v, lbl]) => `<option value="${v}"${(cur || '') === v ? ' selected' : ''}>${lbl}</option>`).join('');
         const kindRowHtml = `<div class="ai-draft-kind-row">
             <div class="ai-kind-seg" role="group" aria-label="항목 종류">
               <button type="button" class="ai-kind-btn${isEv ? '' : ' active'}" data-draft-kind="${idx}" data-kind="task" aria-pressed="${isEv ? 'false' : 'true'}">✓ 할 일</button>
@@ -1079,9 +1205,18 @@
             <input type="text" class="ai-draft-time" data-draft-stime="${idx}" inputmode="numeric" maxlength="5" placeholder="시작 14:00" autocomplete="off" aria-label="시작 시간" value="${ctx.esc(d.startTime || '')}">
             <input type="text" class="ai-draft-time" data-draft-etime="${idx}" inputmode="numeric" maxlength="5" placeholder="종료 16:00" autocomplete="off" aria-label="종료 시간" value="${ctx.esc(d.endTime || '')}">
           </div>
+          <div class="ai-ev-hint" data-event-timehint="${idx}"${d.timeAdjusted ? '' : ' style="display:none"'}>⚠ 종료 시간이 시작보다 빨라 1시간 뒤로 맞췄어요. 필요하면 직접 고쳐 주세요.</div>
+          <div class="ai-draft-meta-row2 ai-event-opt-row">
+            <select class="ai-draft-remind" data-draft-remind="${idx}" aria-label="미리 알림"${d.allDay ? ' style="display:none"' : ''}>${remindOptsHtml(d.remindOffset ?? 15)}</select>
+            <select class="ai-draft-ev-repeat" data-draft-ev-repeat="${idx}" aria-label="일정 반복">${evRepeatOptsHtml(d.repeat)}</select>
+          </div>
+          <div class="ai-ev-hint" data-event-remindhint="${idx}"${(d.remindClamped && !d.allDay) ? '' : ' style="display:none"'}>🔔 이 앱은 최대 30분 전 알림까지만 지원해요. 가장 가까운 값으로 맞췄어요.</div>
           <div class="ai-draft-meta-row2 ai-event-memo-row">
-            <textarea class="ai-draft-memo" data-draft-memo="${idx}" rows="${Math.min(6, Math.max(2, String(d.description || '').split('\n').length))}" placeholder="설명·메모 (주요안건 등 · 여러 줄 가능)" aria-label="일정 설명·메모">${ctx.esc(d.description || '')}</textarea>
-            ${repLbl ? `<span class="ai-draft-rep-badge" title="${ctx.esc(repLbl)}">${ctx.esc(repLbl)}<button type="button" class="ai-draft-rep-clear" data-draft-rep-clear="${idx}" aria-label="반복 해제">×</button></span>` : ''}
+            <textarea class="ai-draft-memo" data-draft-memo="${idx}" rows="${Math.min(6, Math.max(2, String(d.memo || '').split('\n').length))}" placeholder="설명·메모 (주요안건 등 · 여러 줄 가능)" aria-label="일정 설명·메모">${ctx.esc(d.memo || '')}</textarea>
+          </div>
+          <div class="ai-draft-meta-row2 ai-event-loc-row">
+            <span class="ai-ev-opt-ico" aria-hidden="true">📍</span>
+            <input type="text" class="ai-draft-loc" data-draft-loc="${idx}" value="${ctx.esc(d.location || '')}" placeholder="장소 (없으면 비움)" aria-label="일정 장소" autocomplete="off">
           </div>`
           : `<div class="ai-draft-meta">
             <input type="date" class="ai-draft-date" data-draft-date="${idx}" value="${ctx.esc(d.date)}">
@@ -1091,6 +1226,9 @@
             <select class="ai-draft-list" data-draft-list="${idx}">${listOpts}</select>
             ${mapHtml}
             ${repLbl ? `<span class="ai-draft-rep-badge" title="${ctx.esc(repLbl)}">${ctx.esc(repLbl)}<button type="button" class="ai-draft-rep-clear" data-draft-rep-clear="${idx}" aria-label="반복 해제">×</button></span>` : ''}
+          </div>
+          <div class="ai-draft-meta-row2 ai-task-remind-row">
+            <select class="ai-draft-remind" data-draft-remind="${idx}" aria-label="미리 알림">${remindOptsHtml(d.remindOffset ?? 0)}</select>
           </div>
           ${tags.length ? `<div class="ai-draft-tags">${tagPills}</div>` : ''}`;
         return `<div class="ai-draft-card ai-draft-${isEv ? 'event' : 'task'}${d.checked ? '' : ' unchecked'}">
@@ -1166,6 +1304,10 @@
       const refreshEventSummary = (idx) => {
         const el = back.querySelector(`[data-event-summary="${idx}"]`);
         if(el && drafts[idx]) el.textContent = eventSummaryText(drafts[idx]);
+        const th = back.querySelector(`[data-event-timehint="${idx}"]`);
+        if(th && drafts[idx]) th.style.display = drafts[idx].timeAdjusted ? '' : 'none';
+        const rh = back.querySelector(`[data-event-remindhint="${idx}"]`);
+        if(rh && drafts[idx]) rh.style.display = (drafts[idx].remindClamped && !drafts[idx].allDay) ? '' : 'none';
       };
       back.querySelectorAll('[data-draft-kind]').forEach(btn => {
         btn.onclick = () => {
@@ -1202,8 +1344,10 @@
         el.onchange = () => {
           const d = drafts[Number(el.dataset.draftAllday)];
           if(!d) return;
+          const wasAllDay = d.allDay;
           d.allDay = el.checked;
-          if(d.allDay){ d.startTime = ''; d.endTime = ''; }
+          if(d.allDay){ d.startTime = ''; d.endTime = ''; d.remindOffset = 0; d.timeAdjusted = false; d.remindClamped = false; }
+          else if(wasAllDay && !d.remindOffset){ d.remindOffset = 15; }
           renderModal();
         };
       });
@@ -1211,8 +1355,37 @@
         el.oninput = () => {
           const d = drafts[Number(el.dataset.draftMemo)];
           if(!d) return;
-          d.description = el.value;
           d.memo = el.value;
+          d.description = composeEventDescription(d.memo, d.location);
+        };
+      });
+      back.querySelectorAll('[data-draft-loc]').forEach(el => {
+        const idx = Number(el.dataset.draftLoc);
+        el.oninput = () => {
+          const d = drafts[idx];
+          if(!d) return;
+          d.location = cleanEventLocation(el.value);
+          d.description = composeEventDescription(d.memo, d.location);
+          refreshEventSummary(idx);
+        };
+      });
+      back.querySelectorAll('[data-draft-remind]').forEach(el => {
+        const idx = Number(el.dataset.draftRemind);
+        el.onchange = () => {
+          const d = drafts[idx];
+          if(!d) return;
+          d.remindOffset = normalizeRemindRule(el.value, { allDay: d.allDay, defaultOffset: d.kind === 'event' ? 15 : 0 }).offset;
+          d.remindClamped = false;
+          refreshEventSummary(idx);
+        };
+      });
+      back.querySelectorAll('[data-draft-ev-repeat]').forEach(el => {
+        const idx = Number(el.dataset.draftEvRepeat);
+        el.onchange = () => {
+          const d = drafts[idx];
+          if(!d) return;
+          d.repeat = normalizeEventRepeat(el.value);
+          refreshEventSummary(idx);
         };
       });
       back.querySelectorAll('[data-draft-stime]').forEach(el => {
@@ -1231,9 +1404,13 @@
             el.value = parsed;
             drafts[idx].startTime = parsed;
             if(!drafts[idx].endTime || drafts[idx].endTime <= parsed){
+              if(drafts[idx].endTime && drafts[idx].endTime <= parsed) drafts[idx].timeAdjusted = true;
               drafts[idx].endTime = addOneHourTime(parsed);
               renderModal();
-            }else refreshEventSummary(idx);
+            }else{
+              drafts[idx].timeAdjusted = false;
+              refreshEventSummary(idx);
+            }
           }else{
             ctx.showNotice('시간은 24시간 숫자(예: 0930, 1430)로 입력해 주세요.');
           }
@@ -1254,7 +1431,11 @@
           const parsed = normalizeTime24(raw);
           if(parsed){
             const st = drafts[idx].startTime || '';
-            const fixed = (st && parsed <= st) ? addOneHourTime(st) : parsed;
+            // 같은 날 종료가 시작보다 빠르면 1시간 뒤로 조정하고 힌트를 띄웁니다(기간 일정은 보존).
+            const isMulti = drafts[idx].endDate && drafts[idx].endDate > drafts[idx].startDate;
+            const fixed = (st && parsed <= st && !isMulti) ? addOneHourTime(st) : parsed;
+            if(st && parsed <= st && !isMulti) drafts[idx].timeAdjusted = true;
+            else drafts[idx].timeAdjusted = false;
             el.value = fixed;
             drafts[idx].endTime = fixed;
             refreshEventSummary(idx);
@@ -1322,7 +1503,8 @@
             tagIds: defaults.defaultTagId ? [defaults.defaultTagId] : [],
             locationQuery: '',
             kind: 'task',
-            startDate: '', endDate: '', allDay: false, startTime: '', endTime: '', calType: 'personal', description: ''
+            startDate: '', endDate: '', allDay: false, startTime: '', endTime: '', calType: 'personal', description: '',
+            memo: '', location: '', remindOffset: 0, remindClamped: false, timeAdjusted: false
           });
           renderModal(insertIdx);
         };
@@ -1506,16 +1688,26 @@
             }
           }
           for(const d of drafts){
-            if(d.kind !== 'event') continue;
+            if(d.kind !== 'event'){
+              d.remindOffset = (d.remindOffset === 15 || d.remindOffset === 30) ? d.remindOffset : 0;
+              continue;
+            }
             if(!validYmd(d.startDate)) d.startDate = todayKey();
             if(!validYmd(d.endDate) || d.endDate < d.startDate) d.endDate = d.startDate;
             if(!d.allDay){
               if(!d.startTime){
-                d.allDay = true; d.endTime = '';
-              }else if(!d.endTime || d.endTime <= d.startTime){
+                d.allDay = true; d.endTime = ''; d.remindOffset = 0;
+              }else if(!d.endTime){
                 d.endTime = addOneHourTime(d.startTime);
+              }else if(d.endTime <= d.startTime && !(d.endDate > d.startDate)){
+                d.endTime = addOneHourTime(d.startTime);
+                d.timeAdjusted = true;
               }
             }
+            if(d.allDay) d.remindOffset = 0;
+            d.remindOffset = normalizeRemindRule(d.remindOffset, { allDay: d.allDay, defaultOffset: 15 }).offset;
+            d.repeat = normalizeEventRepeat(d.repeat);
+            d.description = composeEventDescription(d.memo, d.location);
           }
           const chosen = drafts.filter(d => d.checked && d.title.trim());
           if(!chosen.length) return;
@@ -2115,8 +2307,9 @@
         '',
         '첨부된 사진/캡처(예약 확인 문자, 안내문, 공문, 포스터, 메모, 영수증 등)의 내용을 읽고 실행 가능한 할 일(task) 또는 일정(event) 목록 초안(JSON)으로 추출해 주세요.',
         ...EVENT_PROMPT_RULES,
-        '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.\n        - [중요 · 이미지 속 표 형식] 표·일정표의 각 행에 구분·회수·기간·일수·주요안건·비고 같은 열이 있으면 한 행을 일정 1건(type="event")으로 만드세요. title=회수/구분(예: "제287회 임시회"), startDate·endDate=기간 열의 시작일·종료일, allDay=true, memo=주요안건·주요내용(항목별 줄바꿈, 원문 그대로). 표/제목의 연도(예: "2027년도")를 연도 없는 날짜에 적용하세요.\n        - [중요 · 날짜·기간] task의 date와 event의 startDate·date는 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도, 이미지 제목에 "2027년도"처럼 연도가 있으면 그 연도). 이미지·표에 기간(시작일~종료일)이 있으면 절대 첫날만 넣지 말고 event 1건의 startDate=시작일, endDate=종료일(포함), date=startDate로 전체 기간을 넣으세요. 날짜별로 여러 항목으로 쪼개지 마세요. 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 배정하세요.\n        - [중요 · 시간 규칙] task의 time은 이미지에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM(예: "09:30", "14:00")으로 적으세요. event는 이미지에 시각이 명시된 경우에만 startTime·endTime을 HH:MM으로 채우고 allDay=false로 하며, 시각이 없거나 여러 날 기간 일정이면 절대 시각을 지어내지 말고 allDay=true, startTime="", endTime=""로 두세요. (task용 time 자동 배분은 event에 적용하지 않습니다.)\n        - repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".\n        - [중요 · 목록/태그 정확 매칭 규칙 — task 전용] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []). event 항목에는 listTitle="", tagNames=[], locationQuery=""로 두세요.',
-        '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
+        '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.\n        - [중요 · 이미지 속 표 형식] 표·일정표의 각 행에 구분·회수·기간·일수·주요안건·비고 같은 열이 있으면 한 행을 일정 1건(type="event")으로 만드세요. title=회수/구분(예: "제287회 임시회"), startDate·endDate=기간 열의 시작일·종료일, allDay=true, memo=주요안건·주요내용(항목별 줄바꿈, 원문 그대로). 표/제목의 연도(예: "2027년도")를 연도 없는 날짜에 적용하세요.\n        - [중요 · 날짜·기간] task의 date와 event의 startDate·date는 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도, 이미지 제목에 "2027년도"처럼 연도가 있으면 그 연도). 이미지·표에 기간(시작일~종료일)이 있으면 절대 첫날만 넣지 말고 event 1건의 startDate=시작일, endDate=종료일(포함), date=startDate로 전체 기간을 넣으세요. 날짜별로 여러 항목으로 쪼개지 마세요. 날짜가 전혀 없는 할 일(task)은 기본 예정일 또는 오늘부터 흐름에 맞게 배정하세요.\n        - [중요 · 시간 규칙] task의 time은 이미지에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM(예: "09:30", "14:00")으로 적으세요. event는 이미지에 시각이 명시된 경우에만 startTime·endTime을 HH:MM으로 채우고 allDay=false로 하며, 시각이 없거나 여러 날 기간 일정이면 절대 시각을 지어내지 말고 allDay=true, startTime="", endTime=""로 두세요. (task용 time 자동 배분은 event에 적용하지 않습니다.)\n        - [중요 · 목록/태그 정확 매칭 규칙 — task 전용] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []). event 항목에는 listTitle="", tagNames=[], locationQuery=""로 두세요.',
+        TASK_REPEAT_RULE_COMPACT,
+        ...DRAFT_SHARED_RULES,
         '- 요청 또는 이미지 내용과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId에 정확한 id를 넣고, 없으면 "".',
         '- 이미지의 핵심 내용 요약(예약 일시·장소·주의사항 등)을 summary에 1~2문장으로 정리해 주세요.'
       ].filter(Boolean).join('\n');
@@ -2236,8 +2429,9 @@
         '',
         '첨부된 문서(PDF 공문, 안내문, 계획서, 일정표, 체크리스트, 메모, 계약서 등)의 내용을 읽고 실행 가능한 할 일(task) 또는 일정(event) 목록 초안(JSON)으로 추출해 주세요.',
         ...EVENT_PROMPT_RULES,
-        '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.\n        - 항목이 많을 경우 가장 중요하고 실행 가능한 항목 위주로 최대 20개까지 정리하세요.\n        - [중요 · 표 형식 문서] 표(예: "2027년도 중구의회 회기운영 계획")의 각 행에 구분·회수·기간·일수·주요안건·비고 같은 열이 있으면 한 행을 일정 1건(type="event")으로 만드세요. title=회수/구분(예: "제287회 임시회"), startDate·endDate=기간 열의 시작일·종료일(예: "2.16(화) ~ 2.23.(화)" → 2027-02-16 ~ 2027-02-23, "9. 1.(수) ~ 9.9.(목)" → 2027-09-01 ~ 2027-09-09), allDay=true, startTime="", endTime="", memo=주요안건(항목별 줄바꿈, 원문 그대로) + 필요하면 비고. 문서 제목·머리글의 연도(예: "2027년도")를 표의 연도 없는 날짜에 적용하세요.\n        - [중요 · 날짜·기간] task의 date와 event의 startDate·date는 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도, 문서 제목에 "2027년도"처럼 연도가 있으면 그 연도). 문서·표에 기간(시작일~종료일)이 있으면 절대 첫날만 넣지 말고 event 1건의 startDate=시작일, endDate=종료일(포함), date=startDate로 전체 기간을 넣으세요. 날짜별로 여러 항목으로 쪼개지 마세요. 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 현실적으로 배정하세요.\n        - [중요 · 시간 규칙] task의 time은 문서에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM(예: "09:30", "14:00")으로 적으세요. event는 문서에 시각이 명시된 경우에만 startTime·endTime을 HH:MM으로 채우고 allDay=false로 하며, 시각이 없거나 여러 날 기간 일정이면 절대 시각을 지어내지 말고 allDay=true, startTime="", endTime=""로 두세요. (task용 time 자동 배분은 event에 적용하지 않습니다.)\n        - repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".\n        - [중요 · 목록/태그 정확 매칭 규칙 — task 전용] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []). event 항목에는 listTitle="", tagNames=[], locationQuery=""로 두세요.',
-        '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
+        '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.\n        - 항목이 많을 경우 가장 중요하고 실행 가능한 항목 위주로 최대 20개까지 정리하세요.\n        - [중요 · 표 형식 문서] 표(예: "2027년도 중구의회 회기운영 계획")의 각 행에 구분·회수·기간·일수·주요안건·비고 같은 열이 있으면 한 행을 일정 1건(type="event")으로 만드세요. title=회수/구분(예: "제287회 임시회"), startDate·endDate=기간 열의 시작일·종료일(예: "2.16(화) ~ 2.23.(화)" → 2027-02-16 ~ 2027-02-23, "9. 1.(수) ~ 9.9.(목)" → 2027-09-01 ~ 2027-09-09), allDay=true, startTime="", endTime="", memo=주요안건(항목별 줄바꿈, 원문 그대로) + 필요하면 비고. 문서 제목·머리글의 연도(예: "2027년도")를 표의 연도 없는 날짜에 적용하세요.\n        - [중요 · 날짜·기간] task의 date와 event의 startDate·date는 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도, 문서 제목에 "2027년도"처럼 연도가 있으면 그 연도). 문서·표에 기간(시작일~종료일)이 있으면 절대 첫날만 넣지 말고 event 1건의 startDate=시작일, endDate=종료일(포함), date=startDate로 전체 기간을 넣으세요. 날짜별로 여러 항목으로 쪼개지 마세요. 날짜가 전혀 없는 할 일(task)은 기본 예정일 또는 오늘부터 흐름에 맞게 현실적으로 배정하세요.\n        - [중요 · 시간 규칙] task의 time은 문서에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM(예: "09:30", "14:00")으로 적으세요. event는 문서에 시각이 명시된 경우에만 startTime·endTime을 HH:MM으로 채우고 allDay=false로 하며, 시각이 없거나 여러 날 기간 일정이면 절대 시각을 지어내지 말고 allDay=true, startTime="", endTime=""로 두세요. (task용 time 자동 배분은 event에 적용하지 않습니다.)\n        - [중요 · 목록/태그 정확 매칭 규칙 — task 전용] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []). event 항목에는 listTitle="", tagNames=[], locationQuery=""로 두세요.',
+        TASK_REPEAT_RULE_COMPACT,
+        ...DRAFT_SHARED_RULES,
         '- 문서 내용 또는 사용자 요청과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId를 채우고 아니면 "".',
         '- 문서의 핵심 내용 요약(주제·주요 일시·주의사항)을 summary에 1~2문장으로 정리해 주세요.'
       ].filter(Boolean).join('\n');
@@ -2278,7 +2472,12 @@
         if(aiNodeId && pNodes.some(n => n && n.id === aiNodeId && n.type !== 'task')) validNodeId = aiNodeId;
         else if(fallbackNodeId && pNodes.some(n => n && n.id === fallbackNodeId && n.type !== 'task')) validNodeId = fallbackNodeId;
       }
-      openDraftApprovalModal(items, parsed?.summary || `"${fName}"에서 추출한 할 일입니다.`, defaults, instruction || fName, {
+      // v489: 문서 항목 상한(최대 20개)에 딱 맞게 추출됐으면 잘렸을 수 있음을 분명히 알림
+      let fileSummary = String(parsed?.summary || `"${fName}"에서 추출한 할 일입니다.`);
+      if(items.length >= 20){
+        fileSummary += ' (문서 분량이 많아 최대 20개까지만 정리했어요 — 나머지는 나눠서 다시 요청해 주세요.)';
+      }
+      openDraftApprovalModal(items, fileSummary, defaults, instruction || fName, {
         projectId: validProj ? validProj.id : '',
         nodeId: validNodeId
       });

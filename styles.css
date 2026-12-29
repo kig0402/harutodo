@@ -2002,6 +2002,14 @@ html.dark .ai-draft-rep-badge{background:rgba(139,92,246,.22);color:#c4b5fd}
 .modal .ai-draft-meta input.ai-draft-memo,.modal .ai-draft-meta-row2 input.ai-draft-memo,.modal .ai-draft-meta-row2 textarea.ai-draft-memo{width:100%!important;min-width:0!important;max-width:100%!important;font-size:12.5px!important;padding:6px 8px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:var(--paper)!important;color:var(--ink)!important}
 /* v488: 일정 설명란(memo) 멀티라인 유지 + 일정 상세/수정 설명 편집 */
 .modal .ai-draft-meta-row2 textarea.ai-draft-memo{line-height:1.45;resize:vertical;min-height:40px;box-sizing:border-box;font-family:inherit;white-space:pre-wrap}
+/* v489: AI 초안 일정 반복·미리 알림·장소 편집 + 시간 보정 안내 */
+.ai-ev-hint{font-size:11.5px;font-weight:650;color:#b45309;background:rgba(245,158,11,.12);border-radius:7px;padding:4px 8px;line-height:1.4}
+html.dark .ai-ev-hint{color:#fcd34d;background:rgba(245,158,11,.18)}
+.modal .ai-draft-meta-row2 input.ai-draft-loc{flex:1 1 0%;width:0!important;min-width:0!important;max-width:100%!important;font-size:12.5px!important;padding:6px 8px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:var(--paper)!important;color:var(--ink)!important;box-sizing:border-box}
+.ai-event-opt-row{display:flex;gap:6px;width:100%;min-width:0;box-sizing:border-box}
+.ai-task-remind-row{display:flex;gap:6px;width:100%;min-width:0;box-sizing:border-box}
+.ai-event-loc-row{align-items:center}
+.ai-ev-opt-ico{font-size:13px;line-height:1;flex:none;width:16px;text-align:center}
 .modal textarea#edEvDescInp{width:100%!important;box-sizing:border-box;min-height:76px;line-height:1.5;font-family:inherit;resize:vertical;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg,#fff);color:var(--ink);font-size:14px}
 .pc-ev-detail-form textarea.pc-ev-inp{resize:vertical;line-height:1.5;font-family:inherit;min-height:76px;box-sizing:border-box}
 html.dark .ai-draft-kind-badge.event,html.dark .ai-event-summary{background:rgba(59,130,246,.18);color:#93c5fd}
