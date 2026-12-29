@@ -143,6 +143,27 @@ object HaruMonthWidgetLogic {
     /** 오늘 달·오늘 선택으로 복귀. */
     fun todayState(todayKey: String): MonthState = MonthState(ymOf(todayKey), todayKey, true)
 
+    /**
+     * 위젯이 받은 액션(이전/다음 달, 년월 제목 탭 → 오늘, 날짜 칸 탭)을 다음 상태로 바꾼다.
+     * 점 위젯과 미니텍스트 위젯은 액션 이름만 다르고 처리 규칙은 같아 이 함수를 함께 쓴다.
+     * - navAction: delta 만큼 달 이동
+     * - todayAction: 표시 월·선택 날짜를 오늘 기준으로 초기화
+     * - 그 밖(날짜 선택 등): dateKey 날짜 선택
+     */
+    fun applyCommand(
+        todayKey: String,
+        current: MonthState,
+        action: String?,
+        navAction: String,
+        todayAction: String,
+        delta: Int = 0,
+        dateKey: String? = null
+    ): MonthState = when (action) {
+        navAction -> navigateMonth(todayKey, current, delta)
+        todayAction -> todayState(todayKey)
+        else -> selectDate(current, dateKey)
+    }
+
     /** 42칸 그리드(6주 × 7일, 일요일 시작) */
     fun buildGrid(
         ym: String,

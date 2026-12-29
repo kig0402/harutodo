@@ -33,15 +33,15 @@ class HaruMonthWidgetProvider : AppWidgetProvider() {
             prefs.getString(monthPrefKey(appWidgetId), null),
             prefs.getString(selectionPrefKey(appWidgetId), null)
         )
-        val next = when (intent.action) {
-            ACTION_MONTH_NAV -> HaruMonthWidgetLogic.navigateMonth(
-                todayKey,
-                state,
-                intent.getIntExtra(EXTRA_DELTA, 0)
-            )
-            ACTION_MONTH_TODAY -> HaruMonthWidgetLogic.todayState(todayKey)
-            else -> HaruMonthWidgetLogic.selectDate(state, intent.getStringExtra(EXTRA_DATE))
-        }
+        val next = HaruMonthWidgetLogic.applyCommand(
+            todayKey,
+            state,
+            intent.action,
+            ACTION_MONTH_NAV,
+            ACTION_MONTH_TODAY,
+            intent.getIntExtra(EXTRA_DELTA, 0),
+            intent.getStringExtra(EXTRA_DATE)
+        )
         prefs.edit()
             .putString(monthPrefKey(appWidgetId), next.ym)
             .putString(selectionPrefKey(appWidgetId), next.selectedDate)
@@ -247,6 +247,7 @@ class HaruMonthWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
+            // 상단 년월 제목: 터치하면 이번 달(오늘 날짜)로 복귀.
             val todayIntent = Intent(context, HaruMonthWidgetProvider::class.java).apply {
                 action = ACTION_MONTH_TODAY
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
@@ -258,6 +259,11 @@ class HaruMonthWidgetProvider : AppWidgetProvider() {
                     context, navBase + 2, todayIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
+            )
+            views.setContentDescription(
+                R.id.mo_title,
+                if (state.ym == HaruMonthWidgetLogic.ymOf(todayKey)) "${HaruMonthWidgetLogic.monthTitle(state.ym)} 오늘"
+                else "${HaruMonthWidgetLogic.monthTitle(state.ym)}, 오늘로 돌아가기"
             )
 
             // + 버튼: 선택된 날짜를 빠른 추가 창 기본값으로 넘긴다.
