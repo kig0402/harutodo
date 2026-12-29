@@ -1,6 +1,8 @@
 import com.harutodo.app.ForecastTask
 import com.harutodo.app.HaruForecastWidgetLogic
+import com.harutodo.app.HaruMonthTextWidgetProvider
 import com.harutodo.app.HaruMonthWidgetLogic
+import com.harutodo.app.HaruMonthWidgetProvider
 import com.harutodo.app.MonthAgendaItem
 import com.harutodo.app.MonthCell
 import com.harutodo.app.MonthEvent
@@ -507,5 +509,131 @@ class HaruMonthWidgetLogicTest {
             emptyList()
         )
         assertEquals("연말 정산", starred.chips[0].title)
+    }
+
+    // -----------------------------------------------------------------
+    // 상단 년월 제목 탭 → 오늘 복귀 (점 위젯 · 미니텍스트 위젯)
+    // -----------------------------------------------------------------
+
+    @Test
+    fun titleTodayCommandReturnsFromAnyMonthForDotWidget() {
+        val todayAction = HaruMonthWidgetProvider.ACTION_MONTH_TODAY
+        val navAction = HaruMonthWidgetProvider.ACTION_MONTH_NAV
+        val selectAction = HaruMonthWidgetProvider.ACTION_MONTH_SELECT_DAY
+
+        // 같은 달 안에서 다른 날짜를 골라 둔 상태
+        val picked = MonthState("2026-12", "2026-12-31", true)
+        val pickedBack = HaruMonthWidgetLogic.applyCommand(
+            today, picked, todayAction, navAction, todayAction
+        )
+        assertEquals("2026-12", pickedBack.ym)
+        assertEquals(today, pickedBack.selectedDate)
+
+        // ◀/▶ 로 여러 달 이동한 뒤 제목 탭 → 이번 달·오늘로 복귀
+        val next1 = HaruMonthWidgetLogic.applyCommand(today, picked, navAction, navAction, todayAction, delta = 1)
+        assertEquals("2027-01", next1.ym)
+        val next2 = HaruMonthWidgetLogic.applyCommand(today, next1, navAction, navAction, todayAction, delta = 1)
+        assertEquals("2027-02", next2.ym)
+        assertEquals("2027-02-01", next2.selectedDate)
+        val backFromNext = HaruMonthWidgetLogic.applyCommand(today, next2, todayAction, navAction, todayAction)
+        assertEquals("2026-12", backFromNext.ym)
+        assertEquals(today, backFromNext.selectedDate)
+
+        val prev = HaruMonthWidgetLogic.applyCommand(today, picked, navAction, navAction, todayAction, delta = -14)
+        assertEquals("2025-10", prev.ym)
+        val backFromPrev = HaruMonthWidgetLogic.applyCommand(today, prev, todayAction, navAction, todayAction)
+        assertEquals("2026-12", backFromPrev.ym)
+        assertEquals(today, backFromPrev.selectedDate)
+
+        // 이웃 달 칸을 탭해 그 달로 넘어간 뒤에도 제목 탭으로 복귀
+        val neighbor = HaruMonthWidgetLogic.applyCommand(
+            today, picked, selectAction, navAction, todayAction, dateKey = "2027-01-09"
+        )
+        assertEquals("2027-01", neighbor.ym)
+        val backFromNeighbor = HaruMonthWidgetLogic.applyCommand(today, neighbor, todayAction, navAction, todayAction)
+        assertEquals("2026-12", backFromNeighbor.ym)
+        assertEquals(today, backFromNeighbor.selectedDate)
+
+        // 이미 이번 달·오늘을 보고 있을 때 제목을 눌러도 오류 없이 같은 상태로 유지
+        val alreadyToday = HaruMonthWidgetLogic.applyCommand(today, backFromNeighbor, todayAction, navAction, todayAction)
+        assertEquals("2026-12", alreadyToday.ym)
+        assertEquals(today, alreadyToday.selectedDate)
+        val resolved = HaruMonthWidgetLogic.resolveState(today, alreadyToday.ym, alreadyToday.selectedDate)
+        assertEquals("2026-12", resolved.ym)
+        assertEquals(today, resolved.selectedDate)
+        assertFalse(resolved.changed)
+
+        // 잘못된/모르는 액션은 날짜 선택으로 처리되고, 날짜가 없으면 상태 유지
+        assertEquals(alreadyToday, HaruMonthWidgetLogic.applyCommand(today, alreadyToday, "unknown", navAction, todayAction))
+    }
+
+    @Test
+    fun titleTodayCommandReturnsFromAnyMonthForMiniTextWidget() {
+        val todayAction = HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_TODAY
+        val navAction = HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_NAV
+        val selectAction = HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_SELECT_DAY
+
+        val base = HaruMonthWidgetLogic.resolveState(today, null, null)
+        assertEquals("2026-12", base.ym)
+
+        val next = HaruMonthWidgetLogic.applyCommand(today, base, navAction, navAction, todayAction, delta = 1)
+        assertEquals("2027-01", next.ym)
+        assertEquals("2027-01-01", next.selectedDate)
+        val next3 = HaruMonthWidgetLogic.applyCommand(today, next, navAction, navAction, todayAction, delta = 3)
+        assertEquals("2027-04", next3.ym)
+        val back = HaruMonthWidgetLogic.applyCommand(today, next3, todayAction, navAction, todayAction)
+        assertEquals("2026-12", back.ym)
+        assertEquals(today, back.selectedDate)
+
+        val prev = HaruMonthWidgetLogic.applyCommand(today, base, navAction, navAction, todayAction, delta = -1)
+        assertEquals("2026-11", prev.ym)
+        assertEquals("2026-11-01", prev.selectedDate)
+        val backFromPrev = HaruMonthWidgetLogic.applyCommand(today, prev, todayAction, navAction, todayAction)
+        assertEquals("2026-12", backFromPrev.ym)
+        assertEquals(today, backFromPrev.selectedDate)
+
+        val selected = HaruMonthWidgetLogic.applyCommand(
+            today, base, selectAction, navAction, todayAction, dateKey = "2026-12-31"
+        )
+        assertEquals("2026-12-31", selected.selectedDate)
+        val backFromSelection = HaruMonthWidgetLogic.applyCommand(today, selected, todayAction, navAction, todayAction)
+        assertEquals(today, backFromSelection.selectedDate)
+
+        // 두 위젯의 액션 이름은 서로 겹치지 않는다
+        assertNotEquals(HaruMonthWidgetProvider.ACTION_MONTH_TODAY, HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_TODAY)
+        assertNotEquals(HaruMonthWidgetProvider.ACTION_MONTH_NAV, HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_NAV)
+    }
+
+    @Test
+    fun titleTodayCommandHandlesYearAndMonthBoundaries() {
+        // 1월 1일에 12월을 보다가 제목 탭 → 새 해 1월 1일
+        val newYear = "2027-01-01"
+        val decState = MonthState("2026-12", "2026-12-15", false)
+        val toNewYear = HaruMonthWidgetLogic.applyCommand(
+            newYear, decState, HaruMonthWidgetProvider.ACTION_MONTH_TODAY,
+            HaruMonthWidgetProvider.ACTION_MONTH_NAV, HaruMonthWidgetProvider.ACTION_MONTH_TODAY
+        )
+        assertEquals("2027-01", toNewYear.ym)
+        assertEquals(newYear, toNewYear.selectedDate)
+
+        // 말일(12/31)에 1월을 보다가 제목 탭 → 12월 31일
+        val yearEnd = "2026-12-31"
+        val janState = MonthState("2027-01", "2027-01-20", false)
+        val toYearEnd = HaruMonthWidgetLogic.applyCommand(
+            yearEnd, janState, HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_TODAY,
+            HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_NAV, HaruMonthTextWidgetProvider.ACTION_MONTH_TEXT_TODAY
+        )
+        assertEquals("2026-12", toYearEnd.ym)
+        assertEquals(yearEnd, toYearEnd.selectedDate)
+
+        // 윤년 2/29
+        val leap = "2028-02-29"
+        val jan2028 = MonthState("2028-01", "2028-01-01", false)
+        val toLeap = HaruMonthWidgetLogic.applyCommand(
+            leap, jan2028, HaruMonthWidgetProvider.ACTION_MONTH_TODAY,
+            HaruMonthWidgetProvider.ACTION_MONTH_NAV, HaruMonthWidgetProvider.ACTION_MONTH_TODAY
+        )
+        assertEquals("2028-02", toLeap.ym)
+        assertEquals(leap, toLeap.selectedDate)
     }
 }
