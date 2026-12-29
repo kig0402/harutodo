@@ -2309,3 +2309,43 @@ html.dark .cal-day-allday.magic-drop-over,html.dark .cal-wt-day-hdr.magic-drop-o
 html.dark .magic-temp-section .time-dropzone{background:rgba(45,127,249,.12);border-color:rgba(75,147,255,.6)}
 .magic-dock-ctx{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 10px;border-radius:999px;background:rgba(45,127,249,.12);color:#1b68e4;font-size:12px;font-weight:750}
 html.dark .magic-dock-ctx{background:rgba(45,127,249,.22);color:#8bb8fc}
+
+/* ===== v475: 오늘 탭 '목록 | 시간대' 토글 + 시간대 뷰 (상단 시간 없는 할 일 · 09:00~17:00 1시간 칸 · 하단 저녁 18:00 이후) ===== */
+.today-layout-row{display:flex;justify-content:center;margin:0 0 8px;flex:none}
+.today-layout-seg{display:inline-flex;align-items:center;background:#eff2f6;border:1px solid #e5e9f0;border-radius:10px;padding:2px;gap:2px}
+.today-layout-btn{border:0;background:transparent;color:#6b7280;font-size:12.5px;font-weight:650;line-height:1.2;padding:5px 14px;min-height:28px;border-radius:8px;letter-spacing:-.2px;transition:background .15s,color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.today-layout-btn.active{background:#ffffff;color:#1c1e21;font-weight:750;box-shadow:0 1px 3px rgba(15,23,42,.14)}
+html.dark .today-layout-seg{background:#1c2330;border-color:#2a3444}
+html.dark .today-layout-btn{color:#93a0b4}
+html.dark .today-layout-btn.active{background:#2c3849;color:#eef2f7;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+@media(min-width:900px){.pc-list-pane>.today-layout-row{justify-content:flex-start;margin:0 2px 6px}}
+.today-timeline-mode .time-section.tln-section{margin:12px 0 4px}
+.today-timeline-mode .tln-allday-events{margin:10px 0 8px;padding:9px 11px}
+.today-timeline-mode .tln-ev-card{padding:6px 10px;margin-bottom:4px;font-size:12.5px}
+.today-timeline-mode .tln-ev-card .cal-event-title{font-size:12.5px}
+.today-timeline-mode .tln-notime .time-dropzone{min-height:44px}
+.today-timeline-mode .tln-early .time-section-bar{border-bottom-style:dashed}
+.today-timeline-mode .tln-early .task:not(.postit-card){min-height:38px!important}
+.tln-hours{display:flex;flex-direction:column;margin:12px 0 4px;border-top:1px solid #eceff5}
+.tln-hour{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:stretch;gap:6px;border-bottom:1px solid #f0f2f6;padding:2px 0;min-height:26px}
+.tln-hour-label{display:flex;align-items:flex-start;justify-content:flex-end;padding:5px 4px 0 0;font-size:11.5px;font-weight:650;color:#8a9099;font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:-.2px;white-space:nowrap}
+.tln-hour.has-items .tln-hour-label{color:#3b4963;font-weight:750}
+.tln-hour-body{min-height:0!important;display:flex;flex-direction:column;gap:2px;border-radius:8px;padding:1px 2px 1px 0}
+.tln-hour-empty{height:16px;border-radius:6px}
+.tln-hour-body.drag-over,.tln-hour-body.magic-drop-over{background:var(--soft)!important;outline:2px dashed var(--blue)!important;outline-offset:-2px}
+html.dark .tln-hours{border-top-color:#2a3444}
+html.dark .tln-hour{border-bottom-color:#212b3a}
+html.dark .tln-hour-label{color:#7d8aa0}
+html.dark .tln-hour.has-items .tln-hour-label{color:#c6d2e2}
+html.dark .tln-hour-body.magic-drop-over{background:rgba(45,127,249,.2)!important;outline-color:#4b93ff!important}
+.tln-cat-badge{display:inline-flex;align-items:center;gap:4px;border-radius:5px;padding:1px 6px 1px 5px;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap}
+.tln-cat-dot{display:inline-block;width:6px;height:6px;border-radius:50%;flex:none}
+.tln-cat-badge.work{color:#1b68e4;background:#eaf2ff}
+.tln-cat-badge.work .tln-cat-dot{background:#2d7ff9}
+.tln-cat-badge.personal{color:#0f9d63;background:#e9f8f0}
+.tln-cat-badge.personal .tln-cat-dot{background:#14b877}
+.tln-cat-badge.etc{color:#6b7280;background:#f1f3f6}
+.tln-cat-badge.etc .tln-cat-dot{background:#9aa1ab}
+html.dark .tln-cat-badge.work{color:#8bb8fc;background:rgba(45,127,249,.2)}
+html.dark .tln-cat-badge.personal{color:#5ee0a8;background:rgba(20,184,119,.18)}
+html.dark .tln-cat-badge.etc{color:#b9c5d6;background:rgba(150,170,200,.16)}
