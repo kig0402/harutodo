@@ -15,46 +15,52 @@
 
   let aiMode = false;
 
-  // ===== v487: AI 일정(event) 등록 지원 =====
+  // ===== v487: AI 일정(event) 등록 지원 / v488: 기간(멀티데이)·표 형식·설명란(memo) 보강 =====
+  // Gemini responseSchema는 STRING/BOOLEAN 등과 description(설명)을 지원합니다. (지원하지 않는 JSON Schema 키워드는 넣지 않음)
   const EVENT_ITEM_SCHEMA = {
-    type: { type: 'STRING' },
-    startDate: { type: 'STRING' },
-    endDate: { type: 'STRING' },
-    startTime: { type: 'STRING' },
-    endTime: { type: 'STRING' },
-    allDay: { type: 'BOOLEAN' },
-    category: { type: 'STRING' },
-    memo: { type: 'STRING' },
-    location: { type: 'STRING' }
+    type: { type: 'STRING', description: '항목 종류. 할 일은 "task", 일정은 "event". 기간(시작일~종료일)이 적힌 행사·회의·출장·교육·점검·회기·근무 등은 반드시 "event".' },
+    startDate: { type: 'STRING', description: 'event 일정의 시작일 YYYY-MM-DD. 기간이 있으면 기간의 첫째 날. 기간이면 반드시 endDate도 채우세요.' },
+    endDate: { type: 'STRING', description: 'event 일정의 종료일 YYYY-MM-DD(종료일 포함). 기간의 마지막 날. "2.16(화) ~ 2.23.(화)", "2027. 1. 5.(화) ~ 1. 7.(목)", "1. 5. ~ 7.", "1월 5일~7일", "2026. 12. 30. ~ 2027. 1. 2." 같은 기간은 종료일을 반드시 채우고 첫날만 넣거나 endDate를 비우지 마세요. 하루 일정이면 startDate와 같게.' },
+    startTime: { type: 'STRING', description: 'event 시작 시각 HH:MM (24시간제). 문서에 시각이 적혀 있지 않거나 종일·기간 일정이면 시각을 지어내지 말고 ""(빈 문자열)로 두고 allDay=true.' },
+    endTime: { type: 'STRING', description: 'event 종료 시각 HH:MM (24시간제). 시각이 없으면 "".' },
+    allDay: { type: 'BOOLEAN', description: 'event가 종일인지 여부. 날짜만 있고 시각이 없는 일정, 여러 날에 걸친 기간 일정은 true.' },
+    category: { type: 'STRING', description: 'event 분류. "업무" 또는 "개인" 중 하나. 회의·출장·회기·점검·근무·보고 등 공무·회사 관련은 "업무".' },
+    memo: { type: 'STRING', description: 'event 일정의 설명·메모. 표의 주요안건·주요내용·내용·비고 등 사용자가 설명란/메모에 넣으라고 한 내용을 원문 그대로, 항목마다 줄바꿈(\n)으로 구분해 넣으세요. 절대 누락하지 마세요. 없으면 "".' },
+    location: { type: 'STRING', description: 'event 장소. 없으면 "".' }
   };
   const EVENT_PROMPT_RULES = [
     '- [중요 · 할 일(task) vs 일정(event) 분류 규칙] 각 항목에는 type 필드를 반드시 넣으세요: "task" 또는 "event".',
-    '  * 사용자가 "일정으로 등록해줘/추가해줘/넣어줘", "업무일정으로 등록", "개인일정으로 추가", "일정 등록", "캘린더에 넣어줘"처럼 말하거나, 날짜(기간)와 시간대가 있는 약속·회의·출장·행사·방문·교육·근무 일정은 type="event"로 등록하세요. 이때는 할 일 목록/태그가 아니라 일정 필드(startDate, endDate, startTime, endTime, allDay, category, memo, location)를 채우세요.',
+    '  * 사용자가 "일정으로 등록해줘/추가해줘/넣어줘", "업무일정으로 등록", "개인일정으로 추가", "일정 등록", "캘린더에 넣어줘"처럼 말하거나, 날짜·기간이 정해진 약속·회의·출장·행사·방문·교육·근무·회기 일정(시각이 적혀 있지 않아도)은 type="event"로 등록하세요. 이때는 할 일 목록/태그가 아니라 일정 필드(startDate, endDate, startTime, endTime, allDay, category, memo, location)를 채우세요.',
     '  * "~해줘/준비하기/제출하기/챙기기/확인하기" 같은 해야 할 일·준비물·체크리스트는 type="task"로 하고 기존 필드(date, time, repeat, listTitle, tagNames, locationQuery)를 채우세요.',
     '  * 기존처럼 할 일만 요청한 입력은 절대 event로 바꾸지 말고 type="task"를 유지하세요.',
-    '  * event의 category는 반드시 "업무" 또는 "개인" 중 하나입니다. "업무일정"·회의·출장·보고·근무·회사 관련은 "업무", "개인일정"·약속·병원·가족·모임·취미 등은 "개인". 문구에 없으면 "개인"으로 하세요.',
-    '  * event의 startDate·endDate는 YYYY-MM-DD(연도 생략 시 오늘 기준 가장 가까운 미래 연도). 기간이 있으면 종료일까지 포함(inclusive)으로 넣으세요: "1월 5일~7일" → startDate=2027-01-05, endDate=2027-01-07 / "1월 5일부터 1월 8일까지" → endDate=2027-01-08 / "다음주 화~목" → 다음주 화요일~목요일 / "12월 31일~1월 2일" → 연도를 넘겨 12-31~다음 해 01-02. 하루 일정이면 endDate=startDate로 하세요.',
-    '  * event의 startTime·endTime은 24시간제 HH:MM(예: "14:00", "16:00"). 시간이 명시되지 않았거나 종일 행사면 startTime·endTime은 빈 문자열("")로 두고 allDay=true. 시작 시각만 있으면 endTime은 1시간 뒤로 채우고 allDay=false로 하세요.',
+    '  * event의 category는 반드시 "업무" 또는 "개인" 중 하나입니다. "업무일정"·회의·출장·보고·근무·회사·의회·회기·공문 관련은 "업무", "개인일정"·약속·병원·가족·모임·취미 등은 "개인". 문구에 없으면 "개인"으로 하세요.',
+    '  * [중요 · 기간(날짜 범위)은 절대 첫날만 넣지 마세요] event에 기간이 있으면 startDate=시작일, endDate=종료일(종료일 포함, inclusive)을 반드시 둘 다 YYYY-MM-DD로 채우고, date에도 startDate와 같은 YYYY-MM-DD를 넣으세요. 기간을 날짜별 항목 여러 개로 쪼개지 말고 일정 1건으로 만드세요. 기간이 하루면 endDate=startDate로 하세요.',
+    '    - 예: "1월 5일~7일" → startDate="2027-01-05", endDate="2027-01-07", date="2027-01-05" / "1월 5일부터 1월 8일까지" → endDate="2027-01-08" / "다음주 화~목" → 다음주 화요일~목요일 / "12월 31일~1월 2일" → 연도를 넘겨 12-31~다음 해 01-02.',
+    '    - 예(공문·표 형식): "2.16(화) ~ 2.23.(화)" → startDate="2027-02-16", endDate="2027-02-23" / "3.12.(금) ~ 3.17.(수)" → 2027-03-12 ~ 2027-03-17 / "9. 1.(수) ~ 9.9.(목)" → 2027-09-01 ~ 2027-09-09 / "11.19.(금) ~ 12.22.(수)" → 2027-11-19 ~ 2027-12-22 / "2027. 1. 5.(화) ~ 1. 7.(목)" → 2027-01-05 ~ 2027-01-07 / "1. 5. ~ 7." → 2027-01-05 ~ 2027-01-07 / "2026. 12. 30. ~ 2027. 1. 2." → 2026-12-30 ~ 2027-01-02 / "1. 5.~1. 7.(3일간)" → 2027-01-05 ~ 2027-01-07.',
+    '    - 표·문서의 제목이나 머리글에 연도가 있으면(예: "2027년도 중구의회 회기운영 계획") 표의 연도 없는 날짜("2.16(화) ~ 2.23.(화)", "9. 1.(수) ~ 9.9.(목)")에 그 연도를 적용하세요. 날짜 뒤의 (화)·(목) 같은 요일 표기와 "8일" 같은 일수는 날짜가 아니므로 무시하세요.',
+    '    - 표의 한 행에 "기간" 열이 "2.16(화) ~ 2.23.(화)"처럼 적혀 있으면 그 행 전체가 일정 1건(type="event")입니다. 회수·구분(예: "제287회 임시회")을 title로, 기간을 startDate·endDate로 넣으세요.',
+    '  * [중요 · 시각이 없는 일정은 종일(allDay)로] event의 startTime·endTime은 24시간제 HH:MM(예: "14:00", "16:00"). 문서에 시각이 명시되어 있지 않거나 종일 행사·여러 날 기간 일정이면 절대 시각을 지어내지 말고 startTime="", endTime="", allDay=true로 두세요. 시작 시각만 있으면 endTime은 1시간 뒤로 채우고 allDay=false로 하세요. (task의 time 자동 배분 규칙은 event에 적용하지 마세요.)',
+    '  * [중요 · 일정 설명란(memo) 누락 금지] 문서 표의 "주요안건"·"주요내용"·"내용"·"세부내용"·"비고" 등이나 사용자가 "설명란/설명/메모에 넣어줘"라고 한 내용은 반드시 event의 memo 필드에 원문 그대로 옮기세요. 여러 항목이면 항목마다 줄바꿈(\n)으로 구분하고(예: "◦ 2027년도 주요업무계획 청취\n◦ 조례안 등 각종 안건 심의"), 요약하거나 생략하지 말고 title이 아니라 memo에 넣으세요. 회의 시간·장소가 없어도 memo를 비우지 마세요.',
     '  * "업무일정으로 등록해줘"처럼 일정 1건을 요청하면 여러 할 일로 쪼개지 말고 일정 1건(type="event")으로 만드세요.',
-    '  * event의 repeat는 반복이 명시된 경우에만 weekly/monthly/yearly/lunar_yearly 중 하나(없으면 ""). 장소가 있으면 location에 짧게, 메모는 memo에 적으세요.',
-    '  * event 항목에는 listTitle·tagNames·locationQuery를 채우지 마세요.'
+    '  * event의 repeat는 반복이 명시된 경우에만 weekly/monthly/yearly/lunar_yearly 중 하나(없으면 ""). 장소가 있으면 location에 짧게 적으세요.',
+    '  * event 항목에는 listTitle·tagNames·locationQuery를 채우지 마세요. (아래 목록·태그 매칭 규칙은 task 항목에만 적용됩니다.)'
   ];
   function buildDraftResponseSchema(withProject = false){
     const properties = {
-      summary: { type: 'STRING' },
+      summary: { type: 'STRING', description: '문서·요청의 핵심 요약(연도·전체 기간 등 포함) 1~2문장.' },
       ...(withProject ? { targetProjectId: { type: 'STRING' }, targetNodeId: { type: 'STRING' } } : {}),
       items: {
         type: 'ARRAY',
         items: {
           type: 'OBJECT',
           properties: {
-            title: { type: 'STRING' },
-            date: { type: 'STRING' },
-            time: { type: 'STRING' },
-            repeat: { type: 'STRING' },
-            listTitle: { type: 'STRING' },
-            tagNames: { type: 'ARRAY', items: { type: 'STRING' } },
-            locationQuery: { type: 'STRING' },
+            title: { type: 'STRING', description: '항목 제목(일정이면 "제287회 임시회" 같은 일정 이름). 날짜·기간 문자열을 title에만 넣지 말고 event는 startDate/endDate에 넣으세요.' },
+            date: { type: 'STRING', description: 'task의 예정일 YYYY-MM-DD. event도 date에 startDate와 같은 YYYY-MM-DD를 넣으세요(기간의 첫날).' },
+            time: { type: 'STRING', description: 'task의 시각 HH:MM (24시간제). 없으면 "".' },
+            repeat: { type: 'STRING', description: '반복 규칙 코드(없으면 "").' },
+            listTitle: { type: 'STRING', description: 'task 전용. 사용 가능한 목록 이름. event는 "".' },
+            tagNames: { type: 'ARRAY', items: { type: 'STRING' }, description: 'task 전용 태그 이름 목록. event는 [].' },
+            locationQuery: { type: 'STRING', description: 'task 전용 지도 검색어. event는 "".' },
             ...EVENT_ITEM_SCHEMA
           },
           required: ['title', 'type']
@@ -98,28 +104,100 @@
     }
     return cand;
   }
-  // 원문에 적힌 기간 표현("1월 5일~7일", "1월 5일부터 8일까지", "다음주 화~목")을 읽는 규칙 기반 안전망.
-  function inferEventRangeFromText(text, todayStr){
-    const s = String(text || '');
-    const today = validYmd(todayStr) || ymdOf(new Date());
-    let m = /(?:(20\d{2})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(?:부터|~|-|–|—|에서)\s*(?:(20\d{2})\s*년\s*)?(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일/.exec(s);
-    if(m){
-      const y1 = m[1] ? Number(m[1]) : 0;
-      const mo1 = Number(m[2]), d1 = Number(m[3]);
-      const y2 = m[4] ? Number(m[4]) : 0;
-      const mo2 = m[5] ? Number(m[5]) : mo1, d2 = Number(m[6]);
-      const start = resolveYmdYear(mo1, d1, today, y1, '');
-      if(start){
-        let end = resolveYmdYear(mo2, d2, today, y2, start);
-        if(end && end < start){
-          const sy = Number(start.slice(0, 4));
-          end = resolveYmdYear(mo2, d2, today, y2 || (sy + 1), '') || end;
+  // ===== v488: 기간(날짜 범위) 안전망 파서 =====
+  // 한국 공문·계획서·표에서 쓰는 기간 표기를 읽습니다.
+  //   "1월 5일~7일", "1월 5일(화) ~ 7일(목)", "1월 5일부터 1월 8일까지", "다음주 화~목",
+  //   "2027. 1. 5.(화) ~ 1. 7.(목)", "1. 5. ~ 7.", "1. 5.~1. 7.(3일간)", "2.16(화) ~ 2.23.(화)",
+  //   "3.12.(금) ~ 3.17.(수)", "9. 1.(수) ~ 9.9.(목)", "11.19.(금) ~ 12.22.(수)",
+  //   "2026. 12. 30. ~ 2027. 1. 2.", "12.30.~1.2.", "2027-01-05 ~ 2027-01-07" 등
+  function mkYmd(y, m, d){
+    y = Number(y); m = Number(m); d = Number(d);
+    if(!(y >= 1900 && y <= 2200) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return '';
+    const dt = new Date(y, m - 1, d);
+    if(dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+    return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  function normalizePeriodText(text){
+    return String(text || '')
+      .replace(/\(\s*[월화수목금토일]\s*요?\s*일?\s*\)/g, ' ')
+      .replace(/\[\s*[월화수목금토일]\s*요?\s*일?\s*\]/g, ' ')
+      .replace(/([월화수목금토일])요일/g, '$1')
+      .replace(/[–—―−∼]/g, '~')
+      .replace(/[～〜]/g, '~');
+  }
+  function extractDateTokens(s){
+    const tokens = [];
+    const defs = [
+      { re: /(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/y, kind: 'ymd', y: 1, m: 2, d: 3 },
+      { re: /(\d{4})\s*([.\-\/])\s*(\d{1,2})\s*\2\s*(\d{1,2})(?:\s*\.)?/y, kind: 'ymd', y: 1, m: 3, d: 4 },
+      { re: /(\d{1,2})\s*월\s*(\d{1,2})\s*일/y, kind: 'md', m: 1, d: 2 },
+      { re: /(\d{1,2})\s*\.\s*(\d{1,2})(?:\s*\.)?(?!\d)/y, kind: 'md', m: 1, d: 2 },
+      { re: /(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\.)?(?!\d)/y, kind: 'md', m: 1, d: 2 },
+      { re: /(\d{1,2})\s*일(?!\s*간)/y, kind: 'd', d: 1 },
+      { re: /(\d{1,2})\s*\.(?!\d)/y, kind: 'd', d: 1 },
+      { re: /(\d{1,2})(?!\d)/y, kind: 'd', d: 1 }
+    ];
+    let i = 0;
+    while(i < s.length){
+      let matched = false;
+      if(s.charCodeAt(i) >= 48 && s.charCodeAt(i) <= 57){
+        for(const def of defs){
+          def.re.lastIndex = i;
+          const m = def.re.exec(s);
+          if(!m) continue;
+          const tk = { start: i, end: i + m[0].length, kind: def.kind };
+          if(def.kind === 'ymd'){ tk.y = Number(m[def.y]); tk.m = Number(m[def.m]); tk.d = Number(m[def.d]); }
+          else if(def.kind === 'md'){ tk.m = Number(m[def.m]); tk.d = Number(m[def.d]); }
+          else { tk.d = Number(m[def.d]); }
+          if(tk.m !== undefined && (tk.m < 1 || tk.m > 12)) continue;
+          if(tk.d < 1 || tk.d > 31) continue;
+          tokens.push(tk);
+          i = tk.end;
+          matched = true;
+          break;
         }
-        if(end && end < start) end = start;
-        return { start, end: end || start };
       }
+      if(!matched) i++;
     }
-    m = /(이번\s*주|금주|다음\s*주|차주|내주)\s*(?:(월|화|수|목|금|토|일)\s*(?:요일|욜)?\s*(?:부터|~|-|–|—|에서)\s*)?(월|화|수|목|금|토|일)\s*(?:요일|욜)?\s*(?:까지)?/.exec(s);
+    return tokens;
+  }
+  function isPeriodSeparator(sep){
+    const t = String(sep || '').replace(/\s+/g, '');
+    if(!t) return false;
+    return /^(?:부터|에서)?(?:~|-|\.{2,}|부터|에서)$/.test(t);
+  }
+  // preferYear: 원문에 연도가 생략된 날짜(예: "2.16(화) ~ 2.23.(화)")에 적용할 연도(문서 제목의 "2027년도" 등).
+  function inferEventRangeFromText(text, todayStr, preferYear){
+    const raw = String(text || '');
+    if(!raw.trim()) return null;
+    const s = normalizePeriodText(raw);
+    const today = validYmd(todayStr) || ymdOf(new Date());
+    const tokens = extractDateTokens(s);
+    for(let k = 0; k + 1 < tokens.length; k++){
+      const a = tokens[k], b = tokens[k + 1];
+      if(a.kind === 'd') continue;
+      if(!isPeriodSeparator(s.slice(a.end, b.start))) continue;
+      let start = '';
+      if(a.kind === 'ymd') start = mkYmd(a.y, a.m, a.d);
+      else if(preferYear) start = mkYmd(preferYear, a.m, a.d);
+      else start = resolveYmdYear(a.m, a.d, today, 0, '');
+      if(!start) continue;
+      const sy = Number(start.slice(0, 4));
+      const bm = b.m !== undefined ? b.m : a.m;
+      let end = '';
+      if(b.kind === 'ymd') end = mkYmd(b.y, bm, b.d);
+      else {
+        end = mkYmd(sy, bm, b.d);
+        if(!end || end < start){
+          const next = mkYmd(sy + 1, bm, b.d);
+          if(next) end = next;
+        }
+      }
+      if(!end) continue;
+      if(end < start) end = start;
+      return { start, end };
+    }
+    const m = /(이번\s*주|금주|다음\s*주|차주|내주)\s*(?:(월|화|수|목|금|토|일)\s*(?:부터|~|-|에서)\s*)?(월|화|수|목|금|토|일)\s*(?:까지)?/.exec(s);
     if(m && m[3] && (m[2] || /까지/.test(m[0]))){
       const wdIdx = w => ['일', '월', '화', '수', '목', '금', '토'].indexOf(w);
       const t = new Date(today + 'T12:00:00');
@@ -131,18 +209,6 @@
       let endD = new Date(base.getFullYear(), base.getMonth(), base.getDate() + idxFromMon(m[3]));
       if(endD < startD) endD.setDate(endD.getDate() + 7);
       return { start: ymdOf(startD), end: ymdOf(endD) };
-    }
-    m = /(?:(20\d{2})[.\/-])?(\d{1,2})[.\/](\d{1,2})\s*(?:부터|~|-|–|—)\s*(?:(\d{1,2})[.\/])?(\d{1,2})/.exec(s);
-    if(m){
-      const y1 = m[1] ? Number(m[1]) : 0;
-      const mo1 = Number(m[2]), d1 = Number(m[3]);
-      const mo2 = m[4] ? Number(m[4]) : mo1, d2 = Number(m[5]);
-      const start = resolveYmdYear(mo1, d1, today, y1, '');
-      if(start){
-        let end = resolveYmdYear(mo2, d2, today, 0, start);
-        if(end && end < start) end = start;
-        return { start, end: end || start };
-      }
     }
     return null;
   }
@@ -691,28 +757,55 @@
       const rawType = String(it.type || it.kind || it.eventType || '').trim().toLowerCase();
       const taskTyped = rawType === 'task' || rawType === '할일' || rawType === 'todo';
       const eventTyped = rawType === 'event' || rawType === '일정' || rawType === 'calendar';
-      const hasEventFields = Boolean(it.startDate || it.endDate || it.startTime || it.endTime || it.category || it.allDay !== undefined || it.isAllDay !== undefined);
+      const nonEmptyStr = v => (typeof v === 'string' ? v.trim() : '');
+      const hasEventFields = Boolean(nonEmptyStr(it.startDate) || nonEmptyStr(it.endDate) || nonEmptyStr(it.startTime) || nonEmptyStr(it.endTime) || nonEmptyStr(it.category)
+        || typeof it.allDay === 'boolean' || typeof it.isAllDay === 'boolean');
       const eventIntent = opts.eventIntent !== undefined ? opts.eventIntent : detectEventIntent(lastInputText);
       const intentOverride = opts.intentOverride !== undefined ? opts.intentOverride : (eventIntent && !itemHasTaskOnlyFields(it));
-      const isEvent = eventTyped || (eventIntent && (opts.overrideAll || intentOverride)) || (!taskTyped && hasEventFields);
       const title = String(it.title || it.name || it.task || '').trim();
+
+      // v488: 기간 인식 안전망 — AI가 type=task로 돌려줬거나 endDate를 빠뜨려도 날짜 필드·제목·메모·요약·입력문의 기간 표기에서 시작일~종료일을 복원합니다.
+      const today = todayKey();
+      const explicitStart = validYmd(it.startDate) || validYmd(it.date) || validYmd(it.dueDate);
+      const explicitEnd = validYmd(it.endDate);
+      const hasExplicitPeriod = Boolean(explicitStart && explicitEnd && explicitEnd > explicitStart);
+      // 문서 제목·요약의 "2027년도" 같은 연도 힌트 (연도 없는 표 날짜 "2.16(화) ~ 2.23.(화)"에 적용)
+      const hintText = [summary, title, lastInputText, it.memo, it.description, it.location].filter(x => typeof x === 'string').join(' ');
+      const yearHintMatch = /(20\d{2})\s*년/.exec(hintText);
+      const yearHint = yearHintMatch ? Number(yearHintMatch[1]) : 0;
+      const preferYear = explicitStart ? Number(explicitStart.slice(0, 4)) : yearHint;
+      const rangeFrom = (src) => (typeof src === 'string' && src.trim()) ? inferEventRangeFromText(src, today, preferYear) : null;
+      const dateRange = rangeFrom(it.startDate) || rangeFrom(it.date) || rangeFrom(it.dueDate) || rangeFrom(it.endDate);
+      const textRange = rangeFrom(it.title) || rangeFrom(it.memo) || rangeFrom(it.description);
+      const rangePeriod = Boolean((dateRange && dateRange.end > dateRange.start) || ((!taskTyped || eventIntent) && textRange && textRange.end > textRange.start));
+      const isEvent = eventTyped || hasExplicitPeriod || rangePeriod || (eventIntent && (opts.overrideAll || intentOverride)) || (!taskTyped && hasEventFields);
       if(isEvent){
-        let startDate = validYmd(it.startDate) || validYmd(it.date) || validYmd(it.dueDate);
-        let endDate = validYmd(it.endDate);
-        const range = inferEventRangeFromText(lastInputText, todayKey());
-        if(range){
-          if(!startDate) startDate = range.start;
-          if(range.start === startDate && (!endDate || endDate <= startDate)) endDate = range.end;
+        let startDate = explicitStart;
+        let endDate = explicitEnd;
+        let matchedRange = null;
+        const rangeSources = [it.startDate, it.endDate, it.date, it.dueDate, it.title, it.memo, it.description, summary, lastInputText];
+        for(const src of rangeSources){
+          const r = rangeFrom(src);
+          if(!r || r.end <= r.start) continue;
+          if(explicitStart){
+            if(r.start === explicitStart){ matchedRange = r; break; }
+          }else{
+            matchedRange = r; break;
+          }
         }
-        if(!startDate) startDate = validYmd(defaults.defaultDate) || todayKey();
+        if(!startDate && matchedRange) startDate = matchedRange.start;
+        if(!startDate) startDate = validYmd(defaults.defaultDate) || today;
+        if(matchedRange && matchedRange.start === startDate && (!endDate || endDate <= startDate)) endDate = matchedRange.end;
         if(!endDate || endDate < startDate) endDate = startDate;
-        let startTime = normalizeTime24(it.startTime || it.time || '');
+        const multiDay = endDate > startDate;
+        // v488: 여러 날 기간 일정은 시각이 명시되지 않았으면 종일(allDay)을 기본으로 (task용 time 자동배정 값 무시)
+        let startTime = normalizeTime24(it.startTime || (multiDay ? '' : it.time) || '');
         let endTime = normalizeTime24(it.endTime || '');
         let allDay;
         if(typeof it.allDay === 'boolean') allDay = it.allDay;
         else if(typeof it.isAllDay === 'boolean') allDay = it.isAllDay;
         else if(typeof it.allDay === 'string') allDay = /^(true|1|yes|종일)$/i.test(it.allDay.trim());
-        else allDay = !startTime;
+        else allDay = !startTime || multiDay;
         if(allDay){
           startTime = ''; endTime = '';
         }else if(!startTime){
@@ -721,7 +814,8 @@
           endTime = addOneHourTime(startTime);
         }
         const calType = normalizeEventCategory(it.category || it.calType || it.calendar || it.eventCategory || '', lastInputText, title);
-        const memo = String(it.memo || it.description || '').trim();
+        const memoRaw = it.memo || it.description || it.notes || it.agenda || it.detail || it.details || it.remarks || '';
+        const memo = String(memoRaw).replace(/\r\n?/g, '\n').trim();
         const location = String(it.location || '').trim();
         const descParts = [];
         if(memo) descParts.push(memo);
@@ -760,7 +854,7 @@
         checked: true,
         kind: 'task',
         title,
-        date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (defaults.defaultDate || ''),
+        date: validYmd(rawDate) || (defaults.defaultDate || ''),
         time: normalizeTime24(it.time || ''),
         repeat: validRepeat,
         listId: matchedList ? matchedList.id : '',
@@ -780,8 +874,14 @@
     let nextUid = 0;
     const buildDraftsFromItems = (items) => {
       const eventIntent = detectEventIntent(lastInputText);
-      const intentOverride = eventIntent && !items.some(itemHasTaskOnlyFields);
-      const overrideAll = eventIntent && items.length === 1;
+      const typeOf = it => String(it?.type || it?.kind || it?.eventType || '').trim().toLowerCase();
+      const isTaskType = t => t === 'task' || t === '할일' || t === 'todo';
+      const isEventType = t => t === 'event' || t === '일정' || t === 'calendar';
+      const anyEventTyped = items.some(it => isEventType(typeOf(it)));
+      // v488: 사용자가 "일정으로 등록"이라고 했는데 PDF/표 항목을 AI가 전부 할 일(task)로만 돌려준 경우(listTitle·tagNames가 채워져 있어도) 전부 일정으로 보정
+      const allTaskLike = items.length > 0 && !anyEventTyped && items.every(it => { const t = typeOf(it); return t === '' || isTaskType(t); });
+      const intentOverride = eventIntent && (!items.some(itemHasTaskOnlyFields) || allTaskLike);
+      const overrideAll = eventIntent && (items.length === 1 || allTaskLike);
       return items.map((it, idx) => normalizeDraftItem(it, 'd_' + (nextUid++), { eventIntent, intentOverride, overrideAll }));
     };
     drafts = buildDraftsFromItems(rawItems);
@@ -848,7 +948,7 @@
         endTime: d.endTime,
         allDay: d.allDay,
         category: d.calType === 'work' ? '업무' : '개인',
-        memo: d.memo || '',
+        memo: d.description || d.memo || '',
         location: d.location || '',
         repeat: d.repeat || ''
       }) : ({
@@ -980,7 +1080,7 @@
             <input type="text" class="ai-draft-time" data-draft-etime="${idx}" inputmode="numeric" maxlength="5" placeholder="종료 16:00" autocomplete="off" aria-label="종료 시간" value="${ctx.esc(d.endTime || '')}">
           </div>
           <div class="ai-draft-meta-row2 ai-event-memo-row">
-            <input type="text" class="ai-draft-memo" data-draft-memo="${idx}" placeholder="메모·장소 (선택)" value="${ctx.esc(d.description || '')}" aria-label="일정 메모">
+            <textarea class="ai-draft-memo" data-draft-memo="${idx}" rows="${Math.min(6, Math.max(2, String(d.description || '').split('\n').length))}" placeholder="설명·메모 (주요안건 등 · 여러 줄 가능)" aria-label="일정 설명·메모">${ctx.esc(d.description || '')}</textarea>
             ${repLbl ? `<span class="ai-draft-rep-badge" title="${ctx.esc(repLbl)}">${ctx.esc(repLbl)}<button type="button" class="ai-draft-rep-clear" data-draft-rep-clear="${idx}" aria-label="반복 해제">×</button></span>` : ''}
           </div>`
           : `<div class="ai-draft-meta">
@@ -1108,7 +1208,12 @@
         };
       });
       back.querySelectorAll('[data-draft-memo]').forEach(el => {
-        el.oninput = () => { drafts[Number(el.dataset.draftMemo)].description = el.value; };
+        el.oninput = () => {
+          const d = drafts[Number(el.dataset.draftMemo)];
+          if(!d) return;
+          d.description = el.value;
+          d.memo = el.value;
+        };
       });
       back.querySelectorAll('[data-draft-stime]').forEach(el => {
         const idx = Number(el.dataset.draftStime);
@@ -2010,11 +2115,7 @@
         '',
         '첨부된 사진/캡처(예약 확인 문자, 안내문, 공문, 포스터, 메모, 영수증 등)의 내용을 읽고 실행 가능한 할 일(task) 또는 일정(event) 목록 초안(JSON)으로 추출해 주세요.',
         ...EVENT_PROMPT_RULES,
-        '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.',
-        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 여러 일자·일차로 된 계획서/일정표면 각 항목의 날짜를 정확히 순서대로 배정하고, 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 배정하세요.',
-        '- [중요 · 시간 자동 배정 규칙] time은 이미지에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM 형식(예: "09:30", "14:00")으로 정확히 적으세요. 만약 계획서/일정표에 시간이 적혀 있지 않으면 빈 문자열("")로 비워두지 말고, 일정의 성격·순서·소요 시간·이동 동선을 고려해 하루 일과 안에서 겹치지 않게 현실적인 24시간제 시각(HH:MM, 예: 오전 09:00~11:30, 점심 12:00~13:30, 오후 14:00~17:30, 저녁 18:30~20:30 등)을 AI가 알아서 판단해 배분하세요.',
-        '- repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".',
-        '- [중요 · 목록/태그 정확 매칭 규칙] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []).',
+        '- 날짜·시간·장소·마감일·준비물·예약번호 등 핵심 정보를 놓치지 말고 구체적인 제목(title)에 반영하세요.\n        - [중요 · 이미지 속 표 형식] 표·일정표의 각 행에 구분·회수·기간·일수·주요안건·비고 같은 열이 있으면 한 행을 일정 1건(type="event")으로 만드세요. title=회수/구분(예: "제287회 임시회"), startDate·endDate=기간 열의 시작일·종료일, allDay=true, memo=주요안건·주요내용(항목별 줄바꿈, 원문 그대로). 표/제목의 연도(예: "2027년도")를 연도 없는 날짜에 적용하세요.\n        - [중요 · 날짜·기간] task의 date와 event의 startDate·date는 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도, 이미지 제목에 "2027년도"처럼 연도가 있으면 그 연도). 이미지·표에 기간(시작일~종료일)이 있으면 절대 첫날만 넣지 말고 event 1건의 startDate=시작일, endDate=종료일(포함), date=startDate로 전체 기간을 넣으세요. 날짜별로 여러 항목으로 쪼개지 마세요. 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 배정하세요.\n        - [중요 · 시간 규칙] task의 time은 이미지에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM(예: "09:30", "14:00")으로 적으세요. event는 이미지에 시각이 명시된 경우에만 startTime·endTime을 HH:MM으로 채우고 allDay=false로 하며, 시각이 없거나 여러 날 기간 일정이면 절대 시각을 지어내지 말고 allDay=true, startTime="", endTime=""로 두세요. (task용 time 자동 배분은 event에 적용하지 않습니다.)\n        - repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".\n        - [중요 · 목록/태그 정확 매칭 규칙 — task 전용] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []). event 항목에는 listTitle="", tagNames=[], locationQuery=""로 두세요.',
         '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
         '- 요청 또는 이미지 내용과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId에 정확한 id를 넣고, 없으면 "".',
         '- 이미지의 핵심 내용 요약(예약 일시·장소·주의사항 등)을 summary에 1~2문장으로 정리해 주세요.'
@@ -2135,12 +2236,7 @@
         '',
         '첨부된 문서(PDF 공문, 안내문, 계획서, 일정표, 체크리스트, 메모, 계약서 등)의 내용을 읽고 실행 가능한 할 일(task) 또는 일정(event) 목록 초안(JSON)으로 추출해 주세요.',
         ...EVENT_PROMPT_RULES,
-        '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.',
-        '- 항목이 많을 경우 가장 중요하고 실행 가능한 항목 위주로 최대 20개까지 정리하세요.',
-        '- date는 반드시 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도). 여러 일자·일차·주차로 된 계획서/일정표면 각 항목의 날짜를 정확히 순서대로 배정하고, 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 현실적으로 배정하세요.',
-        '- [중요 · 시간 자동 배정 규칙] time은 문서에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM 형식(예: "09:30", "14:00")으로 정확히 적으세요. 만약 계획서/문서에 시간이 적혀 있지 않으면 빈 문자열("")로 비워두지 말고, 일정의 성격·순서·소요 시간·이동 동선을 고려해 하루 일과 안에서 겹치지 않게 현실적인 24시간제 시각(HH:MM, 예: 오전 09:00~11:30, 점심 12:00~13:30, 오후 14:00~17:30, 저녁 18:30~20:30 등)을 AI가 알아서 판단해 배분하세요.',
-        '- repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".',
-        '- [중요 · 목록/태그 정확 매칭 규칙] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []).',
+        '- 문서 속 마감일, 예약 일시, 제출 서류, 준비물, 행사 일정, 핵심 액션 아이템을 놓치지 말고 구체적인 제목(title)에 반영하세요.\n        - 항목이 많을 경우 가장 중요하고 실행 가능한 항목 위주로 최대 20개까지 정리하세요.\n        - [중요 · 표 형식 문서] 표(예: "2027년도 중구의회 회기운영 계획")의 각 행에 구분·회수·기간·일수·주요안건·비고 같은 열이 있으면 한 행을 일정 1건(type="event")으로 만드세요. title=회수/구분(예: "제287회 임시회"), startDate·endDate=기간 열의 시작일·종료일(예: "2.16(화) ~ 2.23.(화)" → 2027-02-16 ~ 2027-02-23, "9. 1.(수) ~ 9.9.(목)" → 2027-09-01 ~ 2027-09-09), allDay=true, startTime="", endTime="", memo=주요안건(항목별 줄바꿈, 원문 그대로) + 필요하면 비고. 문서 제목·머리글의 연도(예: "2027년도")를 표의 연도 없는 날짜에 적용하세요.\n        - [중요 · 날짜·기간] task의 date와 event의 startDate·date는 YYYY-MM-DD 형식(연도가 생략되어 있으면 오늘 날짜 기준 가장 가까운 미래 연도, 문서 제목에 "2027년도"처럼 연도가 있으면 그 연도). 문서·표에 기간(시작일~종료일)이 있으면 절대 첫날만 넣지 말고 event 1건의 startDate=시작일, endDate=종료일(포함), date=startDate로 전체 기간을 넣으세요. 날짜별로 여러 항목으로 쪼개지 마세요. 날짜가 전혀 없으면 기본 예정일 또는 오늘부터 흐름에 맞게 현실적으로 배정하세요.\n        - [중요 · 시간 규칙] task의 time은 문서에 구체적인 시각이 명시된 경우 그 시각을 24시간제 HH:MM(예: "09:30", "14:00")으로 적으세요. event는 문서에 시각이 명시된 경우에만 startTime·endTime을 HH:MM으로 채우고 allDay=false로 하며, 시각이 없거나 여러 날 기간 일정이면 절대 시각을 지어내지 말고 allDay=true, startTime="", endTime=""로 두세요. (task용 time 자동 배분은 event에 적용하지 않습니다.)\n        - repeat은 반복 주기가 명시된 경우에만 규칙 코드로 적고 없으면 "".\n        - [중요 · 목록/태그 정확 매칭 규칙 — task 전용] listTitle은 위 "사용 가능한 목록" 중 각 항목의 성격(업무/개인/여행/장보기 등)에 가장 잘 어울리는 이름 하나를 반드시 정확히 그대로 선택하세요. tagNames는 위 "사용 가능한 태그" 중 내용·분야·장소·성격과 어울리는 태그를 빠짐없이 골라 이름(# 제외)으로 넣으세요(정말 어울리는 태그가 없을 때만 []). event 항목에는 listTitle="", tagNames=[], locationQuery=""로 두세요.',
         '- locationQuery는 실제 장소·시설·관광지·식당명이 있으면 지도 검색용 짧은 이름으로 적고, 없으면 "".',
         '- 문서 내용 또는 사용자 요청과 가장 잘 맞는 기존 프로젝트/카테고리가 있으면 targetProjectId, targetNodeId를 채우고 아니면 "".',
         '- 문서의 핵심 내용 요약(주제·주요 일시·주의사항)을 summary에 1~2문장으로 정리해 주세요.'
