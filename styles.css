@@ -2402,8 +2402,8 @@ html.dark .today-layout-btn.active{background:#2c3849;color:#eef2f7;box-shadow:0
 .today-timeline-mode .tln-early .time-section-bar{border-bottom-style:dashed}
 .today-timeline-mode .tln-early .task:not(.postit-card){min-height:38px!important}
 .tln-hours{display:flex;flex-direction:column;margin:12px 0 4px;border-top:1px solid #eceff5}
-.tln-hour{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:stretch;gap:6px;border-bottom:1px solid #f0f2f6;padding:2px 0;min-height:26px}
-.tln-hour-label{display:flex;align-items:flex-start;justify-content:flex-end;padding:5px 4px 0 0;font-size:11.5px;font-weight:650;color:#8a9099;font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:-.2px;white-space:nowrap}
+.tln-hour{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:stretch;gap:4px;border-bottom:1px solid #f0f2f6;padding:2px 0;min-height:26px}
+.tln-hour-label{display:flex;align-items:flex-start;justify-content:flex-start;padding:5px 0 0 4px;text-align:left;font-size:11.5px;font-weight:650;color:#8a9099;font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:-.2px;white-space:nowrap}
 .tln-hour.has-items .tln-hour-label{color:#3b4963;font-weight:750}
 .tln-hour-body{min-height:0!important;display:flex;flex-direction:column;gap:2px;border-radius:8px;padding:1px 2px 1px 0}
 .tln-hour-empty{height:16px;border-radius:6px}
@@ -2428,12 +2428,13 @@ html.dark .tln-cat-badge.personal{color:#5ee0a8;background:rgba(20,184,119,.18)}
 html.dark .tln-cat-badge.etc{color:#b9c5d6;background:rgba(150,170,200,.16)}
 html.dark .tln-cat-badge.inbox{color:#b4c2d8;background:rgba(125,141,165,.22)}
 html.dark .tln-cat-badge.inbox .tln-cat-dot{background:#8ea0bb}
+/* v497: 시간대 뷰 왼쪽 시간 라벨(행 시간·빈 칸 정각 라벨)을 왼쪽 정렬로 바꿔 체크박스 왼쪽 끝선과 동일 x(컨테이너+4px)로 맞추고, 시간 컬럼 48px→40px·gap 6→4px로 줄여 제목 폭을 넓힌다 */
 /* ===== v496: 오늘 탭 시간대 뷰 09:00~17:59 시간 칸 컴팩트 1줄 행 =====
    시간 칸 안 할 일·일정은 [왼쪽 실제 시간 컬럼][제목 1줄 카드] 그리드로 그리고, 카드 하단 메타 줄(시간·목록 배지 등)은 생략한다. */
 .today-timeline-mode .tln-hour.tln-hour-rows{display:block;padding:1px 0}
 .tln-hour-rows .tln-hour-body{display:flex;flex-direction:column;gap:2px;padding:1px 0;width:100%}
-.tln-row{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:6px;min-width:0;min-height:30px}
-.tln-row-time{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;padding:0 4px 0 0;font-size:11.5px;font-weight:750;color:#3b4963;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.2px;white-space:nowrap}
+.tln-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:30px}
+.tln-row-time{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 0 0 4px;text-align:left;font-size:11.5px;font-weight:750;color:#3b4963;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.2px;white-space:nowrap}
 .tln-row-time .tln-row-date{font-size:9.5px;font-weight:650;color:#8a9099;letter-spacing:0;line-height:1.1}
 .tln-row.is-overdue .tln-row-time{color:#e5484d}
 .tln-row-card{min-width:0;display:flex;align-items:center}
