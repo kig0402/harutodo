@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=494">
+<link rel="stylesheet" href="./styles.css?v=495">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=494"></script>
-<script src="./journal.js?v=494"></script>
-<script src="./ai.js?v=494"></script>
+<script src="./stats.js?v=495"></script>
+<script src="./journal.js?v=495"></script>
+<script src="./ai.js?v=495"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -592,9 +592,23 @@ let archivedProjQuery='';
 let activeListId=null,activeTagId=null,untaggedSessionIds=null,activeProjectId=null,activeOutlineNodeId=null,forecastSel='today',listReorderMode=false,tagReorderMode=false,listRenameMode=false,tagRenameMode=false,listDeleteMode=false,draggingUndatedTaskId='',draggingUndatedListEl=null,lastLocalProjectsEditAt=0;
 const DAILY_LOGS_KEY='haru-daily-logs-v1';
 const DAILY_LOGS_UPDATED_KEY='haru-daily-logs-updated-v1';
+const DAILY_LOGS_DATE_TS_KEY='haru-daily-logs-date-ts-v1';
 let dailyLogs={};
 let dailyLogsUpdatedAt=Number(localStorage.getItem(DAILY_LOGS_UPDATED_KEY)||'0')||0;
+let dailyLogsDateTs={};
+let lastDailyLogsSnap={};
 let lastLocalLogsEditAt=0;
+let dailyLogsLocalWon=false;
+function normalizeDailyLogsDateTs(raw){
+  const out={};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const [dk,v] of Object.entries(raw)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dk))continue;
+    const ts=Number(v)||0;
+    if(ts>0)out[dk]=ts;
+  }
+  return out;
+}
 function normalizeDailyLogs(raw){
   const out={};
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
@@ -613,40 +627,72 @@ function normalizeDailyLogs(raw){
   return out;
 }
 try{dailyLogs=normalizeDailyLogs(JSON.parse(localStorage.getItem(DAILY_LOGS_KEY)||'{}'))}catch(_){dailyLogs={}}
-function applyRemoteDailyLogs(remoteRaw,remoteUpdatedAt){
-  if(!remoteRaw||typeof remoteRaw!=='object')return false;
-  if(cloudSaving||cloudTimer||fbSaving||fbTimer||fbPendingSync)return false;
-  if(Date.now()-lastLocalLogsEditAt<=8000)return false;
-  const normRemote=normalizeDailyLogs(remoteRaw);
-  const remTs=Number(remoteUpdatedAt)||0;
-  const localKeys=Object.keys(dailyLogs||{});
-  const remKeys=Object.keys(normRemote);
-  if(remKeys.length===0&&localKeys.length>0&&remTs<=dailyLogsUpdatedAt)return false;
-  let nextLogs;
-  if(remTs>dailyLogsUpdatedAt){
-    nextLogs=normRemote;
-    dailyLogsUpdatedAt=remTs;
-  }else if(dailyLogsUpdatedAt>remTs&&localKeys.length>0){
-    nextLogs={...normRemote,...dailyLogs};
-  }else{
-    nextLogs={...dailyLogs,...normRemote};
-  }
-  if(JSON.stringify(dailyLogs||{})===JSON.stringify(nextLogs))return false;
-  dailyLogs=nextLogs;
+try{dailyLogsDateTs=normalizeDailyLogsDateTs(JSON.parse(localStorage.getItem(DAILY_LOGS_DATE_TS_KEY)||'{}'))}catch(_){dailyLogsDateTs={}}
+try{lastDailyLogsSnap=JSON.parse(JSON.stringify(dailyLogs||{}))}catch(_){lastDailyLogsSnap={}}
+function persistDailyLogsLocal(){
   try{
     localStorage.setItem(DAILY_LOGS_KEY,JSON.stringify(dailyLogs));
     localStorage.setItem(DAILY_LOGS_UPDATED_KEY,String(dailyLogsUpdatedAt));
+    localStorage.setItem(DAILY_LOGS_DATE_TS_KEY,JSON.stringify(dailyLogsDateTs));
   }catch(_){}
-  return true;
+  try{lastDailyLogsSnap=JSON.parse(JSON.stringify(dailyLogs||{}))}catch(_){lastDailyLogsSnap={}}
+}
+/* v495: 날짜별 수정 시각(dailyLogsDateTs)으로 기록을 병합한다.
+   - 날짜마다 '마지막으로 바꾼 시각'이 더 큰 쪽을 채택 → 다른 날짜를 편집한 두 기기가 서로의 날짜를 유실시키지 않음.
+   - 삭제한 날짜는 dailyLogs에서 빠지지만 dailyLogsDateTs에 삭제 시각이 남아(비어 있는 날짜 = 삭제 표시) 다른 기기·재조회에서 되살아나지 않음.
+   - dailyLogsDateTs가 없는 구버전 데이터는 그 날짜의 시각을 dailyLogsUpdatedAt으로 간주. */
+function applyRemoteDailyLogs(remoteRaw,remoteUpdatedAt,remoteDateTsRaw){
+  dailyLogsLocalWon=false;
+  if(!remoteRaw||typeof remoteRaw!=='object')return false;
+  const normRemote=normalizeDailyLogs(remoteRaw);
+  const remTs=Number(remoteUpdatedAt)||0;
+  const remDateTs=normalizeDailyLogsDateTs(remoteDateTsRaw);
+  const localTs=Number(dailyLogsUpdatedAt)||0;
+  const localLogs=dailyLogs||{};
+  const prevDateTs=dailyLogsDateTs||{};
+  const dates=new Set([...Object.keys(localLogs),...Object.keys(normRemote),...Object.keys(prevDateTs),...Object.keys(remDateTs)]);
+  const nextLogs={};
+  const nextDateTs={};
+  for(const dk of dates){
+    const lArr=Array.isArray(localLogs[dk])?localLogs[dk]:[];
+    const rArr=Array.isArray(normRemote[dk])?normRemote[dk]:[];
+    const lHas=Object.prototype.hasOwnProperty.call(prevDateTs,dk);
+    const rHas=Object.prototype.hasOwnProperty.call(remDateTs,dk);
+    const lTs=lHas?prevDateTs[dk]:(lArr.length?localTs:0);
+    const rTs=rHas?remDateTs[dk]:(rArr.length?remTs:0);
+    if(rTs>lTs){
+      if(rArr.length)nextLogs[dk]=rArr;
+      nextDateTs[dk]=rTs;
+    }else{
+      if(lArr.length)nextLogs[dk]=lArr;
+      if(lTs>0)nextDateTs[dk]=lTs;
+      if(lTs>0&&JSON.stringify(normalizeDailyLogs(lArr.length?{[dk]:lArr}:{}))!==JSON.stringify(normalizeDailyLogs(rArr.length?{[dk]:rArr}:{})))dailyLogsLocalWon=true;
+    }
+  }
+  const nextUpdatedAt=Math.max(localTs,remTs);
+  const prevNormJson=JSON.stringify(normalizeDailyLogs(localLogs));
+  const nextNormJson=JSON.stringify(nextLogs);
+  const logsChanged=nextNormJson!==prevNormJson;
+  const metaChanged=logsChanged||nextUpdatedAt!==localTs||JSON.stringify(prevDateTs)!==JSON.stringify(nextDateTs);
+  dailyLogs=nextLogs;
+  dailyLogsUpdatedAt=nextUpdatedAt;
+  dailyLogsDateTs=nextDateTs;
+  if(metaChanged)persistDailyLogsLocal();
+  return logsChanged;
 }
 function saveDailyLogs(){
   const nowTs=Date.now();
   lastLocalLogsEditAt=nowTs;
   dailyLogsUpdatedAt=nowTs;
-  try{
-    localStorage.setItem(DAILY_LOGS_KEY,JSON.stringify(dailyLogs));
-    localStorage.setItem(DAILY_LOGS_UPDATED_KEY,String(dailyLogsUpdatedAt));
-  }catch(_){}
+  const prev=lastDailyLogsSnap||{};
+  const cur=dailyLogs||{};
+  const keys=new Set([...Object.keys(prev),...Object.keys(cur)]);
+  for(const dk of keys){
+    const curArr=Array.isArray(cur[dk])?cur[dk]:[];
+    const prevArr=Array.isArray(prev[dk])?prev[dk]:[];
+    if(JSON.stringify(curArr)!==JSON.stringify(prevArr))dailyLogsDateTs[dk]=nowTs;
+  }
+  persistDailyLogsLocal();
   if(fbUser&&fbReady){scheduleFirebaseSync();flushFirebaseNow()}
 }
 const JOURNAL_REMINDERS_KEY='haru-journal-reminders-v1';
@@ -8580,6 +8626,7 @@ function buildCloudSnapshot(){
     projects:projects||[],
     dailyLogs:dailyLogs||{},
     dailyLogsUpdatedAt:dailyLogsUpdatedAt||0,
+    dailyLogsDateTs:dailyLogsDateTs||{},
     journalReminders:journalReminders||[],
     deletedStatsLog:window.HaruStats?window.HaruStats.getDeletedStatsLog():{},
     icalUrl1:localStorage.getItem(ICAL_URL_KEY)||'',
@@ -8652,7 +8699,7 @@ function applyCloudSnapshotData(rawList,preferCloud=false){
       try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
     }
     if(calMeta.dailyLogs&&typeof calMeta.dailyLogs==='object'){
-      if(applyRemoteDailyLogs(calMeta.dailyLogs,calMeta.dailyLogsUpdatedAt))calChanged=true;
+      if(applyRemoteDailyLogs(calMeta.dailyLogs,calMeta.dailyLogsUpdatedAt,calMeta.dailyLogsDateTs))calChanged=true;
     }
     if(Array.isArray(calMeta.journalReminders)){
       const normJr=normalizeJournalReminders(calMeta.journalReminders);
@@ -10449,7 +10496,7 @@ function openSettingsModal(){
   for(const t of tasks){if(Array.isArray(t.attachments)){for(const a of t.attachments){attTotalCount++;attTotalBytes+=(Number(a.size)||0)}}}
   const curFontPct=Math.round(Math.max(75,Math.min(140,fontScale*100))/5)*5;
   const curSpacingPct=Math.round(Math.max(70,Math.min(160,taskSpacing))/5)*5;
-  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v494)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📲 최신 APK 다운로드</div><div class="settings-item-sub">안드로이드 앱 최신 설치 파일 받기</div></div><button type="button" class="settings-item-btn" data-set-apk-download>다운로드</button></div><div class="settings-item settings-item-block"><div class="settings-row-head"><div class="settings-item-title">🗂️ 목록 탭에 \'전체 목록\' 표시</div><span class="settings-badge" id="showAllListLabel">'+(showAllListInLists?'보이기':'숨김')+'</span></div><div class="settings-item-sub">숨기면 목록 탭에서 전체 목록을 숨겨요 (할 일은 그대로)</div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(showAllListInLists?' active':'')+'" data-show-all-list="show">👁️ 보이기</button><button type="button" class="font-scale-btn'+(!showAllListInLists?' active':'')+'" data-show-all-list="hide">🙈 숨기기</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🔔 하루 기록 알림</div><div class="settings-item-sub">매일 정해진 시간에 기록 알림 받기</div></div><button type="button" class="settings-item-btn" data-jrem-add-open>+ 추가</button></div><div class="jrem-add-box" id="jremAddBox" style="display:none"><div class="jrem-add-row"><input type="time" id="jremTimeInp" value="21:30" aria-label="알림 시간"><input type="text" id="jremLabelInp" placeholder="'+esc(DEFAULT_JOURNAL_REM_LABEL)+'" aria-label="알림 문구"></div><div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="settings-item-btn" data-jrem-add-cancel style="padding:5px 10px;font-size:12px">취소</button><button type="button" class="settings-item-btn" data-jrem-add-save style="padding:5px 12px;font-size:12px;background:var(--blue);color:#fff;border-color:var(--blue)">저장</button></div></div><div class="jrem-list" id="jremList"></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?(Object.values(weatherMap||{}).some(w=>w&&w.source==='kma')?'기상청 공식 예보 수신 중':'기상청 키 저장됨 (반영 대기 시 Open-Meteo 표시)'):'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">✨ Gemini AI 비서</div><div class="settings-item-sub" id="geminiAiStatus">'+(window.HaruAI?.getApiKey()?'API 키 연결됨 (무료 티어)':'무료 Gemini API 키 입력 시 AI 비서 활성화')+'</div></div><button type="button" class="settings-item-btn" id="openWeeklyBriefingSettingsBtn" style="padding:6px 10px;font-size:12px">이번 주 브리핑</button></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="geminiApiKeyInp" value="'+esc(window.HaruAI?.getApiKey()||'')+'" placeholder="Gemini API 키 (AIza...)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="geminiKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button><button type="button" class="settings-item-btn" id="geminiKeyClearBtn" style="padding:6px 9px;font-size:12px">삭제</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><span style="font-size:12px;color:var(--muted);white-space:nowrap">모델명</span><input type="text" id="geminiModelInp" value="'+esc(window.HaruAI?.getPreferredModel()||'gemini-2.5-flash')+'" placeholder="gemini-2.5-flash" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"></div><div class="ai-brief-row" style="display:flex;justify-content:space-between;align-items:center;gap:4px 4px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><label for="aiBriefEnabledChk"><input type="checkbox" id="aiBriefEnabledChk"'+(window.HaruAI?.getBriefingCfg()?.enabled!==false?' checked':'')+'> 월요일 오전 주간 브리핑 알림</label><input type="time" id="aiBriefTimeInp" value="'+esc(window.HaruAI?.getBriefingCfg()?.time||'08:30')+'" aria-label="주간 브리핑 알림 시간"></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">↕️ 할 일 간격</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="taskSpacingLabel">'+curSpacingPct+'%</span><button type="button" class="font-scale-reset-btn" data-task-spacing-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-task-spacing-step="-5" aria-label="할 일 간격 5% 줄이기">−</button><input type="range" id="taskSpacingRange" class="font-scale-range" min="70" max="160" step="5" value="'+curSpacingPct+'" aria-label="할 일 간격"><button type="button" class="font-scale-step-btn" data-task-spacing-step="5" aria-label="할 일 간격 5% 키우기">+</button></div><div style="display:flex;justify-content:space-between;margin-top:3px;padding:0 42px;font-size:11px;color:var(--muted);pointer-events:none"><span>조밀</span><span>기본</span><span>넓음</span></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
+  back.innerHTML='<div class="modal account-modal settings-modal" style="max-height:88vh;overflow-y:auto;overflow-x:hidden"><h2>설정</h2><div class="settings-list"><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">♻️ 앱 새로고침</div><div class="settings-item-sub">캐시 비우고 최신 화면 불러오기 (v495)</div></div><button type="button" class="settings-item-btn" data-set-app-refresh>앱 갱신</button></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📲 최신 APK 다운로드</div><div class="settings-item-sub">안드로이드 앱 최신 설치 파일 받기</div></div><button type="button" class="settings-item-btn" data-set-apk-download>다운로드</button></div><div class="settings-item settings-item-block"><div class="settings-row-head"><div class="settings-item-title">🗂️ 목록 탭에 \'전체 목록\' 표시</div><span class="settings-badge" id="showAllListLabel">'+(showAllListInLists?'보이기':'숨김')+'</span></div><div class="settings-item-sub">숨기면 목록 탭에서 전체 목록을 숨겨요 (할 일은 그대로)</div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(showAllListInLists?' active':'')+'" data-show-all-list="show">👁️ 보이기</button><button type="button" class="font-scale-btn'+(!showAllListInLists?' active':'')+'" data-show-all-list="hide">🙈 숨기기</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🔥 Firebase 실시간 동기화</div><div class="settings-item-sub">'+esc(fbSub)+'</div></div><div style="display:flex;gap:4px;flex:none">'+(fbUser?'<button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-fb-sync>동기화</button>':'')+'<button type="button" class="settings-item-btn" data-set-firebase>'+(fbUser?'계정':'로그인')+'</button></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">💾 데이터 백업 · 복원</div><div class="settings-item-sub">JSON 백업 및 복원</div></div><div style="display:flex;gap:4px;flex:none"><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-export>내보내기</button><button type="button" class="settings-item-btn" style="padding:6px 9px;font-size:12px" data-set-import>가져오기</button></div><input type="file" id="haruBackupImportInp" accept=".json,application/json" style="display:none"></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">📎 첨부파일 통합 관리</div><div class="settings-item-sub">총 '+attTotalCount+'개 · '+formatBytes(attTotalBytes)+' 사용 중</div></div><button type="button" class="settings-item-btn" data-set-att-mgr>관리</button></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🔔 하루 기록 알림</div><div class="settings-item-sub">매일 정해진 시간에 기록 알림 받기</div></div><button type="button" class="settings-item-btn" data-jrem-add-open>+ 추가</button></div><div class="jrem-add-box" id="jremAddBox" style="display:none"><div class="jrem-add-row"><input type="time" id="jremTimeInp" value="21:30" aria-label="알림 시간"><input type="text" id="jremLabelInp" placeholder="'+esc(DEFAULT_JOURNAL_REM_LABEL)+'" aria-label="알림 문구"></div><div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="settings-item-btn" data-jrem-add-cancel style="padding:5px 10px;font-size:12px">취소</button><button type="button" class="settings-item-btn" data-jrem-add-save style="padding:5px 12px;font-size:12px;background:var(--blue);color:#fff;border-color:var(--blue)">저장</button></div></div><div class="jrem-list" id="jremList"></div></div><div class="settings-item"><div class="settings-item-info"><div class="settings-item-title">🎨 시즌 · 캐릭터 테마</div><div class="settings-item-sub">배경 및 일러스트 테마 선택</div></div><select id="decoThemeSelect" class="settings-select" aria-label="시즌 캐릭터 테마 선택"><option value="none"'+(decoTheme==='none'?' selected':'')+'>기본</option><option value="xmas"'+(decoTheme==='xmas'?' selected':'')+'>🎄 겨울마을</option><option value="winter2"'+(decoTheme==='winter2'?' selected':'')+'>🏔️ 겨울동화</option><option value="xmas3"'+(decoTheme==='xmas3'?' selected':'')+'>🎁 스티커트리</option><option value="snoopy"'+(decoTheme==='snoopy'?' selected':'')+'>🐶 스누피</option><option value="todoist"'+(decoTheme==='todoist'?' selected':'')+'>🔴 Todoist</option><option value="navy"'+(decoTheme==='navy'?' selected':'')+'>💙 네이비</option><option value="paper"'+(decoTheme==='paper'?' selected':'')+'>📄 종이질감</option><option value="custom"'+(decoTheme==='custom'?' selected':'')+'>🖼️ 커스텀</option></select></div><div class="settings-item" id="customThemeControls" style="display:'+(decoTheme==='custom'?'block':'none')+'"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🖼️ 커스텀 배경 사진</div><div class="settings-item-sub" id="customBgStatus">'+(getCustomBgImg()?'내 사진 적용 중':'사진을 선택해 주세요')+'</div></div><button type="button" class="settings-item-btn" data-custom-pick>사진 선택</button><input type="file" id="customThemeFileInp" accept="image/*" style="display:none"></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:8px"><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='original'?' active':'')+'" data-custom-effect="original">🖼️ 원본 사진</button><button type="button" class="font-scale-btn'+(getCustomBgEffect()==='blur'?' active':'')+'" data-custom-effect="blur">🌫️ 블러 처리</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">🌤️ 날씨 지역</div><div class="settings-item-sub">'+(kmaApiKey?(Object.values(weatherMap||{}).some(w=>w&&w.source==='kma')?'기상청 공식 예보 수신 중':'기상청 키 저장됨 (반영 대기 시 Open-Meteo 표시)'):'Open-Meteo 사용 중 (인증키 입력 시 기상청 연동)')+'</div></div><select id="weatherCitySelect" class="settings-select" aria-label="날씨 지역 선택">'+Object.entries(WEATHER_CITIES).map(([k,v])=>'<option value="'+k+'"'+(weatherCity===k?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="kmaApiKeyInp" value="'+esc(kmaApiKey)+'" placeholder="data.go.kr 기상청 인증키 (단기+중기예보)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="kmaKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="settings-item-title">✨ Gemini AI 비서</div><div class="settings-item-sub" id="geminiAiStatus">'+(window.HaruAI?.getApiKey()?'API 키 연결됨 (무료 티어)':'무료 Gemini API 키 입력 시 AI 비서 활성화')+'</div></div><button type="button" class="settings-item-btn" id="openWeeklyBriefingSettingsBtn" style="padding:6px 10px;font-size:12px">이번 주 브리핑</button></div><div style="display:flex;gap:6px;margin-top:8px"><input type="password" id="geminiApiKeyInp" value="'+esc(window.HaruAI?.getApiKey()||'')+'" placeholder="Gemini API 키 (AIza...)" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"><button type="button" class="settings-item-btn" id="geminiKeySaveBtn" style="padding:6px 10px;font-size:12px">저장</button><button type="button" class="settings-item-btn" id="geminiKeyClearBtn" style="padding:6px 9px;font-size:12px">삭제</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><span style="font-size:12px;color:var(--muted);white-space:nowrap">모델명</span><input type="text" id="geminiModelInp" value="'+esc(window.HaruAI?.getPreferredModel()||'gemini-2.5-flash')+'" placeholder="gemini-2.5-flash" autocomplete="off" style="flex:1;min-width:0;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"></div><div class="ai-brief-row" style="display:flex;justify-content:space-between;align-items:center;gap:4px 4px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><label for="aiBriefEnabledChk"><input type="checkbox" id="aiBriefEnabledChk"'+(window.HaruAI?.getBriefingCfg()?.enabled!==false?' checked':'')+'> 월요일 오전 주간 브리핑 알림</label><input type="time" id="aiBriefTimeInp" value="'+esc(window.HaruAI?.getBriefingCfg()?.time||'08:30')+'" aria-label="주간 브리핑 알림 시간"></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">📅 주간 캘린더 보기 방식</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStyleLabel">'+(weekViewStyle==='timeline'?'7일 시간표형':'N자형')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr"><button type="button" class="font-scale-btn'+(weekViewStyle==='n'?' active':'')+'" data-week-style="n">N자형</button><button type="button" class="font-scale-btn'+(weekViewStyle==='timeline'?' active':'')+'" data-week-style="timeline">📊 7일 시간표형</button></div><div id="weekStartRow" style="display:'+(weekViewStyle==='timeline'?'block':'none')+';margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title" style="font-size:13px">7일 시간표 시작 요일</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="weekStartLabel">'+(weekTimelineStart==='mon'?'월요일 시작':'일요일 시작')+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" class="font-scale-btn'+(weekTimelineStart==='sun'?' active':'')+'" data-wt-start="sun">일요일 시작</button><button type="button" class="font-scale-btn'+(weekTimelineStart==='mon'?' active':'')+'" data-wt-start="mon">월요일 시작</button></div></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🌓 화면 테마</div><span style="font-size:12px;font-weight:700;color:var(--green)" id="themeModeLabel">'+(themePref==='auto'?('시스템 자동 ('+(appTheme==='dark'?'다크':'주간')+')'):(appTheme==='dark'?'야간 다크':'주간 모드'))+'</span></div><div class="font-scale-presets" style="grid-template-columns:1fr 1fr 1fr"><button type="button" class="font-scale-btn'+(themePref==='auto'?' active':'')+'" data-theme-val="auto">🔄 시스템</button><button type="button" class="font-scale-btn'+(themePref==='light'?' active':'')+'" data-theme-val="light">☀️ 주간</button><button type="button" class="font-scale-btn'+(themePref==='dark'?' active':'')+'" data-theme-val="dark">🌙 다크</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">🔤 화면 글자 크기</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="fontScaleLabel">'+curFontPct+'%</span><button type="button" class="font-scale-reset-btn" data-font-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-font-step="-5" aria-label="글자 크기 5% 줄이기">−</button><input type="range" id="fontScaleRange" class="font-scale-range" min="75" max="140" step="5" value="'+curFontPct+'" aria-label="화면 글자 크기"><button type="button" class="font-scale-step-btn" data-font-step="5" aria-label="글자 크기 5% 키우기">+</button></div></div><div class="settings-item" style="display:block"><div class="settings-item-info" style="display:flex;justify-content:space-between;align-items:center"><div class="settings-item-title">↕️ 할 일 간격</div><div style="display:inline-flex;align-items:center"><span style="font-size:12.5px;font-weight:700;color:var(--green)" id="taskSpacingLabel">'+curSpacingPct+'%</span><button type="button" class="font-scale-reset-btn" data-task-spacing-reset>기본</button></div></div><div class="font-scale-stepper"><button type="button" class="font-scale-step-btn" data-task-spacing-step="-5" aria-label="할 일 간격 5% 줄이기">−</button><input type="range" id="taskSpacingRange" class="font-scale-range" min="70" max="160" step="5" value="'+curSpacingPct+'" aria-label="할 일 간격"><button type="button" class="font-scale-step-btn" data-task-spacing-step="5" aria-label="할 일 간격 5% 키우기">+</button></div><div style="display:flex;justify-content:space-between;margin-top:3px;padding:0 42px;font-size:11px;color:var(--muted);pointer-events:none"><span>조밀</span><span>기본</span><span>넓음</span></div></div></div><div class="actions" style="margin-top:16px"><button class="cancel" type="button" data-close>닫기</button></div></div>';
   document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)back.remove()};
   back.querySelector('[data-close]').onclick=()=>back.remove();
@@ -10522,7 +10569,7 @@ function openSettingsModal(){
   const expBtn=back.querySelector('[data-set-export]');
   if(expBtn)expBtn.onclick=()=>{
     try{
-      const payload={version:410,exportedAt:new Date().toISOString(),tasks,calendarEvents,projects,dailyLogs,journalReminders,userTags,googleTaskLists,listIcons,listOrder,undatedOrder};
+      const payload={version:410,exportedAt:new Date().toISOString(),tasks,calendarEvents,projects,dailyLogs,dailyLogsDateTs,journalReminders,userTags,googleTaskLists,listIcons,listOrder,undatedOrder};
       const jsonStr=JSON.stringify(payload,null,2);
       const fileName='haru-backup-'+dayKey(new Date())+'.json';
       if(window.HaruNative&&typeof window.HaruNative.saveBackupFile==='function'){
@@ -10555,7 +10602,7 @@ function openSettingsModal(){
           tasks=normalizeTasks(data.tasks);
           if(Array.isArray(data.calendarEvents)){calendarEvents=data.calendarEvents;try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}}
           if(Array.isArray(data.projects)){projects=data.projects;try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}}
-          if(data.dailyLogs&&typeof data.dailyLogs==='object'){dailyLogs=normalizeDailyLogs(data.dailyLogs);const ts=Date.now();lastLocalLogsEditAt=ts;dailyLogsUpdatedAt=ts;try{localStorage.setItem(DAILY_LOGS_KEY,JSON.stringify(dailyLogs));localStorage.setItem(DAILY_LOGS_UPDATED_KEY,String(dailyLogsUpdatedAt))}catch(_){}}
+          if(data.dailyLogs&&typeof data.dailyLogs==='object'){dailyLogs=normalizeDailyLogs(data.dailyLogs);const ts=Date.now();lastLocalLogsEditAt=ts;dailyLogsUpdatedAt=ts;dailyLogsDateTs=normalizeDailyLogsDateTs(data.dailyLogsDateTs);for(const dk of Object.keys(dailyLogs)){if(!(dailyLogsDateTs[dk]>0))dailyLogsDateTs[dk]=ts}persistDailyLogsLocal();}
           if(Array.isArray(data.journalReminders)){journalReminders=normalizeJournalReminders(data.journalReminders);try{localStorage.setItem(JOURNAL_REMINDERS_KEY,JSON.stringify(journalReminders))}catch(_){}}
           if(Array.isArray(data.userTags)){userTags=data.userTags;try{localStorage.setItem(USER_TAGS_KEY,JSON.stringify(userTags))}catch(_){}}
           if(Array.isArray(data.googleTaskLists)){googleTaskLists=data.googleTaskLists;try{localStorage.setItem(GOOGLE_LISTS_KEY,JSON.stringify(googleTaskLists))}catch(_){}}
@@ -10797,6 +10844,7 @@ function fbBuildMetaObj(){
     projectOrder:projectOrder||[],
     dailyLogs:dailyLogs||{},
     dailyLogsUpdatedAt:dailyLogsUpdatedAt||0,
+    dailyLogsDateTs:dailyLogsDateTs||{},
     journalReminders:journalReminders||[],
     icalUrl1:localStorage.getItem(ICAL_URL_KEY)||'',
     icalUrl2:localStorage.getItem(ICAL_URL_2_KEY)||''
@@ -10840,7 +10888,7 @@ function fbApplyMetaObj(m){
     try{localStorage.setItem(UNDATED_ORDER_KEY,JSON.stringify(undatedOrder))}catch(_){}
   }
   if(m.dailyLogs&&typeof m.dailyLogs==='object'){
-    if(applyRemoteDailyLogs(m.dailyLogs,m.dailyLogsUpdatedAt))changed=true;
+    if(applyRemoteDailyLogs(m.dailyLogs,m.dailyLogsUpdatedAt,m.dailyLogsDateTs))changed=true;
   }
   if(Array.isArray(m.journalReminders)){
     const normJr=normalizeJournalReminders(m.journalReminders);
@@ -11147,6 +11195,7 @@ async function refreshFirebaseCloud(forceRender=false){
       projects=applyProjectOrder(srvProjects);
     }
     let metaChanged=false;
+    dailyLogsLocalWon=false;
     const mPayload=mDoc.exists?mDoc.data()?.payload:'';
     if(typeof mPayload==='string'&&mPayload){
       try{
@@ -11160,6 +11209,9 @@ async function refreshFirebaseCloud(forceRender=false){
               userTags=mergedTags;metaChanged=true;
               try{localStorage.setItem(USER_TAGS_KEY,JSON.stringify(userTags))}catch(_){}
             }
+          }
+          if(srvMeta.dailyLogs&&typeof srvMeta.dailyLogs==='object'){
+            if(applyRemoteDailyLogs(srvMeta.dailyLogs,srvMeta.dailyLogsUpdatedAt,srvMeta.dailyLogsDateTs))metaChanged=true;
           }
           fbSyncedMetaJson=mPayload;
         }else{
@@ -11178,7 +11230,7 @@ async function refreshFirebaseCloud(forceRender=false){
     try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
     try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
     syncNativeAlarms();
-    if(hadPending&&fbReady)await saveFirebase();
+    if((hadPending||dailyLogsLocalWon)&&fbReady)await saveFirebase();
     else updateSyncStatus('Firebase 실시간 동기화됨 (개별)');
     const changed=prevFp!==taskFingerprint(tasks)||prevCalFp!==JSON.stringify(calendarEvents||[])||prevProjFp!==JSON.stringify(projects||[])||metaChanged;
     if(forceRender||changed)requestBackgroundRender();
@@ -11480,7 +11532,7 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
       try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
     }
     if(calMeta.dailyLogs&&typeof calMeta.dailyLogs==='object'){
-      if(applyRemoteDailyLogs(calMeta.dailyLogs,calMeta.dailyLogsUpdatedAt))calChanged=true;
+      if(applyRemoteDailyLogs(calMeta.dailyLogs,calMeta.dailyLogsUpdatedAt,calMeta.dailyLogsDateTs))calChanged=true;
     }
     if(Array.isArray(calMeta.journalReminders)){
       const normJr=normalizeJournalReminders(calMeta.journalReminders);
