@@ -1452,6 +1452,17 @@ html.dark.custom-theme :is(.heading h1,.heading .sub,.top,.bar,.bar small,.score
 .cal-wt-allday-task{display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:4px;font-size:10.5px;font-weight:600;background:#eef4ff;color:#1f5ec9;border:1px solid rgba(45,127,249,.22);cursor:pointer;min-width:0}
 .cal-wt-allday-task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 .cal-wt-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;-webkit-overflow-scrolling:touch}
+/* v499: 7일 시간대뷰 세로 스크롤바 — 6px 얇고 은은한 밝은 톤 (Windows 클래식 스크롤바에서도 동일) */
+.cal-wt-scroll::-webkit-scrollbar{width:6px;height:6px;background:transparent}
+.cal-wt-scroll::-webkit-scrollbar-track{background:transparent}
+.cal-wt-scroll::-webkit-scrollbar-thumb{background:rgba(0,0,0,.10);border-radius:999px}
+.cal-wt-scroll:hover::-webkit-scrollbar-thumb{background:rgba(0,0,0,.20)}
+html.dark .cal-wt-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10)}
+html.dark .cal-wt-scroll:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22)}
+@supports not selector(::-webkit-scrollbar){
+  .cal-wt-scroll{scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.10) transparent}
+  html.dark .cal-wt-scroll{scrollbar-color:rgba(255,255,255,.10) transparent}
+}
 .cal-wt-grid{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);width:100%;height:calc(12px + var(--wt-rows,24) * var(--wt-hh,56px) + 14px);padding:12px 0 14px;box-sizing:border-box}
 .cal-wt-time-col{display:flex;flex-direction:column;border-right:1px solid var(--line)}
 .cal-wt-body-hscroll{overflow-x:auto;overflow-y:hidden;min-width:0;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
