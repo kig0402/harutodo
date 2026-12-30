@@ -2428,3 +2428,28 @@ html.dark .tln-cat-badge.personal{color:#5ee0a8;background:rgba(20,184,119,.18)}
 html.dark .tln-cat-badge.etc{color:#b9c5d6;background:rgba(150,170,200,.16)}
 html.dark .tln-cat-badge.inbox{color:#b4c2d8;background:rgba(125,141,165,.22)}
 html.dark .tln-cat-badge.inbox .tln-cat-dot{background:#8ea0bb}
+/* ===== v496: 오늘 탭 시간대 뷰 09:00~17:59 시간 칸 컴팩트 1줄 행 =====
+   시간 칸 안 할 일·일정은 [왼쪽 실제 시간 컬럼][제목 1줄 카드] 그리드로 그리고, 카드 하단 메타 줄(시간·목록 배지 등)은 생략한다. */
+.today-timeline-mode .tln-hour.tln-hour-rows{display:block;padding:1px 0}
+.tln-hour-rows .tln-hour-body{display:flex;flex-direction:column;gap:2px;padding:1px 0;width:100%}
+.tln-row{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:6px;min-width:0;min-height:30px}
+.tln-row-time{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;padding:0 4px 0 0;font-size:11.5px;font-weight:750;color:#3b4963;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.2px;white-space:nowrap}
+.tln-row-time .tln-row-date{font-size:9.5px;font-weight:650;color:#8a9099;letter-spacing:0;line-height:1.1}
+.tln-row.is-overdue .tln-row-time{color:#e5484d}
+.tln-row-card{min-width:0;display:flex;align-items:center}
+.tln-row-card>.task-swipe-wrap{flex:1;min-width:0}
+.today-timeline-mode .tln-row-card .task:not(.postit-card){min-height:30px!important;padding:3px 4px!important;gap:8px!important;border-bottom:0!important}
+.today-timeline-mode .tln-row-card .task:not(.postit-card) .task-title{font-size:14.5px;line-height:1.34}
+.today-timeline-mode .tln-row-card .check{width:18px;height:18px;border-radius:5px;font-size:11px}
+.tln-row-card .task .meta{display:none}
+.today-timeline-mode .tln-row-card .tln-ev-card{padding:4px 4px!important;margin-bottom:0!important;min-height:26px;font-size:12.5px;border-bottom:0!important}
+.tln-mini-cat{display:inline-flex;align-items:center;vertical-align:1px;margin-right:5px}
+.tln-mini-cat.work .tln-cat-dot{background:#2d7ff9}
+.tln-mini-cat.personal .tln-cat-dot{background:#14b877}
+.tln-mini-cat.etc .tln-cat-dot{background:#9aa1ab}
+.tln-mini-cat.inbox .tln-cat-dot{background:#7d8da5}
+html.dark .tln-row-time{color:#c6d2e2}
+html.dark .tln-row.is-overdue .tln-row-time{color:#f87171}
+html.dark .tln-mini-cat.work .tln-cat-dot{background:#4b93ff}
+html.dark .tln-mini-cat.personal .tln-cat-dot{background:#2dd48f}
+html.dark .tln-mini-cat.inbox .tln-cat-dot{background:#8ea0bb}
