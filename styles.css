@@ -2492,3 +2492,8 @@ html.dark .tln-row.is-overdue .tln-row-time{color:#f87171}
 html.dark .tln-mini-cat.work .tln-cat-dot{background:#4b93ff}
 html.dark .tln-mini-cat.personal .tln-cat-dot{background:#2dd48f}
 html.dark .tln-mini-cat.inbox .tln-cat-dot{background:#8ea0bb}
+
+/* v509: AI 입력 모드(AI 버튼 ON·첨부 파일)에서 할 일 입력창을 3줄 높이로 부드럽게 확대 — 일반 모드는 기존 1줄 높이 유지, 3줄을 넘으면 세로 스크롤 */
+.composer textarea[name="task"]{transition:height .2s ease,min-height .2s ease,max-height .2s ease;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word}
+.composer.ai-mode textarea[name="task"]{min-height:calc(3 * 1.45em + 4px);max-height:calc(3 * 1.45em + 4px)}
+.mobile-composer-dock .composer.ai-mode > textarea[name="task"]{min-height:calc(3 * 1.45em + 6px);max-height:calc(3 * 1.45em + 6px)}
