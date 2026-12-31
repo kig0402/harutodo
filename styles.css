@@ -2320,10 +2320,11 @@ html.dark .today-inbox-chev{color:#93a0b4}
 .done-bar{margin:14px 0 6px}
 
 /* ===== v466: 할 일 간격 게이지바 (설정 > ↕️ 할 일 간격) — 기본 100%는 v465 Things 3 간격 그대로, 70%~160% ===== */
-:root{--task-pad-y:3px;--task-title-lh:1.34;--task-meta-mt:1px;--task-min-h:44px}
-.task:not(.postit-card){padding:var(--task-pad-y,3px) 4px!important;min-height:var(--task-min-h,44px)!important}
-.task:not(.postit-card) .task-title{line-height:var(--task-title-lh,1.34)}
-.task:not(.postit-card) .meta{margin-top:var(--task-meta-mt,1px);line-height:1.2;gap:4px}
+/* v504: 기본(100%)을 v503의 140% 간격으로 재보정 — :root 기본값도 taskSpacingMetrics(100) 계산값과 동일하게(JS 실행 전 첫 프레임 깜빡임 방지) */
+:root{--task-pad-y:7.67px;--task-title-lh:1.447;--task-meta-mt:3px;--task-min-h:57.07px}
+.task:not(.postit-card){padding:var(--task-pad-y,7.67px) 4px!important;min-height:var(--task-min-h,57.07px)!important}
+.task:not(.postit-card) .task-title{line-height:var(--task-title-lh,1.447)}
+.task:not(.postit-card) .meta{margin-top:var(--task-meta-mt,3px);line-height:1.2;gap:4px}
 /* 날짜 팝업의 할 일 행은 게이지바 값과 무관하게 기존(v465) 레이아웃 유지 */
 .day-popover .task:not(.postit-card){padding:8px 2px!important;min-height:42px!important}
 .day-popover .task:not(.postit-card) .task-title{line-height:1.34}
