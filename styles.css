@@ -2443,6 +2443,7 @@ html.dark .tln-cat-badge.personal{color:#5ee0a8;background:rgba(20,184,119,.18)}
 html.dark .tln-cat-badge.etc{color:#b9c5d6;background:rgba(150,170,200,.16)}
 html.dark .tln-cat-badge.inbox{color:#b4c2d8;background:rgba(125,141,165,.22)}
 html.dark .tln-cat-badge.inbox .tln-cat-dot{background:#8ea0bb}
+/* v503: 오늘 탭 시간대 뷰 09~17시 컴팩트 행 제목을 일반 할 일과 같은 16px로, 같은 행 일정 제목은 12.5→14px로 소폭 확대(행 높이 30px 유지) */
 /* v497: 시간대 뷰 왼쪽 시간 라벨(행 시간·빈 칸 정각 라벨)을 왼쪽 정렬로 바꿔 체크박스 왼쪽 끝선과 동일 x(컨테이너+4px)로 맞추고, 시간 컬럼 48px→40px·gap 6→4px로 줄여 제목 폭을 넓힌다 */
 /* ===== v496: 오늘 탭 시간대 뷰 09:00~17:59 시간 칸 컴팩트 1줄 행 =====
    시간 칸 안 할 일·일정은 [왼쪽 실제 시간 컬럼][제목 1줄 카드] 그리드로 그리고, 카드 하단 메타 줄(시간·목록 배지 등)은 생략한다. */
@@ -2455,10 +2456,11 @@ html.dark .tln-cat-badge.inbox .tln-cat-dot{background:#8ea0bb}
 .tln-row-card{min-width:0;display:flex;align-items:center}
 .tln-row-card>.task-swipe-wrap{flex:1;min-width:0}
 .today-timeline-mode .tln-row-card .task:not(.postit-card){min-height:30px!important;padding:3px 4px!important;gap:8px!important;border-bottom:0!important}
-.today-timeline-mode .tln-row-card .task:not(.postit-card) .task-title{font-size:14.5px;line-height:1.34}
+.today-timeline-mode .tln-row-card .task:not(.postit-card) .task-title{font-size:16px;line-height:1.34}
 .today-timeline-mode .tln-row-card .check{width:18px;height:18px;border-radius:5px;font-size:11px}
 .tln-row-card .task .meta{display:none}
-.today-timeline-mode .tln-row-card .tln-ev-card{padding:4px 4px!important;margin-bottom:0!important;min-height:26px;font-size:12.5px;border-bottom:0!important}
+.today-timeline-mode .tln-row-card .tln-ev-card{padding:4px 4px!important;margin-bottom:0!important;min-height:26px;font-size:14px;border-bottom:0!important}
+.today-timeline-mode .tln-row-card .tln-ev-card .cal-event-title{font-size:14px}
 .tln-mini-cat{display:inline-flex;align-items:center;vertical-align:1px;margin-right:5px}
 .tln-mini-cat.work .tln-cat-dot{background:#2d7ff9}
 .tln-mini-cat.personal .tln-cat-dot{background:#14b877}
