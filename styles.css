@@ -2493,7 +2493,10 @@ html.dark .tln-mini-cat.work .tln-cat-dot{background:#4b93ff}
 html.dark .tln-mini-cat.personal .tln-cat-dot{background:#2dd48f}
 html.dark .tln-mini-cat.inbox .tln-cat-dot{background:#8ea0bb}
 
-/* v509: AI 입력 모드(AI 버튼 ON·첨부 파일)에서 할 일 입력창을 3줄 높이로 부드럽게 확대 — 일반 모드는 기존 1줄 높이 유지, 3줄을 넘으면 세로 스크롤 */
-.composer textarea[name="task"]{transition:height .2s ease,min-height .2s ease,max-height .2s ease;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word}
-.composer.ai-mode textarea[name="task"]{min-height:calc(3 * 1.45em + 4px);max-height:calc(3 * 1.45em + 4px)}
-.mobile-composer-dock .composer.ai-mode > textarea[name="task"]{min-height:calc(3 * 1.45em + 6px);max-height:calc(3 * 1.45em + 6px)}
+/* v510: AI 입력 모드 해제 시 1줄로 부드럽게 축소 — 입력창 높이는 인라인 style이 아니라 클래스(.ai-mode) 기반 고정값(height·min-height·max-height)으로만 결정한다.
+   v509는 transition 중인 textarea에서 scrollHeight를 읽어 중간 높이(모바일 64px·PC 26px)를 인라인 height로 고정해 OFF 후 멈추는 버그가 있었다. */
+.composer textarea[name="task"]{height:24px;min-height:24px;max-height:24px;transition:height .2s ease,min-height .2s ease,max-height .2s ease;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word}
+@media(max-width:680px){.composer textarea[name="task"]{height:44px;min-height:44px;max-height:44px}}
+.mobile-composer-dock .composer > textarea[name="task"]{height:44px;min-height:44px;max-height:44px}
+.composer.ai-mode textarea[name="task"]{height:calc(3 * 1.45em + 4px);min-height:calc(3 * 1.45em + 4px);max-height:calc(3 * 1.45em + 4px)}
+.mobile-composer-dock .composer.ai-mode > textarea[name="task"]{height:calc(3 * 1.45em + 6px);min-height:calc(3 * 1.45em + 6px);max-height:calc(3 * 1.45em + 6px)}
