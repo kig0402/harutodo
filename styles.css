@@ -980,13 +980,25 @@ html.dark.todoist-theme .tag-import-untagged-btn,html.dark.todoist-theme .ag-min
 .att-editor-size{white-space:nowrap;flex:none}
 .att-dl-btn,.att-del-btn{white-space:nowrap;flex:none}
 @media (max-width:680px){.att-editor-row{gap:5px;padding:7px 8px}.att-editor-size{font-size:10.5px}.att-dl-btn,.att-del-btn{padding:4px 7px;font-size:11px}}
-.font-scale-stepper{display:flex;align-items:center;gap:8px;margin-top:10px}
-.font-scale-step-btn{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.font-scale-step-btn:active{transform:scale(.95)}
-.font-scale-range{flex:1 1 auto;min-width:0;accent-color:var(--blue);cursor:pointer;height:6px}
-.font-scale-reset-btn{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:2px 7px;font-size:11px;font-weight:650;cursor:pointer;margin-left:6px}
-html.dark .font-scale-step-btn{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
-html.dark .font-scale-reset-btn{border-color:#2e3a4d;color:var(--muted)}
+/* v506: 설정 화면 글자 크기·할 일 간격·시간대 간격 3종을 하나의 컴팩트 묶음 카드(settings-compact-group)로 정리
+   기존 큰 .settings-item 박스 2개(≈196px)보다 3줄 전체 높이가 작아지도록 슬림한 2행 구성(라벨+%+기본 / −·슬라이더·+) */
+.settings-item.settings-compact-group{display:block;padding:4px 10px 5px!important;gap:0}
+.settings-compact-row{display:block;padding:4px 0 5px;border-bottom:1px solid var(--line);min-width:0}
+.settings-compact-row:first-child{padding-top:2px}
+.settings-compact-row:nth-last-child(2){border-bottom:0;padding-bottom:2px}
+.settings-compact-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.settings-compact-label{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settings-compact-right{display:inline-flex;align-items:center;gap:5px;flex:none}
+.settings-compact-val{font-size:11.5px;font-weight:700;line-height:1.2;color:var(--green);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.settings-compact-reset{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:650;line-height:1.3;cursor:pointer}
+.settings-compact-reset:active{transform:scale(.95)}
+.settings-compact-stepper{display:flex;align-items:center;gap:6px;margin-top:2px}
+.settings-compact-step{flex:none;width:26px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.settings-compact-step:active{transform:scale(.95)}
+.settings-compact-range{flex:1 1 auto;min-width:0;accent-color:var(--blue);cursor:pointer;height:6px;margin:0}
+.settings-compact-legend{display:flex;justify-content:space-between;margin-top:1px;padding:0 32px;font-size:9.5px;line-height:1.2;color:var(--muted);pointer-events:none}
+html.dark .settings-compact-step{background:#232c3b;border-color:#2e3a4d;color:var(--ink)}
+html.dark .settings-compact-reset{border-color:#2e3a4d;color:var(--muted)}
 @keyframes taskSheetSlideUp{from{transform:translateY(32px);opacity:.7}to{transform:translateY(0);opacity:1}}
 .tt-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
 .tt-list-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:750;padding:4px 6px 4px 0;border-radius:8px;cursor:pointer;min-width:0;max-width:65%}
@@ -2322,6 +2334,8 @@ html.dark .today-inbox-chev{color:#93a0b4}
 /* ===== v466: 할 일 간격 게이지바 (설정 > ↕️ 할 일 간격) — 기본 100%는 v465 Things 3 간격 그대로, 70%~160% ===== */
 /* v504: 기본(100%)을 v503의 140% 간격으로 재보정 — :root 기본값도 taskSpacingMetrics(100) 계산값과 동일하게(JS 실행 전 첫 프레임 깜빡임 방지) */
 :root{--task-pad-y:7.67px;--task-title-lh:1.447;--task-meta-mt:3px;--task-min-h:57.07px}
+/* v506: 시간대 간격 게이지 기본 100% = v505 실측값 — JS 실행 전 첫 프레임 깜빡임 방지용 :root 기본값 */
+:root{--tln-row-min-h:38px;--tln-task-pad-y:7px;--tln-ev-min-h:32px;--tln-ev-pad-y:5px;--tln-hour-min-h:30px;--tln-hour-empty-h:20px}
 .task:not(.postit-card){padding:var(--task-pad-y,7.67px) 4px!important;min-height:var(--task-min-h,57.07px)!important}
 .task:not(.postit-card) .task-title{line-height:var(--task-title-lh,1.447)}
 .task:not(.postit-card) .meta{margin-top:var(--task-meta-mt,3px);line-height:1.2;gap:4px}
@@ -2418,11 +2432,11 @@ html.dark .today-layout-btn.active{background:#2c3849;color:#eef2f7;box-shadow:0
 .today-timeline-mode .tln-early .time-section-bar{border-bottom-style:dashed}
 .today-timeline-mode .tln-early .task:not(.postit-card){min-height:38px!important}
 .tln-hours{display:flex;flex-direction:column;margin:12px 0 4px;border-top:1px solid #eceff5}
-.tln-hour{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:stretch;gap:4px;border-bottom:1px solid #f0f2f6;padding:2px 0;min-height:30px}
+.tln-hour{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:stretch;gap:4px;border-bottom:1px solid #f0f2f6;padding:2px 0;min-height:var(--tln-hour-min-h,30px)}
 .tln-hour-label{display:flex;align-items:flex-start;justify-content:flex-start;padding:5px 0 0 4px;text-align:left;font-size:11.5px;font-weight:650;color:#8a9099;font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:-.2px;white-space:nowrap}
 .tln-hour.has-items .tln-hour-label{color:#3b4963;font-weight:750}
 .tln-hour-body{min-height:0!important;display:flex;flex-direction:column;gap:2px;border-radius:8px;padding:1px 2px 1px 0}
-.tln-hour-empty{height:20px;border-radius:6px}
+.tln-hour-empty{height:var(--tln-hour-empty-h,20px);border-radius:6px}
 .tln-hour-body.drag-over,.tln-hour-body.magic-drop-over{background:var(--soft)!important;outline:2px dashed var(--blue)!important;outline-offset:-2px}
 html.dark .tln-hours{border-top-color:#2a3444}
 html.dark .tln-hour{border-bottom-color:#212b3a}
@@ -2445,23 +2459,24 @@ html.dark .tln-cat-badge.etc{color:#b9c5d6;background:rgba(150,170,200,.16)}
 html.dark .tln-cat-badge.inbox{color:#b4c2d8;background:rgba(125,141,165,.22)}
 html.dark .tln-cat-badge.inbox .tln-cat-dot{background:#8ea0bb}
 /* v505: 오늘 탭 시간대 뷰 09~17시 컴팩트 행 간격을 소폭 확대 — 할 일 행/카드 30→38px(상하 패딩 3→7px), 같은 행 일정 카드 26→32px(패딩 4→5px), 빈 시간대 행 26→30px */
+/* v506: 오늘 탭 시간대 뷰 간격을 설정 게이지(haru-tln-spacing-v1, 70%~160%, 기본 100%=v505 값)로 조절 — 위 v505 수치를 --tln-* CSS 변수로 연결하고 :root 기본값을 v505 값으로 동기화 */
 /* v503: 오늘 탭 시간대 뷰 09~17시 컴팩트 행 제목을 일반 할 일과 같은 16px로, 같은 행 일정 제목은 12.5→14px로 소폭 확대(행 높이 30px 유지) */
 /* v497: 시간대 뷰 왼쪽 시간 라벨(행 시간·빈 칸 정각 라벨)을 왼쪽 정렬로 바꿔 체크박스 왼쪽 끝선과 동일 x(컨테이너+4px)로 맞추고, 시간 컬럼 48px→40px·gap 6→4px로 줄여 제목 폭을 넓힌다 */
 /* ===== v496: 오늘 탭 시간대 뷰 09:00~17:59 시간 칸 컴팩트 1줄 행 =====
    시간 칸 안 할 일·일정은 [왼쪽 실제 시간 컬럼][제목 1줄 카드] 그리드로 그리고, 카드 하단 메타 줄(시간·목록 배지 등)은 생략한다. */
 .today-timeline-mode .tln-hour.tln-hour-rows{display:block;padding:1px 0}
 .tln-hour-rows .tln-hour-body{display:flex;flex-direction:column;gap:2px;padding:1px 0;width:100%}
-.tln-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:38px}
+.tln-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:var(--tln-row-min-h,38px)}
 .tln-row-time{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 0 0 4px;text-align:left;font-size:11.5px;font-weight:750;color:#3b4963;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.2px;white-space:nowrap}
 .tln-row-time .tln-row-date{font-size:9.5px;font-weight:650;color:#8a9099;letter-spacing:0;line-height:1.1}
 .tln-row.is-overdue .tln-row-time{color:#e5484d}
 .tln-row-card{min-width:0;display:flex;align-items:center}
 .tln-row-card>.task-swipe-wrap{flex:1;min-width:0}
-.today-timeline-mode .tln-row-card .task:not(.postit-card){min-height:38px!important;padding:7px 4px!important;gap:8px!important;border-bottom:0!important}
+.today-timeline-mode .tln-row-card .task:not(.postit-card){min-height:var(--tln-row-min-h,38px)!important;padding:var(--tln-task-pad-y,7px) 4px!important;gap:8px!important;border-bottom:0!important}
 .today-timeline-mode .tln-row-card .task:not(.postit-card) .task-title{font-size:16px;line-height:1.34}
 .today-timeline-mode .tln-row-card .check{width:18px;height:18px;border-radius:5px;font-size:11px}
 .tln-row-card .task .meta{display:none}
-.today-timeline-mode .tln-row-card .tln-ev-card{padding:5px 4px!important;margin-bottom:0!important;min-height:32px;font-size:14px;border-bottom:0!important}
+.today-timeline-mode .tln-row-card .tln-ev-card{padding:var(--tln-ev-pad-y,5px) 4px!important;margin-bottom:0!important;min-height:var(--tln-ev-min-h,32px);font-size:14px;border-bottom:0!important}
 .today-timeline-mode .tln-row-card .tln-ev-card .cal-event-title{font-size:14px}
 .tln-mini-cat{display:inline-flex;align-items:center;vertical-align:1px;margin-right:5px}
 .tln-mini-cat.work .tln-cat-dot{background:#2d7ff9}
