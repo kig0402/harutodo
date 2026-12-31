@@ -1221,8 +1221,12 @@ html.dark.navy-theme .cal-day-fab{background:#4f8ff7;box-shadow:0 6px 18px rgba(
 .cal-day-allday-task{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;font-size:12px;font-weight:600;background:#eef4ff;color:#1f5ec9;border:1px solid rgba(45,127,249,.22);cursor:pointer;max-width:100%}
 .cal-day-allday-task.late{background:#fff1f2;color:#dc2626;border-color:rgba(220,38,38,.25)}
 .cal-day-allday-task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v508: 일간뷰 08:00 이전 항목은 종일 영역에 시간 칩과 함께 표시 */
+.cal-day-early-time{display:inline-block;font-size:10px;font-weight:800;line-height:1.25;padding:0 4px;margin-right:3px;border-radius:3px;background:rgba(15,23,42,.10);color:inherit;flex:none;font-variant-numeric:tabular-nums;vertical-align:baseline}
+.cal-day-allday-task span.cal-day-early-time{flex:none;min-width:auto;overflow:visible;text-overflow:clip;white-space:nowrap;background:rgba(15,23,42,.10);color:inherit}
+html.dark .cal-day-early-time,html.dark .cal-day-allday-task span.cal-day-early-time{background:rgba(255,255,255,.18)}
 .cal-day-timeline-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;-webkit-overflow-scrolling:touch}
-.cal-day-grid{position:relative;width:100%;height:1374px;padding-top:12px;box-sizing:border-box}
+.cal-day-grid{position:relative;width:100%;height:926px;padding-top:12px;box-sizing:border-box}
 .cal-day-hour-row{position:relative;height:56px;display:flex;align-items:stretch;box-sizing:border-box}
 .cal-day-hour-lbl{width:52px;flex:none;font-size:13px;font-weight:700;color:var(--muted);text-align:right;padding:0 8px 0 0;transform:translateY(-8px);font-variant-numeric:tabular-nums;user-select:none}
 .cal-day-hour-slot{flex:1 1 auto;border-top:1px solid var(--line);cursor:pointer;transition:background .12s}
