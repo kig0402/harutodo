@@ -80,40 +80,16 @@ class HaruBackgroundSyncWorker(
         }
 
         val df = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA)
-        val cal = Calendar.getInstance()
-        val todayStr = df.format(cal.time)
-        cal.add(Calendar.DAY_OF_YEAR, 1)
-        val tomorrowStr = df.format(cal.time)
-        cal.add(Calendar.DAY_OF_YEAR, 5)
-        val endStr = df.format(cal.time)
-        val wdNames = arrayOf("일", "월", "화", "수", "목", "금", "토")
+        val todayStr = df.format(Calendar.getInstance().time)
 
-        fun dateLabelFor(ds: String): String {
-            if (ds.isEmpty()) return ""
-            if (ds < todayStr) return "지남"
-            if (ds == todayStr) return "오늘"
-            if (ds == tomorrowStr) return "내일"
-            return try {
-                val d = df.parse(ds) ?: return ds
-                val c = Calendar.getInstance().apply { time = d }
-                "${c.get(Calendar.MONTH) + 1}/${c.get(Calendar.DAY_OF_MONTH)}(${wdNames[c.get(Calendar.DAY_OF_WEEK) - 1]})"
-            } catch (_: Exception) {
-                ds
-            }
-        }
-
+        // 알림(AlarmScheduler) 페이로드: 할 일·일정의 리마인더
         val alarmsArr = JSONArray()
-        val widgetItems = mutableListOf<JSONObject>()
-        var todayCount = 0
-
         for (t in tasksList) {
             val done = t.optBoolean("done", false)
-            val isNote = t.optBoolean("isNote", false)
             val date = t.optString("date", "")
             val time = t.optString("time", "")
             val title = t.optString("title", "")
             val id = t.optString("id", "")
-            val starred = t.optBoolean("starred", false)
 
             if (!done && date.isNotEmpty() && time.isNotEmpty()) {
                 val rawOff = t.optInt("remindOffset", 0)
@@ -129,23 +105,6 @@ class HaruBackgroundSyncWorker(
                     })
                 }
             }
-            if (!done && !isNote && date.isNotEmpty() && date <= todayStr) {
-                todayCount++
-            }
-            if (!done && !isNote && date.isNotEmpty() && date <= endStr) {
-                widgetItems.add(JSONObject().apply {
-                    /* v513: 위젯 한 탭 완료가 이 id 로 할 일을 찾는다 — 백그라운드 동기화가 위젯 JSON 을 다시 쓸 때도 id 를 빠뜨리지 않는다 */
-                    put("id", id)
-                    put("kind", "task")
-                    put("date", date)
-                    put("dateLabel", dateLabelFor(date))
-                    put("time", time)
-                    put("title", title)
-                    put("color", if (date < todayStr) "#e5484d" else "#1b68e4")
-                    put("starred", starred)
-                    put("overdue", date < todayStr)
-                })
-            }
         }
 
         for (ev in calEvents) {
@@ -156,7 +115,6 @@ class HaruBackgroundSyncWorker(
             val title = ev.optString("title", "")
             val id = ev.optString("id", "")
             val repeat = ev.optString("repeat", "")
-            val color = ev.optString("color", "#1b68e4")
 
             if (!isHoliday && !isAllDay && date.isNotEmpty() && time.isNotEmpty()) {
                 val rawOff = if (ev.has("remindOffset") && !ev.isNull("remindOffset")) ev.optInt("remindOffset", 15) else 15
@@ -175,127 +133,28 @@ class HaruBackgroundSyncWorker(
                     }
                 }
             }
-            if (date in todayStr..endStr && repeat.isEmpty()) {
-                widgetItems.add(JSONObject().apply {
-                    put("kind", "event")
-                    put("date", date)
-                    put("dateLabel", dateLabelFor(date))
-                    put("time", if (isAllDay) "종일" else time)
-                    put("title", title)
-                    put("color", color)
-                    put("starred", false)
-                    put("overdue", false)
-                })
-            }
         }
 
-        // '하루 예정 일자별' 위젯용: 오늘 이후 날짜가 있는 미완료 할 일 전체(이후 슬롯까지 커버)
-        val forecastList = mutableListOf<JSONObject>()
-        for (t in tasksList) {
-            val done = t.optBoolean("done", false)
-            val isNote = t.optBoolean("isNote", false)
-            val date = t.optString("date", "")
-            if (done || isNote || date.isEmpty() || date < todayStr) continue
-            val gtd = t.optString("gtdBucket", "")
-            if (gtd == "someday") continue
-            if (gtd == "waiting" && date > todayStr) continue
-            forecastList.add(JSONObject().apply {
-                put("id", t.optString("id", ""))
-                put("kind", "task")
-                put("date", date)
-                put("time", t.optString("time", ""))
-                put("title", t.optString("title", ""))
-                put("color", "#1b68e4")
-                put("starred", t.optBoolean("starred", false))
-                put("priority", t.optString("priority", ""))
-                put("category", if (t.optString("category", "") == "work") "work" else "personal")
-            })
+        // v514: 위젯 JSON 페이로드는 JS syncNativeWidget() 과 같은 규칙을 쓰는 공용 빌더로 만든다.
+        //   ① JS 에는 있는 monthEvents(월간 위젯 일정)·monthTasks(지난 날짜 미완료 할 일)가 워커 payload 에 빠져 있었다.
+        //   ② 그 밖에 반복/여러 날 일정·공휴일 합성, GTD 숨김 규칙(someday/waiting), priority 정규화,
+        //      category(목록·태그·프로젝트) 계산, weekDays 일 6개 상한 정렬도 JS 와 같은 규칙으로 맞춘다.
+        //   meta(googleTaskLists·userTags·projectOrder)와 projects 는 category 계산에만 쓰인다(읽기 전용 GET).
+        val meta = if (schemaVersion == 2) fetchFirestoreMetaPayload(projectId, uid, idToken) else null
+        val projects = if (schemaVersion == 2) {
+            fetchFirestoreSubcollectionPayloads(projectId, uid, "projects", idToken)
+        } else {
+            emptyList()
         }
-        forecastList.sortWith { a, b ->
-            val dc = a.optString("date", "").compareTo(b.optString("date", ""))
-            if (dc != 0) return@sortWith dc
-            val ta = a.optString("time", "").ifEmpty { "99:99" }
-            val tb = b.optString("time", "").ifEmpty { "99:99" }
-            ta.compareTo(tb)
-        }
-        val forecastArr = JSONArray()
-        for (i in 0 until minOf(200, forecastList.size)) {
-            forecastArr.put(forecastList[i])
-        }
-
-        widgetItems.sortWith { a, b ->
-            val da = a.optString("date", "9999-99-99")
-            val db = b.optString("date", "9999-99-99")
-            val dc = da.compareTo(db)
-            if (dc != 0) return@sortWith dc
-            val taRaw = a.optString("time", "")
-            val tbRaw = b.optString("time", "")
-            val ka = a.optString("kind", "task")
-            val kb = b.optString("kind", "task")
-            val ta = if (taRaw.isNotEmpty() && taRaw != "종일") taRaw else if (ka == "event") "00:00" else "99:99"
-            val tb = if (tbRaw.isNotEmpty() && tbRaw != "종일") tbRaw else if (kb == "event") "00:00" else "99:99"
-            val tc = ta.compareTo(tb)
-            if (tc != 0) return@sortWith tc
-            (if (ka == "event") 0 else 1) - (if (kb == "event") 0 else 1)
-        }
-
-        val mondayCal = (Calendar.getInstance().apply {
-            val dow = get(Calendar.DAY_OF_WEEK)
-            val offset = if (dow == Calendar.SUNDAY) -6 else (Calendar.MONDAY - dow)
-            add(Calendar.DAY_OF_MONTH, offset)
-        })
-        val sundayCal = (mondayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 6) }
-        val weekRange = "${mondayCal.get(Calendar.MONTH) + 1}/${mondayCal.get(Calendar.DAY_OF_MONTH)} ~ ${sundayCal.get(Calendar.MONTH) + 1}/${sundayCal.get(Calendar.DAY_OF_MONTH)}"
-        val wdArr = arrayOf("일", "월", "화", "수", "목", "금", "토")
-        val weekDaysArr = JSONArray()
-        for (i in 0 until 7) {
-            val c = (mondayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, i) }
-            val dStr = df.format(c.time)
-            val dItems = JSONArray()
-            for (ev in calEvents) {
-                if (ev.optString("date", "") == dStr && ev.optString("repeat", "").isEmpty()) {
-                    dItems.put(JSONObject().apply {
-                        put("kind", "event")
-                        put("time", if (ev.optBoolean("isAllDay", false)) "" else ev.optString("time", ""))
-                        put("title", ev.optString("title", ""))
-                        put("color", ev.optString("color", "#1b68e4"))
-                    })
-                }
-            }
-            for (t in tasksList) {
-                if (!t.optBoolean("done", false) && !t.optBoolean("isNote", false) && t.optString("date", "") == dStr) {
-                    dItems.put(JSONObject().apply {
-                        put("kind", "task")
-                        put("time", t.optString("time", ""))
-                        put("title", t.optString("title", ""))
-                        put("color", if (dStr < todayStr) "#e5484d" else "#1b68e4")
-                    })
-                }
-            }
-            weekDaysArr.put(JSONObject().apply {
-                put("date", dStr)
-                put("dayNum", c.get(Calendar.DAY_OF_MONTH))
-                put("wdLabel", wdArr[c.get(Calendar.DAY_OF_WEEK) - 1])
-                put("isToday", dStr == todayStr)
-                put("isSat", c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY)
-                put("isSun", c.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
-                put("items", dItems)
-            })
-        }
-
-        val limitedArr = JSONArray()
-        for (i in 0 until minOf(50, widgetItems.size)) {
-            limitedArr.put(widgetItems[i])
-        }
-        val widgetPayload = JSONObject().apply {
-            put("updatedAt", System.currentTimeMillis())
-            put("todayStr", todayStr)
-            put("todayCount", todayCount)
-            put("weekRange", weekRange)
-            put("weekDays", weekDaysArr)
-            put("items", limitedArr)
-            put("forecastTasks", forecastArr)
-        }
+        val widgetPayload = HaruWidgetPayloadBuilder.build(
+            tasks = tasksList,
+            events = calEvents,
+            todayStr = todayStr,
+            nowMillis = System.currentTimeMillis(),
+            meta = meta,
+            projects = projects
+        )
+        val todayCount = widgetPayload.optInt("todayCount", 0)
 
         AlarmScheduler.syncAlarms(applicationContext, alarmsArr.toString())
         applicationContext.getSharedPreferences("haru_alarms_prefs", Context.MODE_PRIVATE)
@@ -486,6 +345,31 @@ class HaruBackgroundSyncWorker(
             }
         }
         return out
+    }
+
+    /** Firestore `haru_users/{uid}/meta/settings` 의 payload(JSON 문자열). 위젯 category 계산에만 쓴다. */
+    private fun fetchFirestoreMetaPayload(projectId: String, uid: String, idToken: String): JSONObject? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val url = URL("https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/haru_users/$uid/meta/settings")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10000
+                readTimeout = 10000
+                setRequestProperty("Authorization", "Bearer $idToken")
+            }
+            if (conn.responseCode !in 200..299) return null
+            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val payload = JSONObject(text)
+                .optJSONObject("fields")
+                ?.optJSONObject("payload")
+                ?.optString("stringValue", "") ?: ""
+            if (payload.isEmpty()) null else JSONObject(payload)
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
     }
 
     private fun fetchFirestoreDoc(projectId: String, uid: String, idToken: String): JSONObject? {
