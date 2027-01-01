@@ -134,6 +134,8 @@ class HaruBackgroundSyncWorker(
             }
             if (!done && !isNote && date.isNotEmpty() && date <= endStr) {
                 widgetItems.add(JSONObject().apply {
+                    /* v513: 위젯 한 탭 완료가 이 id 로 할 일을 찾는다 — 백그라운드 동기화가 위젯 JSON 을 다시 쓸 때도 id 를 빠뜨리지 않는다 */
+                    put("id", id)
                     put("kind", "task")
                     put("date", date)
                     put("dateLabel", dateLabelFor(date))
