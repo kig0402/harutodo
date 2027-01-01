@@ -1194,7 +1194,8 @@ html.dark .cal-view-seg button.active{background:#232e40;color:#fff}
 html.todoist-theme .cal-day-fab{background:#dc4c3e;box-shadow:0 6px 18px rgba(220,76,62,.36)}
 html.navy-theme .cal-day-fab{background:#1b365d;box-shadow:0 6px 18px rgba(27,54,93,.36)}
 html.dark.navy-theme .cal-day-fab{background:#4f8ff7;box-shadow:0 6px 18px rgba(79,143,247,.36)}
-.cal-day-hero{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+/* v517: 일간뷰 날씨를 날짜 이동 버튼 왼쪽에 한 줄로 두고, 날씨 유무와 관계없이 헤더 높이를 통일한다 */
+.cal-day-hero{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:63px;box-sizing:border-box;padding:10px 14px;border-bottom:1px solid var(--line)}
 .cal-day-hero-left{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
 .cal-day-hero-num{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--ink);background:rgba(128,128,128,.08);flex:none;letter-spacing:-.5px}
 .cal-day-hero-left.today .cal-day-hero-num{background:var(--blue);color:#fff}
@@ -1209,9 +1210,9 @@ html.dark.navy-theme .cal-day-fab{background:#4f8ff7;box-shadow:0 6px 18px rgba(
 .cal-day-hero-left.sat .cal-day-hero-wd{color:#2d7ff9}
 .cal-day-hero-sub{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-day-hero-hol{font-size:11px;font-weight:700;color:#e5484d;background:rgba(229,72,77,.12);padding:1px 6px;border-radius:999px;white-space:nowrap;flex:none;line-height:1.35}
-.cal-day-hero-right{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px;flex:none;margin-left:auto}
+.cal-day-hero-right{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;flex:none;margin-left:auto}
 .cal-day-hero-weather{display:flex;align-items:center;justify-content:flex-end;line-height:1;flex:none}
-.cal-day-hero-weather .weather-mini-badge{margin-left:0;padding:2px 8px}
+.cal-day-hero-weather .weather-mini-badge{height:28px;box-sizing:border-box;margin-left:0;padding:0 8px}
 .cal-day-hero-nav{display:inline-flex;align-items:center;gap:4px;flex:none}
 .cal-day-hero-nav button{height:28px;min-width:28px;padding:0 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font-size:12.5px;font-weight:650;display:inline-flex;align-items:center;justify-content:center}
 .cal-day-allday{flex:none;padding:7px 12px;border-bottom:1px solid var(--line);background:rgba(128,128,128,.03);max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
@@ -1252,14 +1253,20 @@ html.todoist-theme .cal-day-allday-task,html.todoist-theme .cal-day-block-task{b
 html.dark.todoist-theme .cal-day-allday-task,html.dark.todoist-theme .cal-day-block-task{background:rgba(220,76,62,.24);color:#ffb4ab;border-color:rgba(229,91,78,.4);border-left-color:#e55b4e}
 @media (max-width:680px){
   .cal-day-wrap{border-radius:12px;margin-bottom:calc(68px + env(safe-area-inset-bottom))}
-  .cal-day-hero{padding:8px 10px;gap:8px}
+  .cal-day-hero{min-height:55px;padding:8px 10px;gap:8px}
   .cal-day-hero-left{gap:8px}
   .cal-day-hero-num{width:38px;height:38px;font-size:20px}
   .cal-day-hero-wd{font-size:15px;gap:5px}
-  .cal-day-hero-right{gap:4px}
+  .cal-day-hero-right{gap:5px}
 }
 @media (max-width:359px){
+  .cal-day-hero{padding:8px;gap:6px}
+  .cal-day-hero-left{gap:6px}
   .cal-day-hero-sub{font-size:10.5px}
+  .cal-day-hero-right{gap:4px}
+  .cal-day-hero-weather .weather-mini-badge{padding:0 6px;font-size:12.5px}
+  .cal-day-hero-weather .weather-mini-temp{font-size:10.5px}
+  .cal-day-hero-nav{gap:3px}
   .cal-day-hero-nav button{padding:0 6px}
 }
 /* TickTick-style compact subtask rows */

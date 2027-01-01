@@ -1,6 +1,6 @@
-const CACHE = 'haru-mobile-v516';
+const CACHE = 'haru-mobile-v517';
 const APP_ROOT = new URL('./', self.registration.scope);
-const CORE = ['', 'index.html', 'styles.css?v=516', 'stats.js?v=516', 'journal.js?v=516', 'ai.js?v=516', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
+const CORE = ['', 'index.html', 'styles.css?v=517', 'stats.js?v=517', 'journal.js?v=517', 'ai.js?v=517', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, APP_ROOT).href);
 const APP_INDEX = new URL('index.html', APP_ROOT).href;
 
