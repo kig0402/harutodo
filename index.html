@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=515">
+<link rel="stylesheet" href="./styles.css?v=516">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=515"></script>
-<script src="./journal.js?v=515"></script>
-<script src="./ai.js?v=515"></script>
+<script src="./stats.js?v=516"></script>
+<script src="./journal.js?v=516"></script>
+<script src="./ai.js?v=516"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -8749,9 +8749,9 @@ if(calSubBar){
     if(sbDragging){
       if(e.cancelable)e.preventDefault();
       let tx=sbDx;
-      if(tx>0)tx=Math.min(18,tx*0.2);
-      else if(tx<-64)tx=-64+(tx+64)*0.32;
-      const op=tx<0?Math.max(0.45,1+tx/180):1;
+      if(tx<0)tx=Math.max(-18,tx*0.2);
+      else if(tx>64)tx=64+(tx-64)*0.32;
+      const op=tx>0?Math.max(0.45,1-tx/180):1;
       calSubBar.style.transition='none';
       calSubBar.style.transform='translate3d('+tx.toFixed(1)+'px,0,0)';
       calSubBar.style.opacity=op.toFixed(3);
@@ -8761,7 +8761,7 @@ if(calSubBar){
     if(!sbStart)return;
     const dt=Date.now()-sbStart.time;
     const vx=Math.abs(sbDx)/Math.max(1,dt);
-    const shouldExit=sbDragging&&(sbDx<=-46||(sbDx<=-24&&vx>0.28))&&Math.abs(sbDx)>Math.abs(sbDy);
+    const shouldExit=sbDragging&&(sbDx>=46||(sbDx>=24&&vx>0.28))&&Math.abs(sbDx)>Math.abs(sbDy);
     sbStart=null;
     if(sbDragging){
       sbBlockClick=true;
@@ -8770,7 +8770,7 @@ if(calSubBar){
     if(shouldExit){
       sbDragging=false;
       calSubBar.style.transition='transform .2s cubic-bezier(.34,1.25,.64,1),opacity .18s ease';
-      calSubBar.style.transform='translate3d(-105%,0,0)';
+      calSubBar.style.transform='translate3d(105%,0,0)';
       calSubBar.style.opacity='0';
       setTimeout(exitCalToPrevTab,175);
       return;
