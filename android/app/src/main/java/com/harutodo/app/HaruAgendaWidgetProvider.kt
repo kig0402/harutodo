@@ -101,24 +101,25 @@ class HaruAgendaWidgetProvider : AppWidgetProvider() {
                 } catch (_: Exception) {
                 }
             }
-            val deliveredLive = MainActivity.notifyWidgetTaskCompleted(taskId)
-            if (!deliveredLive) {
-                try {
-                    val prevRaw = prefs.getString(KEY_PENDING_COMPLETIONS, "[]") ?: "[]"
-                    val arr = JSONArray(prevRaw)
-                    var exists = false
-                    for (i in 0 until arr.length()) {
-                        if (arr.optString(i) == taskId) {
-                            exists = true
-                            break
-                        }
+            /* v513: 앱이 살아 있으면 즉시 웹뷰로 완료를 전달하되, 어떤 이유로 그 전달이 유실되더라도(웹뷰 재생성·페이지 미준비·JS 미실행)
+               완료가 사라지지 않도록 항상 대기 큐에도 넣는다. JS 는 이미 완료된 할 일은 건너뛰므로(중복 토글 없음)
+               대기 큐는 다음 포그라운드 복귀·앱 시작 때 소비된다. */
+            MainActivity.notifyWidgetTaskCompleted(taskId)
+            try {
+                val prevRaw = prefs.getString(KEY_PENDING_COMPLETIONS, "[]") ?: "[]"
+                val arr = JSONArray(prevRaw)
+                var exists = false
+                for (i in 0 until arr.length()) {
+                    if (arr.optString(i) == taskId) {
+                        exists = true
+                        break
                     }
-                    if (!exists) {
-                        arr.put(taskId)
-                        prefs.edit().putString(KEY_PENDING_COMPLETIONS, arr.toString()).apply()
-                    }
-                } catch (_: Exception) {
                 }
+                if (!exists) {
+                    arr.put(taskId)
+                    prefs.edit().putString(KEY_PENDING_COMPLETIONS, arr.toString()).apply()
+                }
+            } catch (_: Exception) {
             }
             refreshAll(context)
             HaruWeekWidgetProvider.refreshAll(context)
