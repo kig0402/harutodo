@@ -626,6 +626,17 @@ class MainActivity : AppCompatActivity() {
 
     private val pendingDownloads = ConcurrentHashMap<String, PendingDownload>()
 
+    // 매월 1일 자동 백업: Download/Harutodo/harutodo-latest-backup.json 1벌 덮어쓰기
+    private val backupSubDir = "Harutodo"
+
+    private data class PendingBackup(
+        val tempFile: File,
+        val fileName: String,
+        val mimeType: String
+    )
+
+    private val pendingBackups = ConcurrentHashMap<String, PendingBackup>()
+
     inner class HaruNativeBridge {
         @JavascriptInterface
         fun syncAlarms(tasksJson: String) {
@@ -788,6 +799,66 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /* ============================================================
+           매월 1일 자동 백업: Download/Harutodo/ 1벌 덮어쓰기
+           · startBackupOverwrite → appendBackupChunk* → finishBackupOverwrite
+           · 완료 시 웹 콜백: window.__haruOnAutoBackupResult(ok, info)
+           ============================================================ */
+        @JavascriptInterface
+        fun startBackupOverwrite(fileName: String, mimeType: String): String {
+            return try {
+                val safeName = sanitizeBackupFileName(fileName, "harutodo-latest-backup.json")
+                val safeMime = mimeType.trim().ifBlank { "application/json" }
+                val token = "bk_" + UUID.randomUUID().toString().replace("-", "")
+                val tempFile = File(applicationContext.cacheDir, "$token.tmp")
+                if (tempFile.exists()) tempFile.delete()
+                tempFile.createNewFile()
+                pendingBackups[token] = PendingBackup(tempFile, safeName, safeMime)
+                token
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun appendBackupChunk(token: String, base64Chunk: String): Boolean {
+            val item = pendingBackups[token] ?: return false
+            return try {
+                val bytes = Base64.decode(base64Chunk, Base64.DEFAULT)
+                FileOutputStream(item.tempFile, true).use { it.write(bytes) }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun abortBackupOverwrite(token: String) {
+            val item = pendingBackups.remove(token) ?: return
+            try {
+                if (item.tempFile.exists()) item.tempFile.delete()
+            } catch (_: Exception) {
+            }
+        }
+
+        /** 임시 파일을 Download/Harutodo/<fileName> 에 기존 사본을 지우고 새로 써서 항상 1벌만 남긴다 */
+        @JavascriptInterface
+        fun finishBackupOverwrite(token: String): Boolean {
+            val item = pendingBackups.remove(token) ?: return false
+            val ok = try {
+                saveFileToHarutodoOverwrite(item.fileName, item.mimeType, item.tempFile)
+            } catch (_: Exception) {
+                false
+            } finally {
+                try {
+                    if (item.tempFile.exists()) item.tempFile.delete()
+                } catch (_: Exception) {
+                }
+            }
+            sendAutoBackupResult(ok, if (ok) "Download/$backupSubDir/${item.fileName}" else "save-failed")
+            return ok
+        }
+
         @JavascriptInterface
         fun startDownloadFile(fileName: String, mimeType: String): String {
             return try {
@@ -941,6 +1012,89 @@ class MainActivity : AppCompatActivity() {
                     deliverVoiceResult("", "unavailable")
                 }
             }
+        }
+    }
+
+    /* ---------- 매월 1일 자동 백업 도우미 ---------- */
+
+    private fun sanitizeBackupFileName(fileName: String, fallback: String): String {
+        val cleaned = fileName.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        return cleaned.ifBlank { fallback }
+    }
+
+    /**
+     * Download/Harutodo/<fileName> 덮어쓰기 저장.
+     * - Android 10+ (API 29+): MediaStore.Downloads 에서 같은 RELATIVE_PATH·DISPLAY_NAME 항목을 먼저 삭제한 뒤
+     *   IS_PENDING 으로 새로 만들어 쓴다 → OS 가 "(1)" 사본을 만들지 않고 항상 최신 1벌만 남는다.
+     * - Android 9 이하: 공용 Downloads/Harutodo 직접 덮어쓰기(권한 없으면 앱 전용 폴더로 폴백).
+     */
+    private fun saveFileToHarutodoOverwrite(fileName: String, mimeType: String, source: File): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val relPath = Environment.DIRECTORY_DOWNLOADS + "/" + backupSubDir + "/"
+                try {
+                    val sel = MediaStore.Downloads.RELATIVE_PATH + " = ? AND " + MediaStore.Downloads.DISPLAY_NAME + " = ?"
+                    contentResolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, sel, arrayOf(relPath, fileName))
+                } catch (_: Exception) {
+                }
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                    put(MediaStore.Downloads.RELATIVE_PATH, relPath)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+                val ok = try {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        FileInputStream(source).use { input -> input.copyTo(out, 64 * 1024) }
+                        true
+                    } ?: false
+                } catch (_: Exception) {
+                    false
+                }
+                if (ok) {
+                    val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                    contentResolver.update(uri, done, null, null)
+                } else {
+                    try {
+                        contentResolver.delete(uri, null, null)
+                    } catch (_: Exception) {
+                    }
+                }
+                ok
+            } else {
+                val granted = ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE
+                ) == PackageManager.PERMISSION_GRANTED
+                @Suppress("DEPRECATION")
+                val baseDir = if (granted) Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                else (getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir)
+                val dir = File(baseDir, backupSubDir)
+                if (!dir.exists()) dir.mkdirs()
+                val dest = File(dir, fileName)
+                FileInputStream(source).use { input ->
+                    FileOutputStream(dest).use { out -> input.copyTo(out, 64 * 1024) }
+                }
+                true
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun sendAutoBackupResult(ok: Boolean, info: String) {
+        try {
+            if (!::webView.isInitialized) return
+            val js = "window.__haruOnAutoBackupResult && window.__haruOnAutoBackupResult(" +
+                (if (ok) "true" else "false") + "," + org.json.JSONObject.quote(info) + ")"
+            webView.post {
+                try {
+                    webView.evaluateJavascript(js, null)
+                } catch (_: Exception) {
+                }
+            }
+        } catch (_: Exception) {
         }
     }
 
