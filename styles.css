@@ -2507,3 +2507,57 @@ html.dark .tln-mini-cat.inbox .tln-cat-dot{background:#8ea0bb}
 .mobile-composer-dock .composer > textarea[name="task"]{height:44px;min-height:44px;max-height:44px}
 .composer.ai-mode textarea[name="task"]{height:calc(3 * 1.45em + 4px);min-height:calc(3 * 1.45em + 4px);max-height:calc(3 * 1.45em + 4px)}
 .mobile-composer-dock .composer.ai-mode > textarea[name="task"]{height:calc(3 * 1.45em + 6px);min-height:calc(3 * 1.45em + 6px);max-height:calc(3 * 1.45em + 6px)}
+
+/* ── v520: 할 일 목록 인라인 하위 할 일 접기/펼치기 ── */
+.subtask-inline-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:44px;height:36px;padding:0 7px;border:1px solid #bcd4fb;border-radius:10px;background:var(--soft);color:#1f6feb;font-size:12px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s,color .15s,transform .12s}
+.subtask-inline-toggle:hover{background:#dce9ff}
+.subtask-inline-toggle:active{transform:scale(.95)}
+.subtask-inline-toggle:focus-visible{outline:2px solid #2d7ff9;outline-offset:2px}
+.subtask-inline-toggle .subtask-inline-count{display:inline-flex;align-items:baseline;gap:1px;white-space:nowrap}
+.subtask-inline-toggle .subtask-inline-count b{font-weight:800}
+.subtask-inline-chev{display:inline-block;font-size:16px;font-weight:800;line-height:1;margin-top:-1px;transform:rotate(0deg);transition:transform .22s cubic-bezier(.22,1,.36,1)}
+.subtask-inline-toggle.open .subtask-inline-chev{transform:rotate(90deg)}
+.subtask-inline-toggle.open{background:#dce9ff;border-color:#8bb8fc}
+.subtask-inline-panel{display:grid;grid-template-rows:0fr;opacity:0;background:var(--paper,#fff);border-radius:0 0 10px 10px;position:relative;z-index:2;min-width:0;transition:grid-template-rows .24s cubic-bezier(.22,1,.36,1),opacity .18s ease}
+.subtask-inline-panel.open{grid-template-rows:1fr;opacity:1}
+.subtask-inline-inner{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s linear .24s}
+.subtask-inline-panel.open .subtask-inline-inner{visibility:visible;transition:visibility 0s linear 0s}
+.subtask-inline-list{display:flex;flex-direction:column;gap:0;padding:1px 8px 7px 32px;min-width:0}
+.subtask-inline-row{display:flex;align-items:center;gap:7px;min-width:0;min-height:38px;padding:1px 0}
+.subtask-inline-chk{flex:none;width:26px;height:26px;margin:0;padding:0;border:1.7px solid #c5cbd4;border-radius:8px;background:#fff;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s,transform .12s}
+.subtask-inline-chk:active{transform:scale(.92)}
+.subtask-inline-chk:focus-visible{outline:2px solid #2d7ff9;outline-offset:2px}
+.subtask-inline-chk-mark{display:block;font-size:14px;font-weight:800;line-height:1}
+.subtask-inline-row.done .subtask-inline-chk{background:var(--blue);border-color:var(--blue);color:#fff}
+.subtask-inline-text{flex:1;min-width:0;border:0;background:none;margin:0;padding:7px 2px;text-align:left;font-size:14.5px;line-height:1.4;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:normal;word-break:break-word;overflow-wrap:anywhere;display:block}
+.subtask-inline-text:hover{color:#1f6feb}
+.subtask-inline-row.done .subtask-inline-text{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(138,144,153,.75)}
+html.dark .subtask-inline-toggle{background:rgba(45,127,249,.18);border-color:#33507e;color:#8bb8fc}
+html.dark .subtask-inline-toggle.open{background:rgba(45,127,249,.32);border-color:#4b93ff;color:#c7ddff}
+html.dark .subtask-inline-panel{background:#1c2330}
+html.dark .subtask-inline-chk{background:#141a24;border-color:#647694}
+html.dark .subtask-inline-row.done .subtask-inline-chk{background:var(--blue);border-color:var(--blue)}
+html.dark .subtask-inline-text{color:var(--ink)}
+html.dark .subtask-inline-text:hover{color:#8bb8fc}
+html.dark .subtask-inline-row.done .subtask-inline-text{color:var(--muted)}
+html.dark.todoist-theme .subtask-inline-panel{background:#262626}
+html.dark.navy-theme .subtask-inline-panel{background:#111f36}
+/* 포스트잇 카드 안에서는 카드 색을 그대로 쓰고, 좁은 폭에 맞춰 더 작게 */
+.task.postit-card .subtask-inline-toggle{min-width:40px;height:32px;padding:0 5px;border-radius:8px;font-size:11px;gap:1px}
+.task.postit-card .subtask-inline-chev{font-size:14px}
+.task.postit-card .subtask-inline-panel{background:transparent;border-radius:0}
+.task.postit-card .subtask-inline-list{padding:0 0 1px 0}
+.task.postit-card .subtask-inline-row{min-height:30px;gap:4px}
+.task.postit-card .subtask-inline-chk{width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.85)}
+.task.postit-card .subtask-inline-chk-mark{font-size:11px}
+.task.postit-card .subtask-inline-text{font-size:12px;line-height:1.34;padding:4px 0}
+.task.postit-card .subtask-inline-row.done .subtask-inline-chk{background:var(--blue);border-color:var(--blue)}
+/* 타임라인 시간 칸(1줄 컴팩트)에서도 토글·펼침이 자연스럽게 */
+.tln-row-card .subtask-inline-panel{background:var(--bg,#fff)}
+.tln-row-card .subtask-inline-list{padding:0 4px 6px 28px}
+/* 프로젝트 아웃라인 행에서도 인라인 접기/펼치기 (행 본문은 flex-wrap) */
+.outline-task-row-main .subtask-inline-toggle{min-width:40px;height:32px;padding:0 5px;border-radius:8px;font-size:11px}
+.outline-task-row-main .subtask-inline-chev{font-size:14px}
+.outline-task-row-main .subtask-inline-panel{flex:0 0 100%;width:100%;background:transparent;border-radius:0}
+.outline-task-row-main .subtask-inline-list{padding:0 0 4px 0}
+.outline-task-row-main .subtask-inline-row{min-height:34px}
