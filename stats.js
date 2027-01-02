@@ -5,15 +5,33 @@ let getCtx=()=>({tasks:[],now:new Date(),dayKey:d=>'',moveDay:(d,n)=>d,esc:s=>St
 try{const raw=JSON.parse(localStorage.getItem(DELETED_STATS_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))deletedStatsLog=raw}catch(_){deletedStatsLog={}}
 /* v518: 앱 사용일 — 할 일·일정·프로젝트·로그 등 앱에서 한 활동이 있던 날짜(로컬 YYYY-MM-DD)의 누적 */
 const ACTIVITY_DAYS_KEY='haru-activity-days-v1';
-let activityDays=[];
-try{const rawAct=JSON.parse(localStorage.getItem(ACTIVITY_DAYS_KEY)||'[]');if(Array.isArray(rawAct))activityDays=normalizeActivityDayList_(rawAct)}catch(_){activityDays=[]}
+/* v519: 하루투두 첫 배포일(2026-11-17) 이전 날짜는 앱 사용일로 세지 않는다 — 가져온 옛 일정·할 일의 타임스탬프로 97일처럼 과대 집계되던 문제 수정 */
+const APP_LAUNCH_DAY='2026-11-17';
+/* v519: 외부에서 동기화·가져온 일정(Google Calendar 실시간 동기화·iCal/ics 구독·파일 가져오기)은 사용일에서 제외하고 앱에서 직접 만든 일정만 센다 */
+const LOCAL_EVENT_CAL_IDS=['work','personal','local','primary'];
+function isSyncedExternalEvent_(ev){
+  if(!ev)return true;
+  if(ev.isHoliday)return true;
+  if(ev.isExternal===true||ev.isExternal==='true'||ev.fromSync===true||ev.synced===true)return true;
+  if(ev.gcalId||ev.googleEventId||ev.googleId||ev.icalUid||ev.icsUid)return true;
+  const src=String(ev.source||ev.origin||'').trim().toLowerCase();
+  if(src&&/^(gcal|google|ical|ics|webcal|external|sync)/.test(src))return true;
+  if(ev.calType==='work'||ev.calType==='personal')return false;
+  const cid=typeof ev.calendarId==='string'?ev.calendarId.trim().toLowerCase():'';
+  if(LOCAL_EVENT_CAL_IDS.includes(cid))return false;
+  return true;
+}
 function isValidActivityDayKey_(k){
   if(typeof k!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(k))return false;
   const p=k.split('-').map(Number);
   if(p[0]<2020||p[0]>2100||p[1]<1||p[1]>12||p[2]<1||p[2]>31)return false;
   const d=new Date(p[0],p[1]-1,p[2]);
-  return d.getFullYear()===p[0]&&d.getMonth()===p[1]-1&&d.getDate()===p[2];
+  if(d.getFullYear()!==p[0]||d.getMonth()!==p[1]-1||d.getDate()!==p[2])return false;
+  if(k<APP_LAUNCH_DAY)return false;
+  return true;
 }
+let activityDays=[];
+try{const rawAct=JSON.parse(localStorage.getItem(ACTIVITY_DAYS_KEY)||'[]');if(Array.isArray(rawAct))activityDays=normalizeActivityDayList_(rawAct)}catch(_){activityDays=[]}
 function normalizeActivityDayList_(arr){
   const out=[],seen=new Set();
   if(!Array.isArray(arr))return out;
@@ -158,7 +176,7 @@ function collectActiveUsageDays(){
     if(t.done)addTs(t.completedAt);
   }
   for(const ev of (calendarEvents||[])){
-    if(!ev)continue;
+    if(isSyncedExternalEvent_(ev))continue;
     addTs(ev.createdAt);
     addTs(ev.updatedAt);
   }
