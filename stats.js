@@ -3,6 +3,58 @@ const DELETED_STATS_KEY='haru-deleted-stats-v1';
 let deletedStatsLog={};
 let getCtx=()=>({tasks:[],now:new Date(),dayKey:d=>'',moveDay:(d,n)=>d,esc:s=>String(s||'')});
 try{const raw=JSON.parse(localStorage.getItem(DELETED_STATS_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))deletedStatsLog=raw}catch(_){deletedStatsLog={}}
+/* v518: 앱 사용일 — 할 일·일정·프로젝트·로그 등 앱에서 한 활동이 있던 날짜(로컬 YYYY-MM-DD)의 누적 */
+const ACTIVITY_DAYS_KEY='haru-activity-days-v1';
+let activityDays=[];
+try{const rawAct=JSON.parse(localStorage.getItem(ACTIVITY_DAYS_KEY)||'[]');if(Array.isArray(rawAct))activityDays=normalizeActivityDayList_(rawAct)}catch(_){activityDays=[]}
+function isValidActivityDayKey_(k){
+  if(typeof k!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(k))return false;
+  const p=k.split('-').map(Number);
+  if(p[0]<2020||p[0]>2100||p[1]<1||p[1]>12||p[2]<1||p[2]>31)return false;
+  const d=new Date(p[0],p[1]-1,p[2]);
+  return d.getFullYear()===p[0]&&d.getMonth()===p[1]-1&&d.getDate()===p[2];
+}
+function normalizeActivityDayList_(arr){
+  const out=[],seen=new Set();
+  if(!Array.isArray(arr))return out;
+  for(const v of arr){
+    const k=String(v||'').trim().slice(0,10);
+    if(!isValidActivityDayKey_(k)||seen.has(k))continue;
+    seen.add(k);out.push(k);
+  }
+  out.sort();
+  return out;
+}
+function currentDayKey_(){
+  try{const {dayKey}=getCtx();const k=dayKey(new Date());return isValidActivityDayKey_(k)?k:''}catch(_){return ''}
+}
+function saveActivityDays_(){try{localStorage.setItem(ACTIVITY_DAYS_KEY,JSON.stringify(activityDays))}catch(_){}}
+function recordActivityDay(k){
+  const today=currentDayKey_();
+  const key=String(k||'').trim()||today;
+  if(!isValidActivityDayKey_(key))return false;
+  if(today&&key>today)return false;
+  if(activityDays.includes(key))return false;
+  activityDays=normalizeActivityDayList_([...activityDays,key]);
+  saveActivityDays_();
+  return true;
+}
+function recordActivityToday(){return recordActivityDay(currentDayKey_())}
+function getActivityDays(){return normalizeActivityDayList_(activityDays)}
+/* 다른 기기에서 합쳐진 활동 날짜를 로컬에 합집합 병합. changed=로컬에 새 날짜가 생김, localWon=원격에 없는 로컬 날짜가 있어 다시 올려야 함 */
+function mergeActivityDays(remoteArr){
+  const res={changed:false,localWon:false};
+  if(!Array.isArray(remoteArr))return res;
+  const today=currentDayKey_();
+  const remote=normalizeActivityDayList_(remoteArr).filter(k=>!today||k<=today);
+  const localSet=new Set(normalizeActivityDayList_(activityDays));
+  const remoteSet=new Set(remote);
+  let added=false;
+  for(const k of remote){if(!localSet.has(k)){localSet.add(k);added=true}}
+  for(const k of localSet){if(!remoteSet.has(k)){res.localWon=true;break}}
+  if(added){activityDays=[...localSet].sort();saveActivityDays_();res.changed=true}
+  return res;
+}
 function init(fn){if(typeof fn==='function')getCtx=fn}
 function getTaskCreatedDayKey(t){
   const {now,dayKey}=getCtx();
@@ -74,6 +126,57 @@ function buildTaskStatsByDay(){
     if(t.done)add(getTaskCompletedDayKey(t),0,1);
   }
   return map;
+}
+function collectActiveUsageDays(){
+  const {tasks,calendarEvents,projects,dailyLogs,dayKey}=getCtx();
+  const todayStr=currentDayKey_();
+  const days=new Set();
+  const addKey=k=>{
+    if(!isValidActivityDayKey_(k))return;
+    if(todayStr&&k>todayStr)return;
+    days.add(k);
+  };
+  const addTs=raw=>{
+    if(raw===undefined||raw===null||raw==='')return;
+    let ms=NaN;
+    if(typeof raw==='number')ms=raw;
+    else if(typeof raw==='string'){
+      const s=raw.trim();
+      if(!s)return;
+      ms=/^\d+$/.test(s)?Number(s):Date.parse(s);
+    }
+    if(!Number.isFinite(ms)||ms<=0)return;
+    const d=new Date(ms);
+    if(isNaN(d.getTime()))return;
+    addKey(dayKey(d));
+  };
+  for(const k of activityDays)addKey(k);
+  for(const t of (tasks||[])){
+    if(!t)continue;
+    addTs(t.createdAt);
+    addTs(t.localUpdated);
+    if(t.done)addTs(t.completedAt);
+  }
+  for(const ev of (calendarEvents||[])){
+    if(!ev)continue;
+    addTs(ev.createdAt);
+    addTs(ev.updatedAt);
+  }
+  for(const p of (projects||[])){
+    if(!p)continue;
+    addTs(p.createdAt);
+    addTs(p.updatedAt);
+    addTs(p.archivedAt);
+  }
+  if(dailyLogs&&typeof dailyLogs==='object'){
+    for(const [dk,arr] of Object.entries(dailyLogs)){
+      if(Array.isArray(arr)&&arr.length)addKey(dk);
+    }
+  }
+  for(const [k,v] of Object.entries(deletedStatsLog||{})){
+    if(v&&((Number(v.c)||0)>0||(Number(v.d)||0)>0))addKey(k);
+  }
+  return days;
 }
 function buildStatsBuckets(mode,byDay){
   const {now,dayKey,moveDay}=getCtx();
@@ -175,10 +278,7 @@ function openStatsModal(){
   }
   const totalCreated=(initTasks||[]).length+deletedDoneTotal;
   const overallRate=totalCreated?Math.round((totalDone/totalCreated)*100):0;
-  let streak=0;
-  let chkDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  if(!((byDay.get(dayKey(chkDate))?.d||0)>0))chkDate=moveDay(chkDate,-1);
-  while((byDay.get(dayKey(chkDate))?.d||0)>0){streak++;chkDate=moveDay(chkDate,-1);if(streak>3650)break}
+  const activeUsageDays=collectActiveUsageDays().size;
   let mode='daily';
   let subView='overview';
   let allMonthsLimit=1;
@@ -328,7 +428,7 @@ function openStatsModal(){
       +'<div class="stats-head"><h2>📊 할 일 완료 통계</h2><button type="button" class="stats-close" data-stats-close aria-label="닫기">×</button></div>'
       +'<div class="stats-kpis">'
         +'<div class="stats-kpi stats-kpi-clickable" data-stats-open="today" role="button" tabindex="0"><div class="stats-kpi-lbl">오늘 완료 ›</div><div class="stats-kpi-val">'+todayEntry.d+'개</div><div class="stats-kpi-sub">오늘 생성 '+todayEntry.c+'개</div></div>'
-        +'<div class="stats-kpi"><div class="stats-kpi-lbl">연속 달성</div><div class="stats-kpi-val">'+streak+'일</div><div class="stats-kpi-sub">1개 이상 완료</div></div>'
+        +'<div class="stats-kpi"><div class="stats-kpi-lbl">앱 사용일</div><div class="stats-kpi-val">'+activeUsageDays+'일</div><div class="stats-kpi-sub">할 일·일정·프로젝트 등 활동일 누적</div></div>'
         +'<div class="stats-kpi stats-kpi-clickable" data-stats-open="all" role="button" tabindex="0"><div class="stats-kpi-lbl">누적 완료 ›</div><div class="stats-kpi-val">'+totalDone+'개</div><div class="stats-kpi-sub">날짜별 내역 보기</div></div>'
         +'<div class="stats-kpi"><div class="stats-kpi-lbl">전체 완료율</div><div class="stats-kpi-val">'+overallRate+'%</div><div class="stats-kpi-sub">생성 '+totalCreated+'개</div></div>'
       +'</div>'
@@ -360,5 +460,5 @@ function openStatsModal(){
   document.body.appendChild(back);
   renderModal();
 }
-return {init,getDeletedStatsLog:()=>deletedStatsLog,recordDeletedTasksStats,mergeDeletedStatsLog,openStatsModal};
+return {init,getDeletedStatsLog:()=>deletedStatsLog,recordDeletedTasksStats,mergeDeletedStatsLog,openStatsModal,recordActivityDay,recordActivityToday,getActivityDays,mergeActivityDays,getActiveUsageDays:()=>[...collectActiveUsageDays()].sort()};
 })();

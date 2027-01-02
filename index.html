@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>하루 · 오늘의 할 일</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./styles.css?v=517">
+<link rel="stylesheet" href="./styles.css?v=518">
 </head>
 <body>
 <div id="app"><main style="max-width:600px;margin:15vh auto;padding:24px;text-align:center;color:#456b54"><h1>하루</h1><p>할 일 목록을 불러오는 중…</p></main></div>
@@ -22,9 +22,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js" defer></script>
-<script src="./stats.js?v=517"></script>
-<script src="./journal.js?v=517"></script>
-<script src="./ai.js?v=517"></script>
+<script src="./stats.js?v=518"></script>
+<script src="./journal.js?v=518"></script>
+<script src="./ai.js?v=518"></script>
 <script>
 (()=>{'use strict';
 const STORE='haru-todos-v2';
@@ -89,7 +89,7 @@ const seed=[
 const USER_TAGS_KEY='haru-tags-v1';
 const TAG_COLOR_PRESETS=['#2d7ff9','#12a150','#f59e0b','#e5484d','#8b5cf6','#64748b','#ec4899','#f97316','#0ea5e9','#4f46e5','#a16207','#f43f5e'];
 let userTags=[];try{userTags=JSON.parse(localStorage.getItem(USER_TAGS_KEY)||'[]');if(!Array.isArray(userTags))userTags=[]}catch(_){userTags=[]}
-function saveUserTags(){try{localStorage.setItem(USER_TAGS_KEY,JSON.stringify(userTags))}catch(_){}if((cloudUser&&cloudReady)||(fbUser&&fbReady))scheduleCloudSync()}
+function saveUserTags(){try{localStorage.setItem(USER_TAGS_KEY,JSON.stringify(userTags))}catch(_){}if(window.HaruStats)window.HaruStats.recordActivityToday();if((cloudUser&&cloudReady)||(fbUser&&fbReady))scheduleCloudSync()}
 function normalizePriority(p){return (p==='high'||p==='medium'||p==='low')?p:''}
 function priorityRank(p){return p==='high'?3:(p==='medium'?2:(p==='low'?1:0))}
 function priorityLabel(p){return p==='high'?'높음':(p==='medium'?'중간':(p==='low'?'낮음':'없음'))}
@@ -636,6 +636,7 @@ let dailyLogsDateTs={};
 let lastDailyLogsSnap={};
 let lastLocalLogsEditAt=0;
 let dailyLogsLocalWon=false;
+let activityDaysLocalWon=false;
 function normalizeDailyLogsDateTs(raw){
   const out={};
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
@@ -730,6 +731,7 @@ function saveDailyLogs(){
     if(JSON.stringify(curArr)!==JSON.stringify(prevArr))dailyLogsDateTs[dk]=nowTs;
   }
   persistDailyLogsLocal();
+  if(window.HaruStats)window.HaruStats.recordActivityToday();
   if(fbUser&&fbReady){scheduleFirebaseSync();flushFirebaseNow()}
 }
 const JOURNAL_REMINDERS_KEY='haru-journal-reminders-v1';
@@ -761,6 +763,7 @@ function saveProjects(){
   lastLocalProjectsEditAt=Date.now();
   projectOrder=(projects||[]).map(p=>p&&p.id).filter(Boolean);
   try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));localStorage.setItem(PROJECT_ORDER_KEY,JSON.stringify(projectOrder))}catch(_){}
+  if(window.HaruStats)window.HaruStats.recordActivityToday();
   if(fbUser&&fbReady)scheduleFirebaseSync();
 }
 function createOutlineNode(text='',depth=0,type='node',taskId=''){
@@ -1417,7 +1420,7 @@ function to24(v){if(!v)return '';const s=String(v).trim();if(!s)return '';const 
 function syncNativeWidget(){try{if(!window.HaruNative||typeof window.HaruNative.syncWidget!=='function')return;const todayStr=dayKey(now),endStr=dayKey(moveDay(now,6)),items=[],wdNames=['일','월','화','수','목','금','토'];const dateLabelFor=ds=>{if(!ds)return '';if(ds<todayStr)return '지남';if(ds===todayStr)return '오늘';if(ds===dayKey(moveDay(now,1)))return '내일';const d=new Date(ds+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+wdNames[d.getDay()]+')'};for(let i=0;i<7;i++){const dStr=dayKey(moveDay(now,i));for(const ev of getEventsForDate(dStr)){items.push({kind:'event',date:dStr,dateLabel:dateLabelFor(dStr),time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4',starred:false,overdue:false})}}const openTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=endStr&&!isGtdHiddenInPlanning(t,todayStr));for(const t of openTasks){items.push({id:t.id,kind:'task',date:t.date,dateLabel:dateLabelFor(t.date),time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4',starred:Boolean(t.starred),overdue:t.date<todayStr})}const forecastTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date>=todayStr&&!isGtdHiddenInPlanning(t,todayStr)).map(t=>({id:t.id,kind:'task',date:t.date,time:t.time||'',title:t.title||'',color:'#1b68e4',starred:Boolean(t.starred),priority:normalizePriority(t.priority),category:getTaskCategory(t)==='work'?'work':'personal'})).sort((a,b)=>a.date.localeCompare(b.date)||((a.time||'99:99').localeCompare(b.time||'99:99')));const monthWinStart=dayKey(moveDay(now,-45)),monthEvents=[];for(let i=0;i<196;i++){const dStr=dayKey(moveDay(now,-45+i));for(const ev of getEventsForDate(dStr)){monthEvents.push({date:dStr,time:ev.isAllDay?'종일':(ev.time||''),title:ev.title||'',allDay:Boolean(ev.isAllDay),holiday:Boolean(ev.isHoliday)})}}const monthTasks=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date>=monthWinStart&&t.date<todayStr&&!isGtdHiddenInPlanning(t,todayStr)).map(t=>({id:t.id,date:t.date,time:t.time||'',title:t.title||'',starred:Boolean(t.starred),priority:normalizePriority(t.priority),category:getTaskCategory(t)==='work'?'work':'personal'})).sort((a,b)=>a.date.localeCompare(b.date)||((a.time||'99:99').localeCompare(b.time||'99:99')));items.sort((a,b)=>{const dc=(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99');if(dc!==0)return dc;const ta=(a.time&&a.time!=='종일')?a.time:(a.kind==='event'?'00:00':'99:99');const tb=(b.time&&b.time!=='종일')?b.time:(b.kind==='event'?'00:00':'99:99');if(ta!==tb)return ta.localeCompare(tb);return (a.kind==='event'?0:1)-(b.kind==='event'?0:1)});const todayCount=tasks.filter(t=>!t.done&&!t.isNote&&Boolean(t.date)&&t.date<=todayStr&&!isGtdHiddenInPlanning(t,todayStr)).length;const wStart=moveDay(now,-((now.getDay()+6)%7));const wEnd=moveDay(wStart,6);const weekRange=(wStart.getMonth()+1)+'/'+wStart.getDate()+' ~ '+(wEnd.getMonth()+1)+'/'+wEnd.getDate();const weekDays=[];for(let i=0;i<7;i++){const wdDate=moveDay(wStart,i);const dStr=dayKey(wdDate);const dItems=[];for(const ev of getEventsForDate(dStr)){dItems.push({kind:'event',time:ev.isAllDay?'':(ev.time||''),title:ev.title||'',color:ev.color||'#1b68e4'})}const dTasks=tasks.filter(t=>!t.done&&!t.isNote&&t.date===dStr&&!isGtdHiddenInPlanning(t,todayStr)).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));for(const t of dTasks){dItems.push({kind:'task',time:t.time||'',title:t.title||'',color:t.date<todayStr?'#e5484d':'#1b68e4'})}weekDays.push({date:dStr,dayNum:wdDate.getDate(),wdLabel:wdNames[wdDate.getDay()],isToday:dStr===todayStr,isSat:wdDate.getDay()===6,isSun:wdDate.getDay()===0,items:dItems.slice(0,6)})}window.HaruNative.syncWidget(JSON.stringify({updatedAt:Date.now(),todayStr,todayCount,weekRange,weekDays,items:items.slice(0,50),forecastTasks:forecastTasks.slice(0,200),monthEvents:monthEvents.slice(0,400),monthTasks:monthTasks.slice(0,200)}))}catch(_){}}
 function syncNativeAlarms(){try{if(window.HaruNative&&typeof window.HaruNative.syncAlarms==='function'){const taskPayloads=tasks.filter(t=>!t.done&&t.date&&t.time&&!isGtdHiddenInPlanning(t,dayKey(now))).map(t=>{const r=calcReminderTarget(t.date,t.time,t.remindOffset);return r?{id:t.id,title:(r.offset?('['+r.offset+'분전] '):'')+t.title,date:r.date,time:r.time}:null}).filter(Boolean);const evPayloads=[];const jRemPayloads=[];const activeJRems=(journalReminders||[]).filter(r=>r&&r.enabled&&/^\d{2}:\d{2}$/.test(r.time));const base=new Date();base.setHours(0,0,0,0);for(let i=0;i<60;i++){const dk=dayKey(moveDay(base,i));for(const ev of calendarEvents){if(!ev.isHoliday&&!ev.isAllDay&&ev.time&&doesEventOccurOnDate(ev,dk)){const r=calcReminderTarget(dk,ev.time,ev.remindOffset??15);if(r)evPayloads.push({id:'ev_'+ev.id+'_'+dk,title:(r.offset?('['+r.offset+'분전] '):'')+'📅 '+ev.title,date:r.date,time:r.time})}}for(const jr of activeJRems){jRemPayloads.push({id:'jrem_'+jr.id+'_'+dk,title:'📝 '+(jr.label||DEFAULT_JOURNAL_REM_LABEL),date:dk,time:jr.time})}}const aiBriefPayloads=[];const bCfg=window.HaruAI?.getBriefingCfg?window.HaruAI.getBriefingCfg():{enabled:true,time:'08:30'};if(bCfg.enabled){for(let i=0;i<28;i++){const d=moveDay(base,i);if(d.getDay()===1){const dk=dayKey(d);aiBriefPayloads.push({id:'ai_weekly_briefing_'+dk,title:'✨ 이번 주 일정과 할 일 브리핑이 준비되었습니다',date:dk,time:bCfg.time||'08:30'});}}}window.HaruNative.syncAlarms(JSON.stringify([...taskPayloads,...evPayloads,...jRemPayloads,...aiBriefPayloads]))}}catch(_){}syncNativeWidget()}
 function updateAppBadge(){try{if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{});if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'SET_BADGE',count:0})}if(window.HaruNative&&typeof window.HaruNative.updateBadge==='function'){window.HaruNative.updateBadge(0)}}catch(_){}}
-function persist(){try{localEditSeq++;localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true;syncNativeAlarms();updateAppBadge();scheduleCloudSync();return true}catch(_){return false}}
+function persist(opts){try{localEditSeq++;localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true;syncNativeAlarms();updateAppBadge();if(!(opts&&opts.noActivity)&&window.HaruStats)window.HaruStats.recordActivityToday();scheduleCloudSync();return true}catch(_){return false}}
 function nav(k,label,ico){return '<button type="button" data-view="'+k+'" class="'+(view===k?'active':'')+'"><span class="ico">'+ico+'</span>'+label+'</button>'}
 /* v510: 할 일 입력창 높이는 CSS 클래스(.ai-mode) 기반 고정값(height/min/max)으로만 결정한다.
    v509는 transition 중인 textarea에서 scrollHeight를 읽어 중간 높이(모바일 64px·PC 26px)를 인라인 height로 고정해
@@ -1734,7 +1737,7 @@ function cleanIcalUrl(raw){
   return u;
 }
 
-function saveParsedCalendarEvents(allEv,forceSync=false){
+function saveParsedCalendarEvents(allEv,forceSync=false,opts){
   const prevCalFp=JSON.stringify(calendarEvents||[]);
   const seen=new Set();
   calendarEvents=(allEv||[]).filter(e=>{
@@ -1744,6 +1747,7 @@ function saveParsedCalendarEvents(allEv,forceSync=false){
     seen.add(k);return true;
   }).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
   try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
+  if(!(opts&&opts.fromSync)&&window.HaruStats)window.HaruStats.recordActivityToday();
   syncNativeAlarms();
   syncNativeWidget();
   if(forceSync||JSON.stringify(calendarEvents)!==prevCalFp){
@@ -1925,7 +1929,7 @@ async function fetchGoogleCalendarApi(manual=false){
     }
     if(fetchedCalsOk===0&&targetCals.length>0)throw new Error('일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     gcalLastFetchedAt=Date.now();
-    const total=saveParsedCalendarEvents(allEv);
+    const total=saveParsedCalendarEvents(allEv,false,{fromSync:true});
     if(manual)showNotice('Google 캘린더 '+targetCals.length+'개에서 실시간 일정 '+total+'개를 가져왔어요.');
     return true;
   }catch(err){
@@ -2487,7 +2491,7 @@ async function fetchICalEvents(manual=false){
   }
 
   if(allEv.length>0||(!err1&&!err2)){
-    const total=saveParsedCalendarEvents(allEv);
+    const total=saveParsedCalendarEvents(allEv,false,{fromSync:true});
     if(manual){
       if(err1||err2){
         const failedName=err1?'캘린더 1':'캘린더 2';
@@ -6797,7 +6801,7 @@ function calcReminderTarget(dateStr,timeStr,offsetMin){
 }
 const notifiedEventKeys=new Set();
 const notifiedJournalRemKeys=new Set();
-function reminders(){syncCurrentDayIfChanged();const d=new Date(),key=dayKey(d),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');tasks.forEach(t=>{if(t.done||!t.date||!t.time||isGtdHiddenInPlanning(t,key))return;const r=calcReminderTarget(t.date,t.time,t.remindOffset);if(r&&r.date===key&&r.time===time&&t.notifiedAt!==key+' '+time){t.notifiedAt=key+' '+time;persist();const msg=r.offset?(r.offset+'분 전 알림 · '+t.title):('할 일 시간이에요 · '+t.title);showNotice('⏰ '+msg);fireAppNotification(r.offset?('하루 · '+r.offset+'분 전 알림'):'하루 · 할 일 시간이에요',t.title,'haru-reminder-'+t.id)}});const checkEvDates=[key,dayKey(moveDay(d,1))];for(const evDate of checkEvDates){getEventsForDate(evDate).forEach(ev=>{if(ev.isHoliday||ev.isAllDay||!ev.time)return;const r=calcReminderTarget(evDate,ev.time,ev.remindOffset??15);if(r&&r.date===key&&r.time===time){const nKey=key+'|'+time+'|'+ev.id+'|'+r.offset;if(!notifiedEventKeys.has(nKey)){notifiedEventKeys.add(nKey);const msg=r.offset?(r.offset+'분 전 일정 · '+ev.title):('일정 시간이에요 · '+ev.title);showNotice('📅 '+msg);fireAppNotification(r.offset?('하루 · '+r.offset+'분 전 일정'):'하루 · 일정 시간이에요',ev.title,'haru-ev-reminder-'+ev.id)}}})}(journalReminders||[]).forEach(jr=>{if(!jr||!jr.enabled||jr.time!==time)return;const nKey=key+'|'+time+'|'+jr.id;if(!notifiedJournalRemKeys.has(nKey)){notifiedJournalRemKeys.add(nKey);const lbl=jr.label||DEFAULT_JOURNAL_REM_LABEL;showNotice('📝 '+lbl);fireAppNotification('하루 · 기록 알림',lbl,'haru-jrem-'+jr.id)}})}
+function reminders(){syncCurrentDayIfChanged();const d=new Date(),key=dayKey(d),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');tasks.forEach(t=>{if(t.done||!t.date||!t.time||isGtdHiddenInPlanning(t,key))return;const r=calcReminderTarget(t.date,t.time,t.remindOffset);if(r&&r.date===key&&r.time===time&&t.notifiedAt!==key+' '+time){t.notifiedAt=key+' '+time;persist({noActivity:true});const msg=r.offset?(r.offset+'분 전 알림 · '+t.title):('할 일 시간이에요 · '+t.title);showNotice('⏰ '+msg);fireAppNotification(r.offset?('하루 · '+r.offset+'분 전 알림'):'하루 · 할 일 시간이에요',t.title,'haru-reminder-'+t.id)}});const checkEvDates=[key,dayKey(moveDay(d,1))];for(const evDate of checkEvDates){getEventsForDate(evDate).forEach(ev=>{if(ev.isHoliday||ev.isAllDay||!ev.time)return;const r=calcReminderTarget(evDate,ev.time,ev.remindOffset??15);if(r&&r.date===key&&r.time===time){const nKey=key+'|'+time+'|'+ev.id+'|'+r.offset;if(!notifiedEventKeys.has(nKey)){notifiedEventKeys.add(nKey);const msg=r.offset?(r.offset+'분 전 일정 · '+ev.title):('일정 시간이에요 · '+ev.title);showNotice('📅 '+msg);fireAppNotification(r.offset?('하루 · '+r.offset+'분 전 일정'):'하루 · 일정 시간이에요',ev.title,'haru-ev-reminder-'+ev.id)}}})}(journalReminders||[]).forEach(jr=>{if(!jr||!jr.enabled||jr.time!==time)return;const nKey=key+'|'+time+'|'+jr.id;if(!notifiedJournalRemKeys.has(nKey)){notifiedJournalRemKeys.add(nKey);const lbl=jr.label||DEFAULT_JOURNAL_REM_LABEL;showNotice('📝 '+lbl);fireAppNotification('하루 · 기록 알림',lbl,'haru-jrem-'+jr.id)}})}
 let pendingAiFile=null;
 function formatAiFileSize(bytes){
   const n=Number(bytes)||0;
@@ -8877,6 +8881,7 @@ function buildCloudSnapshot(){
     dailyLogsDateTs:dailyLogsDateTs||{},
     journalReminders:journalReminders||[],
     deletedStatsLog:window.HaruStats?window.HaruStats.getDeletedStatsLog():{},
+    activityDays:window.HaruStats?window.HaruStats.getActivityDays():[],
     icalUrl1:localStorage.getItem(ICAL_URL_KEY)||'',
     icalUrl2:localStorage.getItem(ICAL_URL_2_KEY)||''
   };
@@ -8895,9 +8900,15 @@ function applyCloudSnapshotData(rawList,preferCloud=false){
   syncNativeAlarms();
   try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
   let calChanged=false;
+  activityDaysLocalWon=false;
   if(calMeta){
     if(calMeta.deletedStatsLog&&typeof calMeta.deletedStatsLog==='object'&&window.HaruStats){
       window.HaruStats.mergeDeletedStatsLog(calMeta.deletedStatsLog);
+    }
+    if(window.HaruStats&&Array.isArray(calMeta.activityDays)){
+      const actRes=window.HaruStats.mergeActivityDays(calMeta.activityDays);
+      if(actRes&&actRes.changed)calChanged=true;
+      if(actRes&&actRes.localWon)activityDaysLocalWon=true;
     }
     if(Array.isArray(calMeta.deletedEventIds)){
       const mergedDel=[...new Set([...(calDeletedIds||[]),...calMeta.deletedEventIds])].slice(-200);
@@ -8992,6 +9003,7 @@ function subscribeCloudRealtime(user){if(!cloudClient||!user||!cloudReady)return
 function scheduleCloudSync(){if(gdriveAccessToken||localStorage.getItem(GDRIVE_TOKEN_KEY))scheduleDriveSync();if(fbUser||fbDb)scheduleFirebaseSync();if(!cloudClient||!cloudUser||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudTimer=null;saveCloud()},450)}
 async function loadCloudTasks(user){
   cloudReady=false;
+  activityDaysLocalWon=false;
   updateAccountButton();
   const {data,error}=await cloudClient.from('todo_lists').select('tasks,updated_at').eq('user_id',user.id).maybeSingle();
   if(error){updateSyncStatus('연결 오류');showNotice('클라우드 목록을 읽지 못했어요: '+error.message);return}
@@ -9008,6 +9020,10 @@ async function loadCloudTasks(user){
     if(calMeta.deletedStatsLog&&typeof calMeta.deletedStatsLog==='object'&&window.HaruStats){
       window.HaruStats.mergeDeletedStatsLog(calMeta.deletedStatsLog);
     }
+        if(window.HaruStats&&Array.isArray(calMeta.activityDays)){
+          const actRes=window.HaruStats.mergeActivityDays(calMeta.activityDays);
+          if(actRes&&actRes.localWon)activityDaysLocalWon=true;
+        }
         if(Array.isArray(calMeta.calendarEvents)&&(calMeta.calendarEvents.length>0||calendarEvents.length>0)){
           calendarEvents=calMeta.calendarEvents;
           try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
@@ -9057,6 +9073,7 @@ async function loadCloudTasks(user){
     cloudReady=true;
     await saveCloud();
   }
+  if(activityDaysLocalWon)saveCloud();
   updateAccountButton();
   requestBackgroundRender();
 }
@@ -9712,6 +9729,7 @@ async function refreshDriveCloud(manual=false){
     const parsed=await dlRes.json().catch(()=>null);
     if(parsed&&Array.isArray(parsed.snapshot)){
       const changed=applyCloudSnapshotData(parsed.snapshot);
+      if(activityDaysLocalWon)scheduleDriveSync();
       gdriveLastUpdatedAt=Math.max(remoteStamp,Date.parse(parsed.updated_at||'')||0);
       try{localStorage.setItem(GDRIVE_UPDATED_KEY,String(gdriveLastUpdatedAt))}catch(_){}
       if(!cloudUser)updateSyncStatus('Drive 동기화됨');
@@ -11110,6 +11128,7 @@ function fbBuildMetaObj(){
     dailyLogsUpdatedAt:dailyLogsUpdatedAt||0,
     dailyLogsDateTs:dailyLogsDateTs||{},
     journalReminders:journalReminders||[],
+    activityDays:window.HaruStats?window.HaruStats.getActivityDays():[],
     icalUrl1:localStorage.getItem(ICAL_URL_KEY)||'',
     icalUrl2:localStorage.getItem(ICAL_URL_2_KEY)||''
   };
@@ -11117,6 +11136,7 @@ function fbBuildMetaObj(){
 function fbApplyMetaObj(m){
   if(!m||typeof m!=='object')return false;
   let changed=false;
+  activityDaysLocalWon=false;
   if(Array.isArray(m.gcalCalendars)&&m.gcalCalendars.length){
     gcalCalendars=m.gcalCalendars;
     try{localStorage.setItem(GCAL_LIST_KEY,JSON.stringify(gcalCalendars))}catch(_){}
@@ -11153,6 +11173,11 @@ function fbApplyMetaObj(m){
   }
   if(m.dailyLogs&&typeof m.dailyLogs==='object'){
     if(applyRemoteDailyLogs(m.dailyLogs,m.dailyLogsUpdatedAt,m.dailyLogsDateTs))changed=true;
+  }
+  if(window.HaruStats&&Array.isArray(m.activityDays)){
+    const actRes=window.HaruStats.mergeActivityDays(m.activityDays);
+    if(actRes&&actRes.changed)changed=true;
+    if(actRes&&actRes.localWon)activityDaysLocalWon=true;
   }
   if(Array.isArray(m.journalReminders)){
     const normJr=normalizeJournalReminders(m.journalReminders);
@@ -11399,7 +11424,7 @@ async function refreshFirebaseCloudLegacy(forceRender=false){
         fbLastUpdatedAt=stamp||Date.now();
         fbLastSnapshotJson=rawStr;
         const cloudCalFp=JSON.stringify(fbCalMeta?.calendarEvents||[]);
-        if(hadPending||taskFingerprint(tasks)!==taskFingerprint(fbTasks)||JSON.stringify(calendarEvents||[])!==cloudCalFp){
+        if(hadPending||activityDaysLocalWon||taskFingerprint(tasks)!==taskFingerprint(fbTasks)||JSON.stringify(calendarEvents||[])!==cloudCalFp){
           if(fbReady)await saveFirebase();
         }
         if(forceRender||changed)requestBackgroundRender();
@@ -11468,6 +11493,7 @@ async function refreshFirebaseCloud(forceRender=false){
     }
     let metaChanged=false;
     dailyLogsLocalWon=false;
+    activityDaysLocalWon=false;
     const mPayload=mDoc.exists?mDoc.data()?.payload:'';
     if(typeof mPayload==='string'&&mPayload){
       try{
@@ -11484,6 +11510,11 @@ async function refreshFirebaseCloud(forceRender=false){
           }
           if(srvMeta.dailyLogs&&typeof srvMeta.dailyLogs==='object'){
             if(applyRemoteDailyLogs(srvMeta.dailyLogs,srvMeta.dailyLogsUpdatedAt,srvMeta.dailyLogsDateTs))metaChanged=true;
+          }
+          if(window.HaruStats&&Array.isArray(srvMeta.activityDays)){
+            const actRes=window.HaruStats.mergeActivityDays(srvMeta.activityDays);
+            if(actRes&&actRes.changed)metaChanged=true;
+            if(actRes&&actRes.localWon)activityDaysLocalWon=true;
           }
           fbSyncedMetaJson=mPayload;
         }else{
@@ -11502,7 +11533,7 @@ async function refreshFirebaseCloud(forceRender=false){
     try{localStorage.setItem(ICAL_CACHE_KEY,JSON.stringify(calendarEvents))}catch(_){}
     try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects))}catch(_){}
     syncNativeAlarms();
-    if((hadPending||dailyLogsLocalWon)&&fbReady)await saveFirebase();
+    if((hadPending||dailyLogsLocalWon||activityDaysLocalWon)&&fbReady)await saveFirebase();
     else updateSyncStatus('Firebase 실시간 동기화됨 (개별)');
     const changed=prevFp!==taskFingerprint(tasks)||prevCalFp!==JSON.stringify(calendarEvents||[])||prevProjFp!==JSON.stringify(projects||[])||metaChanged;
     if(forceRender||changed)requestBackgroundRender();
@@ -11545,6 +11576,7 @@ function subscribeFirebaseRealtime(){
       const raw=JSON.parse(rawStr);
       const stamp=Date.parse(d.updated_at||'')||0;
       const changed=applyCloudSnapshotData(raw);
+      if(activityDaysLocalWon&&fbReady)saveFirebase();
       fbLastUpdatedAt=stamp||Date.now();
       fbLastSnapshotJson=rawStr;
       updateSyncStatus('Firebase 실시간 동기화됨');
@@ -11669,6 +11701,7 @@ function subscribeFirebaseRealtime(){
     try{
       const changed=fbApplyMetaObj(JSON.parse(pl));
       fbSyncedMetaJson=pl;
+      if(activityDaysLocalWon&&fbReady)saveFirebase();
       if(changed){
         updateSyncStatus('Firebase 실시간 동기화됨 (개별)');
         requestBackgroundRender();
@@ -11766,9 +11799,15 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
   lastCloudUpdatedAt=stamp;
   try{localStorage.setItem(STORE,JSON.stringify(tasks));hadLocalData=true}catch(_){}
   let calChanged=false;
+  activityDaysLocalWon=false;
   if(calMeta){
     if(calMeta.deletedStatsLog&&typeof calMeta.deletedStatsLog==='object'&&window.HaruStats){
       window.HaruStats.mergeDeletedStatsLog(calMeta.deletedStatsLog);
+    }
+    if(window.HaruStats&&Array.isArray(calMeta.activityDays)){
+      const actRes=window.HaruStats.mergeActivityDays(calMeta.activityDays);
+      if(actRes&&actRes.changed)calChanged=true;
+      if(actRes&&actRes.localWon)activityDaysLocalWon=true;
     }
     if(Array.isArray(calMeta.calendarEvents)){
       calendarEvents=mergeCalendarEvents(calendarEvents,calMeta.calendarEvents,new Set(calDeletedIds||[]));
@@ -11825,6 +11864,7 @@ async function refreshCloudTasks(userId=cloudUser?.id,deferIfSaving=false,force=
     if(calMeta.icalUrl1!==undefined)try{if(calMeta.icalUrl1)localStorage.setItem(ICAL_URL_KEY,calMeta.icalUrl1);else localStorage.removeItem(ICAL_URL_KEY)}catch(_){}
     if(calMeta.icalUrl2!==undefined)try{if(calMeta.icalUrl2)localStorage.setItem(ICAL_URL_2_KEY,calMeta.icalUrl2);else localStorage.removeItem(ICAL_URL_2_KEY)}catch(_){}
   }
+  if(activityDaysLocalWon)saveCloud();
   updateSyncStatus(cloudRealtimeReady?'실시간 동기화됨':'동기화됨');
   const nextFp=taskFingerprint(tasks);
   if(prevFp!==nextFp||calChanged)requestBackgroundRender();
@@ -12414,7 +12454,7 @@ function magicPlusBindFab(){
 }
 /* ================= v471 매직 플러스 끝 ================= */
 
-try{if(view==='tags')view='lists';window.HaruStats?.init(()=>({tasks,now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render}));window.HaruJournal?.init(()=>({view,now,tasks,calendarEvents,dailyLogs,saveDailyLogs,dayKey,moveDay,fmt,esc,getEventsForDate,getEventCategory,getTaskCategory,getTaskListTitle,showNotice,render,THINGS_ICONS}));window.HaruAI?.init(()=>({tasks,projects,calendarEvents,dailyLogs,googleTaskLists,userTags,now,dayKey,moveDay,esc,getEventsForDate,getEventCategory,getTaskListTitle,repeatLabel,showNotice,render,addTasksBulk,addEventsBulk,createProjectFromDrafts,addDraftsToExistingProject}));applyFontScale(fontScale);render();syncNativeAlarms();setInterval(reminders,15000);reminders();window.HaruAI?.maybeAutoOpenWeeklyBriefing()}catch(error){document.getElementById('app').innerHTML='<main style="max-width:560px;margin:12vh auto;padding:24px;font:16px system-ui;color:#242620"><h1>화면을 불러오지 못했어요</h1><p>새로고침해 주세요. 문제가 계속되면 브라우저를 최신 버전으로 업데이트해 주세요.</p><button onclick="location.reload()" style="padding:12px 18px;background:#456b54;color:white;border:0;border-radius:8px">새로고침</button></main>';console.error(error)}
+try{if(view==='tags')view='lists';window.HaruStats?.init(()=>({tasks,now,dayKey,moveDay,esc,googleTaskLists,getListIcon,viewTask,toggleTask,render,calendarEvents,projects,dailyLogs}));window.HaruJournal?.init(()=>({view,now,tasks,calendarEvents,dailyLogs,saveDailyLogs,dayKey,moveDay,fmt,esc,getEventsForDate,getEventCategory,getTaskCategory,getTaskListTitle,showNotice,render,THINGS_ICONS}));window.HaruAI?.init(()=>({tasks,projects,calendarEvents,dailyLogs,googleTaskLists,userTags,now,dayKey,moveDay,esc,getEventsForDate,getEventCategory,getTaskListTitle,repeatLabel,showNotice,render,addTasksBulk,addEventsBulk,createProjectFromDrafts,addDraftsToExistingProject}));applyFontScale(fontScale);render();syncNativeAlarms();setInterval(reminders,15000);reminders();window.HaruAI?.maybeAutoOpenWeeklyBriefing()}catch(error){document.getElementById('app').innerHTML='<main style="max-width:560px;margin:12vh auto;padding:24px;font:16px system-ui;color:#242620"><h1>화면을 불러오지 못했어요</h1><p>새로고침해 주세요. 문제가 계속되면 브라우저를 최신 버전으로 업데이트해 주세요.</p><button onclick="location.reload()" style="padding:12px 18px;background:#456b54;color:white;border:0;border-radius:8px">새로고침</button></main>';console.error(error)}
 async function triggerManualFullSync(){
   if(fbUser&&fbReady){
     fbLastError='';
